@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is now closed).
+Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi).
 
 ---
 
@@ -26,12 +26,14 @@ companion files loaded as `text/babel`: `featureHelp.js`, `InfoModal.jsx`, `Info
   them to PDF/CSV and share them.
 
 ### CDN dependencies (pinned, SRI)
-React 18.3.1, ReactDOM 18.3.1, `@babel/standalone` 7.29.7, jsPDF 2.5.1, PapaParse 5.4.1,
+React 18.3.1, ReactDOM 18.3.1, jsPDF 2.5.1, PapaParse 5.4.1,
 PDF.js 3.11.174, mobile-drag-drop 3.0.0-rc.0 — **all from jsDelivr `npm/` paths** (byte-identical
 to the npm tarballs) with `integrity="sha384-…"` + `crossorigin="anonymous"`. Never use a
 floating version (`react@18`) or a non-npm CDN path: a version bump means recomputing the hash
 (`curl -sS <url> | openssl dgst -sha384 -binary | base64`) and updating `sw.js` `CDN_PRECACHE`.
 `test/supply-chain.test.js` enforces exact versions, SRI, and the SW precache list.
+`@babel/standalone` 7.29.7 is **not** loaded by the shipped page (§9bh): it is the build's one
+devDependency, and only `index.src.html` (the debug copy) still loads it from jsDelivr, pinned with SRI.
 
 ### Service worker (`sw.js`)
 Network-first for every same-origin request (cache is the offline / slow-network fallback),
@@ -86,10 +88,10 @@ npm test        # runs node --test test/*.test.js
 ```
 
 `test/extract-algorithm.js` is the bridge: it lifts the **exact source** of a
-whitelisted set of top-level declarations out of `index.html` (a
+whitelisted set of top-level declarations out of `index.src.html` (the source, a
 comment/string/template/regex-aware brace/semicolon scanner) and evaluates them in
 a Node sandbox, then hands the live functions to the tests. There is nothing to keep
-in sync — change a function in `index.html` and the tests exercise the new source on
+in sync — change a function in `index.src.html` and the tests exercise the new source on
 the next run. If you add an algorithm function that depends on a new module-scope
 symbol, add that symbol's name to the whitelist arrays in `extract-algorithm.js`.
 
@@ -2677,6 +2679,35 @@ Verification: `npm test` → 340/340; `regress.js` 78/78 on the shipped build **
 `index.src.html` (dev copy); `modals.js` 18/18; `contrast.js` 0 failures; 0 page errors.
 Not verified: a real iPad cold load.
 
+## 9bi. Change log — 2026-11 audit-tool server hardening + session handoff
+
+- **`tools/ui-audit/static-server.js`** (new, zero deps) is the one static server for
+  `harness.js` and `loadtime.js`: it binds **`127.0.0.1`** and resolves every request strictly
+  inside the served root (`resolveInRoot`: decode → clamp `..` at the root → prefix check
+  *with* the path separator; NUL bytes and malformed encodings refused). Before, both servers
+  listened on all interfaces; `loadtime.js` had no containment check and `harness.js`'s
+  `startsWith(ROOT)` let a sibling folder (`site-evil` beside `site`) through: a probe leaked
+  a sibling file on 3 of 5 crafted paths for both; the new server 404s all 5.
+  `test/ui-audit-server.test.js` covers containment + loopback binding. Raised by Codex on
+  PR #177; shipped in PR #178.
+- §12's status line corrected (every audit item is fixed); stale `index.html` references in
+  §1/§2/§10 now point at `index.src.html`.
+
+**Session handoff (2026-11-30).** Merged this session: #174 (redesign audit + phone/tablet/a11y,
+§9be), #175 (IA consolidation + Clear All fix, §9bf), #176 (AA contrast tokens, §9bg), #177
+(load-time measurement + JSX precompile, §9bh). Open: **#178** (this section). Still worth
+doing, none started:
+- A **real-device pass** (iPad/iPhone Safari): cold load of the precompiled build, safe areas,
+  on-screen keyboard over inputs, VoiceOver reading the new dialog/field labels. Every check so
+  far was headless Chromium with emulated touch.
+- `docs/redesign/08-deferred-rejected.md`: focus-trap/restore for dialogs (RD-A8),
+  `viewport-fit=cover`, automated axe/Lighthouse in CI.
+- No CI runs `npm test` on PRs; the build-freshness guard only fires when someone runs it.
+  A minimal GitHub Actions workflow would close that gap (owner decision; none exists today).
+- `index.html` is generated: edit `index.src.html`, `npm install` once, `npm run build`,
+  commit both. `tools/ui-audit` (`npm run regress|modals|audit|contrast|loadtime`) needs the
+  pinned libs installed there plus Playwright.
+
 ---
 
 ## 11. PDF export — two decoupled documents
@@ -2786,7 +2817,7 @@ This is the top-priority unbuilt item from the 2026-07 recommendations pass (§9
 the measurement half; this builds the sending/detection half).
 
 ### Architecture (respect the app's constraints)
-- **No backend, no build step.** Everything runs client-side in the single file.
+- **No backend.** Everything runs client-side in the single file (one build step since §9bh).
 - **Auth**: Google Identity Services (GIS) token client —
   `https://accounts.google.com/gsi/client`, `google.accounts.oauth2.initTokenClient`.
   Load this script **lazily** (inject the tag only when the user clicks "Connect
@@ -2823,7 +2854,7 @@ the measurement half; this builds the sending/detection half).
   the last few hours (stamp `lastReplyCheckAt` on the venue).
 
 ### Where things live (current code map)
-- Compose machinery: `VenueModal` in `index.html` — `fillTemplate`, `openCompose`,
+- Compose machinery: `VenueModal` in `index.src.html` — `fillTemplate`, `openCompose`,
   `composeSend`, `recordOutreach` (all near the top of the component).
 - Status-transition logging: `updateVenue` in the App component (search
   `kind: 'status'`).
