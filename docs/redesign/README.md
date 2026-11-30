@@ -21,7 +21,7 @@ and any risky change becomes a written proposal instead of code.
 |---|---|---|
 | **A** | Audit and these documents | Done (this PR) |
 | **B** | Phone/tablet and accessibility quick wins (CSS plus small, additive JSX) | Done (this PR) |
-| **C** | Navigation/IA consolidation: one export cluster beside the setlists, collapsible Add-Song form, one import entry point, band bar tidy | Next PR |
+| **C** | Navigation/IA consolidation: export bar beside the setlists, collapsible Add-Song form, one described Import ▾ menu, grouped data-safety actions, band bar tidy, confirm on Clear setlists, Clear All fix | Done (same PR, second commit) |
 | **D** | Token and branding pass: AA-contrast accent text and CTA, retire off-token inline colors, typography scale | After C |
 
 Every change is tagged with a finding ID (`RD-…`) in the CSS comments and in the

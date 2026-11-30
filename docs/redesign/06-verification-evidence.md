@@ -28,7 +28,7 @@ Desktop (1280, mouse) is intentionally unchanged for touch sizing.
 touch, `role="dialog"` + `aria-modal="true"`, Escape closes. Before: `role` null and
 Escape ignored for all 9; 4 controls clipped in the venue modal at 375 px.
 
-## Non-regression drive (`regress.js`) — 42/42 pass
+## Non-regression drive (`regress.js`) — 78/78 pass (Phases B + C)
 
 Run at 375×812 (phone), 812×375 (phone landscape) and 1280×900 (desktop):
 no horizontal overflow (home and setlists) · Generate builds sets · every setlist row's
@@ -36,7 +36,16 @@ controls fit inside the row · Move-to-set moves the song · ✎ opens the song 
 Esc closes it · Esc on a Clear All confirm cancels only the confirm and the library
 stays intact · Esc does **not** close the venue modal while the Add Venue form is open ·
 venue Close still works · Stage Mode opens and Esc exits · keyboard focus shows a ring ·
-0 page errors.
+0 page errors. Phase C adds (per viewport): add-song form collapsed with a loaded
+library · a typed draft survives collapse/reopen · Import menu lists 5 options, fits the
+screen, Import + Normalize opens the guided import and closes the menu · export bar has
+6 actions and Stage PDF downloads `setlist-*.pdf` · data-safety group holds Backup /
+Restore / Recover and Recover is gone from the PDF row · Clear setlists asks; Cancel keeps
+them; confirm removes only the setlists · Clear All empties the library and the add form
+opens.
+
+**RD-F5 reproduced before the fix:** on the previous build, Clear All → "Continue anyway"
+closes the dialog, no "Delete all songs?" follows, and all 122 songs remain.
 
 The same drive on the previous build fails "no horizontal overflow" and "row controls fit
 their row" (24 rows spilled at 375 px) and cannot find the dialog roles, which shows the

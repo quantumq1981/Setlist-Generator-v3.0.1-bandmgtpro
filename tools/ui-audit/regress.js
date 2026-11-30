@@ -53,11 +53,44 @@ const ok = (name, cond, extra = '') => { checks.push([name, !!cond]); console.lo
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
       ok(`${tag} Stage Mode opens and Esc exits`, await page.locator('[data-testid="stage-chart"]').count() === 0);
     }
+    // ── Phase C (IA) ──
+    ok(`${tag} add-song form collapsed once the library has songs`, await page.evaluate(() => document.querySelector('[data-testid="add-song-group"]').open === false));
+    await page.click('[data-testid="add-song-summary"]'); await page.waitForTimeout(150);
+    await page.fill('[data-testid="add-song-group"] input[aria-label="Title"]', 'Draft Title');
+    await page.click('[data-testid="add-song-summary"]'); await page.waitForTimeout(150);
+    await page.click('[data-testid="add-song-summary"]'); await page.waitForTimeout(150);
+    ok(`${tag} add-song draft survives collapse/reopen`, await page.inputValue('[data-testid="add-song-group"] input[aria-label="Title"]') === 'Draft Title');
+    await page.fill('[data-testid="add-song-group"] input[aria-label="Title"]', '');
+    await page.click('[data-testid="import-menu"] > summary'); await page.waitForTimeout(150);
+    const items = await page.locator('[data-testid="import-menu"] [role="menuitem"]').count();
+    ok(`${tag} Import menu lists 5 described options`, items === 5, `items=${items}`);
+    ok(`${tag} Import menu fits the screen`, await page.evaluate((w) => { const r = document.querySelector('[data-testid="import-menu"] .findrooms-menu-list').getBoundingClientRect(); return r.left >= 0 && r.right <= w + 1; }, vp.width));
+    await page.click('[data-testid="import-menu"] button:has-text("Import + Normalize")'); await page.waitForTimeout(250);
+    ok(`${tag} Import + Normalize opens the guided import and closes the menu`, await page.locator('[aria-label="Import songs"]').count() === 1 && await page.evaluate(() => !document.querySelector('[data-testid="import-menu"]').open));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    ok(`${tag} export bar beside the setlists`, await page.locator('[data-testid="setlist-export-bar"] button').count() === 6);
+    const dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+    await page.click('[data-testid="setlist-export-bar"] button:has-text("Stage PDF")');
+    const d = await dl;
+    ok(`${tag} export bar Stage PDF downloads`, d && /^setlist-.*\.pdf$/.test(d.suggestedFilename()), d && d.suggestedFilename());
+    ok(`${tag} data-safety group holds Backup/Restore/Recover`, await page.locator('[data-testid="data-safety-group"] button').count() === 3);
+    ok(`${tag} Recover no longer in the PDF row`, await page.locator('.pdf-export-group button:has-text("Recover")').count() === 0);
+    await page.click('[data-testid="clear-setlists"]'); await page.waitForTimeout(200);
+    await page.click('[role="alertdialog"] button:has-text("Cancel")'); await page.waitForTimeout(200);
+    ok(`${tag} Clear setlists asks first; Cancel keeps them`, await page.locator('.setlist').count() >= 1);
+    await page.click('[data-testid="clear-setlists"]'); await page.waitForTimeout(200);
+    await page.click('[role="alertdialog"] button:has-text("Clear setlists")'); await page.waitForTimeout(300);
+    ok(`${tag} confirming Clear removes the setlists only`, await page.locator('.setlist').count() === 0 && (await page.locator('.song-item').count()) > 50);
+    await page.click('button:has-text("Generate")'); await page.waitForTimeout(1000);
     // keyboard focus ring visible on a nav pill
     await page.focus('.navpill:not(.on)');
     await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
     const ring = await page.evaluate(() => { const a = document.activeElement; return a ? getComputedStyle(a).outlineStyle : 'none'; });
     ok(`${tag} focus ring on keyboard focus`, ring !== 'none', ring);
+    await page.click('button:has-text("Clear All")'); await page.waitForTimeout(200);
+    const confirmBtn = page.locator('[role="alertdialog"] button.btn-primary');
+    while (await confirmBtn.count()) { await confirmBtn.first().click(); await page.waitForTimeout(250); }
+    ok(`${tag} empty library opens the add-song form`, await page.locator('.song-item').count() === 0 && await page.evaluate(() => document.querySelector('[data-testid="add-song-group"]').open === true));
     ok(`${tag} 0 page errors`, errors.length === 0, errors.join(' | '));
     await page.screenshot({ path: `${OUT}/regress-${tag}.png` });
     await h.close();

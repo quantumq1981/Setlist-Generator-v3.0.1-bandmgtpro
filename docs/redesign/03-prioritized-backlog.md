@@ -15,11 +15,13 @@ Ordered by value to phone/tablet users first, then by low risk.
 | 8 | Compact header on phones | RD-M3 | 3 | 1 | 1 | 5 | Quick Win | **B ✅** |
 | 9 | Library rows wrap actions on phones | RD-M6 | 3 | 1 | 1 | 5 | Quick Win | **B ✅** |
 | 10 | Reduced motion, toast safe area, "Move…" label | RD-A2, RD-M5, RD-U4 | 2 | 1 | 1 | 5 | Quick Win | **B ✅** |
-| 11 | Collapsible "Add a song" (native `<details>`, closed once the library has songs, open on empty library and from onboarding) | RD-M7 | 5 | 2 | 2 | 4 | Strategic | C |
-| 12 | Export cluster beside the generated setlists (same handlers; the config-panel buttons stay) | RD-M8 | 4 | 2 | 2 | 4 | Strategic | C |
-| 13 | One "Import ▾" menu on the library toolbar describing each door (Quick multi-file, Guided with column mapping, Match charts, Master list) | RD-U2 | 4 | 2 | 2 | 4 | Strategic | C |
-| 14 | Data-safety group: Backup / Restore / Recover snapshot together; storage banner points at Backup | RD-U3 | 3 | 2 | 2 | 4 | Strategic | C |
-| 15 | Band bar: hide the redundant band pill under 700 px (the switcher shows the same name and icon) | RD-U1 | 2 | 1 | 1 | 4 | Quick Win | C |
+| 11 | Collapsible "Add a song" (native `<details>`, closed once the library has songs, open on empty library and from onboarding) | RD-M7 | 5 | 2 | 2 | 4 | Strategic | **C ✅** |
+| 12 | Export cluster beside the generated setlists (same handlers; the config-panel buttons stay) | RD-M8 | 4 | 2 | 2 | 4 | Strategic | **C ✅** |
+| 13 | One "Import ▾" menu on the library toolbar describing each door (Quick multi-file, Guided with column mapping, Match charts, Master list) | RD-U2 | 4 | 2 | 2 | 4 | Strategic | **C ✅** |
+| 14 | Data-safety group: Backup / Restore / Recover snapshot together; storage banner points at Backup | RD-U3 | 3 | 2 | 2 | 4 | Strategic | **C ✅** |
+| 15 | Band bar: hide the redundant band pill under 700 px (the switcher shows the same name and icon) | RD-U1 | 2 | 1 | 1 | 4 | Quick Win | **C ✅** |
+| 15a | Fix Clear All (backup prompt closed the follow-up confirm) | RD-F5 | 4 | 1 | 1 | 5 | Quick Win | **C ✅** |
+| 15b | Confirm before clearing generated setlists | RD-F6 | 3 | 1 | 1 | 5 | Quick Win | **C ✅** |
 | 16 | `--accent-text` token (AA on dark surfaces) applied to accent-colored text | RD-A6 | 4 | 3 | 2 | 4 | Strategic | D |
 | 17 | AA text on the Generate CTA and primary buttons | RD-A7 | 4 | 2 | 2 | 4 | Strategic | D |
 | 18 | Retire off-token inline colors into modifier classes | RD-V1, RD-V2 | 2 | 2 | 1 | 4 | Strategic | D |

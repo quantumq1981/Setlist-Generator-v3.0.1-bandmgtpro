@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A+B — see §9be and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
+Last updated: 2026-11-30 (redesign Phases A–C — see §9be/§9bf and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
 
 ---
 
@@ -2573,6 +2573,41 @@ Verification: `npm test` → 336/336; Babel compile clean (index.html + 3 compan
 Esc, focus ring, 0 page errors), and the old build fails the overflow and row-fit checks;
 `modals.js` → 9 dialogs fit, close on-screen, carry ARIA and close on Escape at 320, 375,
 768 and 1024. Not checked: real iOS Safari / VoiceOver.
+
+## 9bf. Change log — 2026-11 redesign Phase C (IA consolidation) + Clear All fix
+
+Spec: `docs/redesign/04-design-ia-spec.md`. Entry points moved or grouped; every handler,
+label and data path is unchanged except the two fixes marked ⚠.
+
+- **Add-song form collapses (RD-M7).** Wrapped in `<details className="config-group
+  add-song-group" data-testid="add-song-group">`. `addOpen` opens it on an empty library
+  and closes it once songs load (the library loads after first render), unless the user has
+  focused or toggled it (`addTouchedRef`); an empty library always reopens it. Onboarding's
+  "Add songs by hand" calls App's `openAddSongForm()` (DOM: open + scroll + focus).
+- **`📥 Import ▾` menu (RD-U2)** replaces five toolbar buttons (Import CSV, Import +
+  Normalize, Match Charts, Master List, Sample CSV) with one described list — labels kept.
+  Reuses `.findrooms-menu` styling; the quick-import file picker is a `<label
+  role="menuitem">` and closes the menu on `change` (not click, so iOS keeps the picker's
+  input alive). `.import-toolbar` is positioned so the menu spans the toolbar on phones.
+  Export CSV and Clear All stay on the toolbar.
+- **Export bar beside the setlists (RD-M8)** — `data-testid="setlist-export-bar"`: Stage
+  PDF · Guide (n) · Package · Share · Copy Text · PDF settings, same handlers; the Set
+  Configuration buttons stay.
+- **Data safety grouped (RD-U3)** — band-bar `data-safety-group`: 💾 Backup · ↩ Restore ·
+  ⟲ Recover (moved out of the PDF export row). Storage banner points at Backup.
+- **Band pill hidden ≤ 700 px (RD-U1)**; the switcher shows the same icon + name.
+- ⚠ **Clear All was dead (RD-F5).** `promptBackupBeforeRiskyAction`'s "Continue anyway" ran
+  the action and *then* closed the dialog — but Clear All's action opens its own "Delete all
+  songs?" confirm, which that close wiped. With `phase1ReliabilityDataSafety` on (since §9p)
+  Clear All did nothing. Now it closes first, then runs the action. **Rule: a confirm's
+  `onConfirm` that may open another dialog must close itself before calling it.**
+- ⚠ **Setlist "Clear" now confirms (RD-F6)** (`data-testid="clear-setlists"`).
+
+Verification: `npm test` → 336/336; Babel compile clean; `tools/ui-audit/regress.js` →
+78/78 at 375×812, 812×375, 1280×900 (adds: form collapsed with a library, draft survives
+collapse, Import menu 5 items + fits + opens guided import, export bar Stage PDF downloads,
+data-safety group, Clear confirm/cancel, Clear All empties library and reopens the form);
+`modals.js` → 18/18 at 320 and 768; RD-F5 reproduced on the previous build (122 songs remain).
 
 ---
 

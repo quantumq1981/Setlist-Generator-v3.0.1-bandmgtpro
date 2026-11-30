@@ -15,8 +15,8 @@ from `main` at `2d5a783`.
 | RD-M4 | Touch targets: 592 of 604 visible controls under 44×44 px on a touch screen (`.btn-small` 30 px, nav pills 37 px, row actions 26–34 px, macro chips 19 px). | P1 | `audit.js` at 375 | **Fixed** for buttons, pills, tabs, selects, inputs, row actions (592 → 38). The remaining 38 are the arrangement macro chips and checkbox labels. |
 | RD-M5 | Toast could sit under the iPhone home indicator. | P3 | CSS review | **Fixed** |
 | RD-M6 | Library rows squeeze the title beside five buttons on a phone. | P2 | `before-375-library.png` | **Fixed** (actions wrap below) |
-| RD-M7 | The Add-Song form (~1,400 px on a phone) sits above the song list, so the library itself starts two screens down. | P1 | `before-375-library.png` | Phase C (collapsible form) |
-| RD-M8 | Exports live in the config panel; on a phone the generated setlists are far below them, so export means scrolling back up. | P2 | Layout review | Phase C |
+| RD-M7 | The Add-Song form (~1,400 px on a phone) sits above the song list, so the library itself starts two screens down. | P1 | `before-375-library.png` | **Fixed** (Phase C: collapsed once the library has songs, open when empty) |
+| RD-M8 | Exports live in the config panel; on a phone the generated setlists are far below them, so export means scrolling back up. | P2 | Layout review | **Fixed** (Phase C export bar) |
 
 ## Accessibility (WCAG 2.2 AA)
 
@@ -35,9 +35,9 @@ from `main` at `2d5a783`.
 
 | ID | Finding | Sev | Evidence | Status |
 |---|---|---|---|---|
-| RD-U1 | Three controls show the same band identity: band pill, band `<select>`, Manage Bands modal. | P2 | Inventory | Phase C |
-| RD-U2 | Two song-import doors on the library toolbar ("Import CSV" = quick multi-file, "Import + Normalize" = guided) with no explanation of the difference; arrangement notes can come in through three doors (Normalize auto-detect, Gig Profiles, quick import). | P1 | Inventory | Phase C (one "Import ▾" menu with descriptions) |
-| RD-U3 | Data safety is split: Backup/Restore in the band bar, "Recover previous snapshot" in the PDF export row, and the storage banner tells users to "Export CSV backup" although the full Backup is the complete one. | P2 | Inventory | Phase C |
+| RD-U1 | Three controls show the same band identity: band pill, band `<select>`, Manage Bands modal. | P2 | Inventory | **Fixed** on phones (pill hidden ≤ 700 px; desktop unchanged) |
+| RD-U2 | Two song-import doors on the library toolbar ("Import CSV" = quick multi-file, "Import + Normalize" = guided) with no explanation of the difference; arrangement notes can come in through three doors (Normalize auto-detect, Gig Profiles, quick import). | P1 | Inventory | **Fixed** (Import ▾ menu; labels unchanged, each item says how it differs) |
+| RD-U3 | Data safety is split: Backup/Restore in the band bar, "Recover previous snapshot" in the PDF export row, and the storage banner tells users to "Export CSV backup" although the full Backup is the complete one. | P2 | Inventory | **Fixed** (Backup · Restore · ⟲ Recover grouped; banner points at Backup) |
 | RD-U4 | Move-to-set placeholder read just "Set", which looks like a value, not an action. | P3 | Screenshot | **Fixed** ("Move…") |
 | RD-U5 | Venues/Bookings/Analytics/Press Kit are four nav items that all open one modal; the modal re-shows the same four as tabs. | P2 | Inventory | Kept (deep links were added on purpose in §9v); documented in 04 |
 | RD-U6 | Gig Profiles vs Bookings both model "a gig" with separate data. | P2 | Inventory | Deferred (data-model change) |
@@ -57,4 +57,6 @@ from `main` at `2d5a783`.
 | RD-F1 | No TODO stubs, no-op handlers or `href="#"` links found. | — | grep | No action |
 | RD-F2 | 0 console/page errors across all audited flows and widths. | — | All drives | No action |
 | RD-F3 | Destructive actions (delete song, clear all, restore backup) already confirm. | — | Code review | No action |
+| RD-F5 | **"Clear All" did nothing.** With the data-safety flag on (since §9p), the "Export backup first?" prompt ran its action (which opens "Delete all songs?") and then closed the dialog state, closing that new confirm too. Library untouched, no feedback. | P1 | Reproduced on the previous build: 122 songs remain, no second dialog | **Fixed** (close, then run the action) |
+| RD-F6 | The setlist "Clear" button wiped generated sets, manual reordering and locks with no confirmation. | P2 | Code review | **Fixed** (confirm dialog; Recover snapshot still available) |
 | RD-F4 | Babel compiles 1.14 MB of JSX on every load (CLAUDE.md §12 #9). | P1 (perf) | Prior audit | Deferred — distribution-model change |

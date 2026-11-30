@@ -1311,6 +1311,32 @@
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
     }
 
+    /* ── Redesign Phase C (2026-11) — IA consolidation. ───────────────────────────── */
+    /* RD-M7: collapsible Add-a-song form (reuses .config-group). */
+    .add-song-group { margin-bottom: 1rem; }
+    .add-song-group > summary { font-size: .85rem; }
+    .add-song-group[open] > summary { margin-bottom: .4rem; }
+    /* RD-U2: Import ▾ menu reuses the Find-rooms menu styling; the file picker is a label. */
+    .import-toolbar { position: relative; }
+    .import-menu > summary { list-style: none; font-size: .75rem; }
+    .import-menu > summary::-webkit-details-marker { display: none; }
+    .import-menu-file { display: flex; align-items: flex-start; gap: .55rem; text-align: left; width: 100%;
+      border-radius: 7px; padding: .45rem .5rem; cursor: pointer; color: var(--text);
+      margin: 0; font-size: inherit; text-transform: none; letter-spacing: normal; }
+    .import-menu-file:hover, .import-menu-file:focus-visible { background: var(--primary); }
+    .findrooms-menu-list button:disabled { opacity: .5; cursor: not-allowed; }
+    /* RD-M8: export bar beside the generated setlists. */
+    .setlist-export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+      margin: .75rem 0 .25rem; padding: .5rem .6rem; background: var(--secondary);
+      border: 1px solid var(--border); border-radius: 10px; }
+    .setlist-export-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--text-muted); margin-right: .2rem; }
+    /* RD-U3: data-safety actions grouped in the band bar. */
+    .data-safety-group { display: inline-flex; flex-wrap: wrap; gap: .4rem; padding: .2rem;
+      border: 1px dashed var(--border); border-radius: 10px; }
+    /* RD-U1: the switcher already shows the band's icon and name on phones. */
+    @media (max-width: 700px) { .band-pill { display: none; } }
+
     /* RD-M5: keep toasts clear of the iPhone home indicator. */
     .toast-container { bottom: max(1.25rem, env(safe-area-inset-bottom)); max-width: calc(100vw - 2rem); }
   </style>
@@ -10417,6 +10443,17 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const [editForm, setEditForm] = useState({});
       const [newClip, setNewClip] = useState({ url: '', ts: '', te: '', label: '' });
       const [clipErr, setClipErr] = useState('');
+      // RD-M7: the add form is a native <details> (inputs stay mounted, so a half-typed
+      // song survives collapsing). Open on an empty library, closed once songs exist so
+      // the list is on screen; the onboarding "Add songs by hand" card opens it.
+      const [addOpen, setAddOpen] = useState(() => songs.length === 0);
+      // The library loads after the first render, so settle the default once songs
+      // arrive — but never collapse a form the user has clicked into or toggled.
+      const addTouchedRef = React.useRef(false);
+      useEffect(() => {
+        if (songs.length === 0) { setAddOpen(true); return; } // opening never loses work
+        if (!addTouchedRef.current) setAddOpen(false);
+      }, [songs.length === 0]);
 
       // Never fail silently: a musician who attached a lead sheet and tapped Add with a
       // required field blank used to see nothing happen — indistinguishable from "the
@@ -10488,6 +10525,9 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             </div>
           </div>
 
+          <details className="config-group add-song-group" data-testid="add-song-group" open={addOpen}
+            onToggle={e => setAddOpen(e.currentTarget.open)} onFocus={() => { addTouchedRef.current = true; }}>
+          <summary data-testid="add-song-summary" onClick={() => { addTouchedRef.current = true; }}>＋ Add a song</summary>
           <div className="input-group">
             <label>Title*</label>
             <input aria-label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Enter song title" />
@@ -10613,20 +10653,47 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           <MidiPresetFields midi={form.midi} onChange={m => setForm({ ...form, midi: m })} />
 
           {addErr && <div className="media-clip-err" role="alert" data-testid="add-song-err" style={{ marginBottom: '.4rem' }}>{addErr}</div>}
-          <button className="btn btn-primary" onClick={handleAdd} style={{ width: '100%', marginBottom: '1rem' }}>
+          <button className="btn btn-primary" onClick={handleAdd} style={{ width: '100%', marginBottom: '.4rem' }}>
             Add Song (to Active)
           </button>
+          </details>
 
-          <div className="toolbar" style={{ marginBottom: '1rem' }}>
-            <label className="btn btn-small" style={{ margin: 0, cursor: 'pointer' }} title="Select one or multiple CSV/PDF files — duplicates are automatically removed">
-              Import CSV
-              <input type="file" accept=".csv,.pdf,.txt" multiple onChange={onImportCSVRobust} style={{ display: 'none' }} />
-            </label>
-            <button className="btn btn-small" onClick={onOpenImportModal} style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>Import + Normalize</button>
-            <button className="btn btn-small" onClick={onMatchCharts} disabled={songs.length === 0} title="Bulk-attach chart files to songs by matching filenames" data-testid="match-charts-btn">📎 Match Charts</button>
-            {onLoadMasterLibrary && <button className="btn btn-small" onClick={onLoadMasterLibrary} title="Add any built-in master-list songs missing from this library and fill empty fields (never overwrites your edits)" data-testid="load-master-btn">📥 Master List</button>}
+          {/* RD-U2: the five ways to bring songs in, in one menu that says how they differ.
+              Same handlers and labels as before; only the entry point moved. */}
+          <div className="toolbar import-toolbar" style={{ marginBottom: '1rem' }}>
+            <details className="findrooms-menu import-menu" data-testid="import-menu">
+              <summary className="btn btn-small">📥 Import ▾</summary>
+              <div className="findrooms-menu-list" role="menu">
+                <label role="menuitem" tabIndex={0} className="import-menu-file" data-testid="quick-import"
+                  onKeyDown={activateOnKey(e => e.currentTarget.querySelector('input').click())}>
+                  <span className="fr-ic">⚡</span>
+                  <span className="fr-txt"><strong>Import CSV</strong><span>Quick: pick one or more CSV/PDF files. Duplicates are skipped and their notes merged.</span></span>
+                  <input type="file" accept=".csv,.pdf,.txt" multiple style={{ display: 'none' }}
+                    onChange={e => { e.currentTarget.closest('details').open = false; onImportCSVRobust(e); }} />
+                </label>
+                <button type="button" role="menuitem" onClick={e => { e.currentTarget.closest('details').open = false; onOpenImportModal(); }}>
+                  <span className="fr-ic">🧭</span>
+                  <span className="fr-txt"><strong>Import + Normalize</strong><span>Guided: map columns, review before saving. Spots arrangement-guide PDFs and attaches their notes.</span></span>
+                </button>
+                <button type="button" role="menuitem" disabled={songs.length === 0} data-testid="match-charts-btn"
+                  onClick={e => { e.currentTarget.closest('details').open = false; onMatchCharts(); }}>
+                  <span className="fr-ic">📎</span>
+                  <span className="fr-txt"><strong>Match Charts</strong><span>Attach a folder of chart/lead-sheet files to songs by filename.</span></span>
+                </button>
+                {onLoadMasterLibrary && (
+                  <button type="button" role="menuitem" data-testid="load-master-btn"
+                    onClick={e => { e.currentTarget.closest('details').open = false; onLoadMasterLibrary(); }}>
+                    <span className="fr-ic">📚</span>
+                    <span className="fr-txt"><strong>Master List</strong><span>Add built-in master-list songs you're missing. Never overwrites your edits.</span></span>
+                  </button>
+                )}
+                <button type="button" role="menuitem" onClick={e => { e.currentTarget.closest('details').open = false; onDownloadSampleCSV(); }}>
+                  <span className="fr-ic">📄</span>
+                  <span className="fr-txt"><strong>Sample CSV</strong><span>A template with the right columns to fill in.</span></span>
+                </button>
+              </div>
+            </details>
             <button className="btn btn-small" onClick={onExportCSV} disabled={songs.length === 0}>Export CSV</button>
-            <button className="btn btn-small" onClick={onDownloadSampleCSV}>Sample CSV</button>
             <button className="btn btn-small" onClick={onClearAll} disabled={songs.length === 0}>Clear All</button>
           </div>
 
@@ -11355,11 +11422,6 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               title="Both documents, as two separate PDFs">
               📦 Package (Both)
             </button>
-            {FEATURE_FLAGS.phase1ReliabilityDataSafety && (
-              <button className="btn btn-small" onClick={onRecoverSnapshot} style={{ borderColor: 'var(--warning)', color: 'var(--warning)' }}>
-                Recover previous snapshot
-              </button>
-            )}
           </div>
 
           <div style={{ marginTop: '.75rem', padding: '.5rem', background: 'var(--primary)', borderRadius: '8px', border: '1px solid var(--border)' }}>
@@ -17127,8 +17189,11 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           message: `${contextLabel} can change a lot of data. Export CSV backup first?`,
           confirmLabel: 'Continue anyway',
           onConfirm: () => {
-            action();
+            // Close first, THEN run the action: an action that opens its own confirm
+            // (Clear All → "Delete all songs?") must not have that dialog closed by this
+            // line. The old order closed it, so Clear All silently did nothing (RD-F5).
             setConfirmDialog(prev => ({ ...prev, open: false }));
+            action();
           },
           secondaryAction: () => {
             exportSongs();
@@ -18582,6 +18647,13 @@ ${headerHtml}
         else commitImport();
       };
 
+      // Onboarding "Add songs by hand": open the collapsible add form and bring it into view.
+      const openAddSongForm = () => {
+        const d = document.querySelector('[data-testid="add-song-group"]');
+        if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = d.querySelector('input'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 300); }
+        else document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
       const copyToClipboard = () => {
         const text = setlists.map((set) => {
           const header = `${set.name} (${set.songs.length} songs, ${Math.round(set.totalTime)} min)\n${'='.repeat(50)}`;
@@ -19675,7 +19747,7 @@ ${headerHtml}
 
             {FEATURE_FLAGS.phase1ReliabilityDataSafety && storageStatus.level !== 'normal' && (
               <div className="storage-health-banner">
-                Storage usage is at {storageStatus.percent}% capacity. Export CSV backup to avoid local save failures.
+                Storage usage is at {storageStatus.percent}% capacity. Download a 💾 Backup (top bar) so nothing is lost if a save fails.
               </div>
             )}
 
@@ -19692,8 +19764,15 @@ ${headerHtml}
               <div className="toolbar">
                 <input ref={backupFileRef} type="file" accept=".json,application/json" style={{ display: 'none' }}
                   onChange={e => { importBackup(e.target.files[0]); e.target.value = ''; }} />
-                <button className="btn btn-small" onClick={exportBackup} title="Download EVERYTHING — bands, songs, venues, contact history, bookings, EPK — as one restorable file">💾 Backup</button>
-                <button className="btn btn-small" onClick={() => backupFileRef.current?.click()} title="Restore a full backup file (replaces all current data)" style={{ color: 'var(--text-muted)' }}>↩ Restore</button>
+                {/* RD-U3: every data-safety action in one place. */}
+                <div className="data-safety-group" role="group" aria-label="Your data" data-testid="data-safety-group">
+                  <button className="btn btn-small" onClick={exportBackup} title="Download EVERYTHING — bands, songs, venues, contact history, bookings, EPK — as one restorable file">💾 Backup</button>
+                  <button className="btn btn-small" onClick={() => backupFileRef.current?.click()} title="Restore a full backup file (replaces all current data)" style={{ color: 'var(--text-muted)' }}>↩ Restore</button>
+                  {FEATURE_FLAGS.phase1ReliabilityDataSafety && (
+                    <button className="btn btn-small" onClick={recoverPreviousSnapshot} data-testid="recover-snapshot"
+                      title="Roll this band's songs, setlists and settings back to an autosaved snapshot from a few minutes ago">⟲ Recover</button>
+                  )}
+                </div>
                 <select value={activeBandId || ''} onChange={(e) => switchBand(e.target.value)}>
                   {bands.map(b => <option key={b.id} value={b.id}>{b.icon || '🎵'} {b.name}</option>)}
                 </select>
@@ -19770,7 +19849,7 @@ ${headerHtml}
                     <h3>Get a sample CSV</h3>
                     <p>Download a ready-made template with the right columns to fill in.</p>
                   </div>
-                  <div className="onboard-card" onClick={() => document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} onKeyDown={activateOnKey(() => document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} role="button" tabIndex={0}>
+                  <div className="onboard-card" onClick={() => openAddSongForm()} onKeyDown={activateOnKey(() => openAddSongForm())} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></div>
                     <h3>Add songs by hand</h3>
                     <p>Type them straight into the Song Library below — title, key, BPM, style.</p>
@@ -19942,8 +20021,32 @@ ${headerHtml}
                       {isReorderMode ? 'Done Reordering' : '\u{1F504} Reorder'}
                     </button>
                     <button className="btn btn-small" onClick={generate}>Regenerate</button>
-                    <button className="btn btn-small" onClick={() => { setSetlists([]); setLocked(new Set()); setOriginalSetlists(null); setLastGenerationStats(null); setIsReorderMode(false); setSwapFrom(null); }}>Clear</button>
+                    <button className="btn btn-small" data-testid="clear-setlists" onClick={() => setConfirmDialog({
+                      open: true,
+                      title: 'Clear generated setlists?',
+                      message: 'This removes the generated sets and any manual reordering or locks. Your song library is not touched.',
+                      confirmLabel: 'Clear setlists',
+                      onConfirm: () => {
+                        setSetlists([]); setLocked(new Set()); setOriginalSetlists(null); setLastGenerationStats(null); setIsReorderMode(false); setSwapFrom(null);
+                        setConfirmDialog(prev => ({ ...prev, open: false }));
+                      }
+                    })}>Clear</button>
                   </div>
+                </div>
+
+                {/* RD-M8: export where the setlists are. Same handlers as the Set
+                    Configuration buttons, which stay where they were. */}
+                <div className="setlist-export-bar" role="group" aria-label="Export or share these setlists" data-testid="setlist-export-bar">
+                  <span className="setlist-export-label">Export</span>
+                  <button className="btn btn-small" onClick={() => exportPDF('stage')} title="Clean stage sheet: song, key, BPM, style">🎤 Stage PDF</button>
+                  <button className="btn btn-small" onClick={() => exportPDF('guide')} disabled={!arrangementSongCount}
+                    title={arrangementSongCount ? `Arrangement guide — ${arrangementSongCount} song${arrangementSongCount === 1 ? '' : 's'} with notes` : 'No arrangement notes on this setlist yet'}>
+                    📘 Guide{arrangementSongCount ? ` (${arrangementSongCount})` : ''}
+                  </button>
+                  <button className="btn btn-small" onClick={() => exportPDF('package')} title="Stage sheet + arrangement guide">📦 Package</button>
+                  <button className="btn btn-small" onClick={openEmailShare} title="Format for email or WhatsApp">📧 Share</button>
+                  <button className="btn btn-small" onClick={copyToClipboard}>Copy Text</button>
+                  <button className="btn btn-small" onClick={() => setPdfSettingsModal(true)} title="Page, typography and layout options">⚙ PDF settings</button>
                 </div>
 
                 {lastGenerationStats && (
