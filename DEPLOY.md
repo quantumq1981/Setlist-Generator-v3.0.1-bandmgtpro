@@ -1,9 +1,10 @@
 # Deploying BandLeaderHQ (GitHub Pages + custom domain)
 
-BandLeaderHQ is a fully static, no-build app (React + Babel Standalone in the
-browser). Every path is relative, so it serves correctly from a project URL or a
-root custom domain with no code changes. There is nothing to compile — Pages
-serves the repo as-is.
+BandLeaderHQ is a fully static app. `index.html` is **generated** from `index.src.html` by
+`npm run build` (it precompiles the JSX once instead of in every visitor's browser, §9bh) and
+is **committed**, so Pages still serves the repo as-is — no Actions workflow, no Pages
+setting changes. Every path is relative, so it serves correctly from a project URL or a root
+custom domain with no code changes.
 
 ## 1. Turn on GitHub Pages (works today, before you own a domain)
 
@@ -48,11 +49,14 @@ Two spots hardcode the interim Pages base for social/SEO. Swap
   (there is a comment marking the block).
 - `404.html` already redirects to `/`, which is correct on a custom domain.
 
-That's the whole deploy. No Actions workflow is required for branch-based Pages;
-add one only if you later introduce a build step (there is none today).
+That's the whole deploy. No Actions workflow is required for branch-based Pages, because the
+built `index.html` is committed alongside its source.
 
 ## 4. Shipping a release
 
+- **Rebuild:** `npm install` (once — the only devDependency is `@babel/standalone`) then
+  `npm run build`, and commit the regenerated `index.html` with the source change. `npm test`
+  fails if `index.html` is stale or was edited by hand (`test/build-fresh.test.js`).
 - **Bump `SHELL_VERSION` in `sw.js`** (e.g. to the release date). The service worker serves
   the app network-first, so users get a new build on their next load either way; the bump
   retires the old offline copies.

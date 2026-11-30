@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SOURCES = ['index.html', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx'];
+const SOURCES = ['index.src.html', 'index.html', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx']; // source + shipped build
 
 // Return the argument text of each `getDocument(` call (balanced parens).
 function getDocumentCalls(src) {

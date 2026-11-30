@@ -5,7 +5,8 @@
  * so after a deploy returning users kept the old build forever, and it never cached the CDN
  * libraries, so "offline" was a blank page anyway. Strategy now:
  *
- *   - Same-origin GETs (index.html, the three text/babel companions, manifest, assets):
+ *   - Same-origin GETs (index.html, manifest, assets; index.html is the precompiled build
+ *     and inlines the three companion files, see scripts/build.js):
  *     NETWORK-FIRST. A fresh copy wins whenever the network answers; the cached copy is
  *     the fallback offline or when the network stalls past NETWORK_TIMEOUT_MS (a gig wifi).
  *   - Pinned CDN files (exact versions + SRI, see index.html) and Google Fonts:
@@ -17,7 +18,7 @@
  * Network-first means a forgotten bump no longer strands users — it only leaves an old
  * fallback copy around until the next successful fetch replaces it.
  */
-const SHELL_VERSION = '2026-11-30.2';
+const SHELL_VERSION = '2026-11-30.3';
 const SHELL_CACHE = `bandleaderhq-shell-${SHELL_VERSION}`;
 const CDN_CACHE = 'bandleaderhq-cdn-v1';            // immutable, version-pinned URLs only
 const NETWORK_TIMEOUT_MS = 6000;
@@ -25,9 +26,6 @@ const NETWORK_TIMEOUT_MS = 6000;
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './featureHelp.js',
-  './InfoModal.jsx',
-  './InfoTrigger.jsx',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-512.png',
@@ -37,11 +35,11 @@ const SHELL_ASSETS = [
 ];
 
 // Must list every <script src> in index.html's <head> (test/supply-chain.test.js checks it)
-// plus the PDF.js worker.
+// plus the PDF.js worker. Babel Standalone is gone: index.html is precompiled (§9bh), so only
+// index.src.html (the no-build debug copy) still loads it, straight from the network.
 const CDN_PRECACHE = [
   'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js',
   'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js',
-  'https://cdn.jsdelivr.net/npm/@babel/standalone@7.29.7/babel.min.js',
   'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   'https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js',
   'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',

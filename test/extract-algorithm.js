@@ -2,7 +2,8 @@
 /*
  * extract-algorithm.js — the test harness's bridge into the single-file app.
  *
- * This repo ships as one big index.html with a `type="text/babel"` script and no
+ * The app's source is one big index.src.html with a `type="text/babel"` script (index.html
+ * is generated from it by `npm run build`) and no
  * build step, so the pure setlist-algorithm functions can't be `require()`d
  * directly. Rather than duplicate them (which would rot), this module lifts the
  * exact source of a whitelisted set of top-level declarations out of index.html
@@ -20,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const INDEX_HTML = path.join(__dirname, '..', 'index.html');
+const INDEX_HTML = path.join(__dirname, '..', 'index.src.html'); // the source, not the compiled index.html
 const src = fs.readFileSync(INDEX_HTML, 'utf8');
 
 // --- Tokenizer-aware end finder -------------------------------------------------

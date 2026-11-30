@@ -2,8 +2,12 @@
   "name": "bandleaderhq",
   "version": "4.0.0",
   "private": true,
-  "description": "BandLeaderHQ — single-file React app for working bands (setlists, venues, EPK). This package.json exists only to run the pure-algorithm test suite; the app itself has no build step.",
+  "description": "BandLeaderHQ \u2014 single-file React app for working bands (setlists, venues, EPK). index.html is generated from index.src.html by `npm run build` (needs the one devDependency); `npm test` needs no install.",
   "scripts": {
+    "build": "node scripts/build.js",
     "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@babel/standalone": "7.29.7"
   }
 }

@@ -17,25 +17,27 @@ description: >-
 
 BandLeaderHQ (formerly "Setlist Generator Pro") helps working bands build
 optimized setlists, run venue outreach/bookings, and share a press kit. It is a
-**single-file React app**: nearly everything is `index.html` (~20k lines) plus
-three `text/babel` companions (`featureHelp.js`, `InfoModal.jsx`,
-`InfoTrigger.jsx`). Read `CLAUDE.md` for the full architecture and feature
+**single-file React app**: you edit `index.src.html` (~20k lines) plus three
+`text/babel` companions (`featureHelp.js`, `InfoModal.jsx`, `InfoTrigger.jsx`);
+`npm run build` compiles them into the shipped `index.html` (generated — never edit it). Read `CLAUDE.md` for the full architecture and feature
 history; this skill is the narrower "how to change the look without breaking
 things" guide.
 
 ## The non-negotiables (why they matter)
 
-### 1. No build step — ever
-React 18 + Babel Standalone transpile JSX **in the browser**. There is no
-bundler, no npm runtime dependency, no framework. A design change ships as plain
-CSS in the single `<style>` block and JSX in the `text/babel` script. Do not
-introduce Tailwind build tooling, a component library that needs compilation, or
-an import statement — none of it runs here. Utility classes copied from
-shadcn/Tailwind must be hand-translated to real CSS.
+### 1. One build step, no bundler
+There is exactly one build step: `npm run build` (scripts/build.js) runs the same Babel
+transform the browser used to run on every load, once, and writes `index.html`. There is still
+no bundler, no `import` statements, no npm runtime dependency and no framework. A design change
+ships as plain CSS in the single `<style>` block and JSX in the `text/babel` script of
+**`index.src.html`** — then rebuild. Do not introduce Tailwind build tooling, a component
+library that needs compilation, or an import statement. Utility classes copied from
+shadcn/Tailwind must be hand-translated to real CSS. `index.src.html` still runs on its own
+(Babel in the browser, slow) — open it to debug with readable source.
 
 ### 1b. No regex lookbehind
-`(?<=…)` / `(?<!…)` is a *parse* error on Safari < 16.4 and Babel Standalone doesn't transpile
-it, so a single one blanks the entire app on an older iPad. Use a capture group or a hand loop.
+`(?<=…)` / `(?<!…)` is a *parse* error on Safari < 16.4 and neither Babel nor the build
+transpiles it, so a single one blanks the entire app on an older iPad. Use a capture group or a hand loop.
 `test/note-format.test.js` scans every shipped source file and fails the suite if one appears.
 
 ### 2. Never rename a `localStorage` key string
@@ -135,11 +137,10 @@ recoloring a genre means updating all three (badge slug = `style.replace(/\s+/g,
 
 The sandbox has no CDN access, so verification is a fixed recipe (CLAUDE.md §2):
 
-1. **Babel compile-check** every edited `text/babel` file — a JSX syntax error is a
-   blank page, not a test failure:
-   `require('@babel/standalone').transform(code, { presets: ['react'] })`.
-2. **`npm test`** — the dependency-free pure-algorithm suite (Node's `node:test`).
-   Design changes shouldn't touch logic, but run it to prove they didn't.
+1. **`npm run build`** — compiles the sources into `index.html`; a JSX syntax error fails
+   here instead of shipping a blank page. Commit the regenerated `index.html`.
+2. **`npm test`** — the dependency-free suite (Node's `node:test`). It also fails if
+   `index.html` is stale or hand-edited (`test/build-fresh.test.js`).
 3. **Headless render** (vendor libs from npm, rewrite CDN `src`→`node_modules`, serve
    over http, drive Chromium at `/opt/pw-browsers/…`). Assert `pageerror` count is 0
    and the changed surface is present. Screenshot it for the PR.

@@ -14,6 +14,9 @@ npm run contrast            # WCAG text contrast of every visible text element (
 npm run loadtime            # time to first render, full speed and CPU throttled 4x (median of 5 cold loads)
 ```
 
+- The drives exercise the shipped, built `index.html` at the repo root (run `npm run build` at
+  the root first). Point `APP_ROOT` at a folder holding a copy of `index.src.html` renamed to
+  `index.html` to drive the uncompiled source instead.
 - jsDelivr requests are answered from `node_modules` (same bytes, so the SRI hashes in
   `index.html` still verify) and the service worker is blocked so those routes apply.
 - `APP_ROOT=/path/to/other/checkout npm run regress` drives another build, which is how
