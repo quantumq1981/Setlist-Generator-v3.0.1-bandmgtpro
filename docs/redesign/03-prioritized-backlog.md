@@ -22,10 +22,10 @@ Ordered by value to phone/tablet users first, then by low risk.
 | 15 | Band bar: hide the redundant band pill under 700 px (the switcher shows the same name and icon) | RD-U1 | 2 | 1 | 1 | 4 | Quick Win | **C ✅** |
 | 15a | Fix Clear All (backup prompt closed the follow-up confirm) | RD-F5 | 4 | 1 | 1 | 5 | Quick Win | **C ✅** |
 | 15b | Confirm before clearing generated setlists | RD-F6 | 3 | 1 | 1 | 5 | Quick Win | **C ✅** |
-| 16 | `--accent-text` token (AA on dark surfaces) applied to accent-colored text | RD-A6 | 4 | 3 | 2 | 4 | Strategic | D |
-| 17 | AA text on the Generate CTA and primary buttons | RD-A7 | 4 | 2 | 2 | 4 | Strategic | D |
-| 18 | Retire off-token inline colors into modifier classes | RD-V1, RD-V2 | 2 | 2 | 1 | 4 | Strategic | D |
+| 16 | `--accent-text` token (AA on dark surfaces) applied to accent-colored text | RD-A6 | 4 | 3 | 2 | 4 | Strategic | **D ✅** |
+| 17 | AA text on the Generate CTA and primary buttons | RD-A7 | 4 | 2 | 2 | 4 | Strategic | **D ✅** |
+| 18 | Retire off-token inline colors into modifier classes | RD-V1, RD-V2 | 2 | 2 | 1 | 4 | Strategic | **D ✅** |
 | 19 | Focus moved into dialogs on open and restored on close | RD-A8 | 3 | 3 | 3 | 3 | Deferred | — |
-| 20 | Accessible names for the remaining config sliders/selects with live-value labels | RD-A5 | 2 | 2 | 1 | 4 | Quick Win | D |
+| 20 | Accessible names for the remaining config sliders/selects with live-value labels | RD-A5 | 2 | 2 | 1 | 4 | Quick Win | **D ✅** |
 | 21 | Precompile JSX (remove in-browser Babel) | RD-F4 | 5 | 4 | 4 | 4 | Deferred | — (owner decision) |
 | 22 | Merge Gig Profiles into Bookings | RD-U6 | 3 | 5 | 5 | 3 | Rejected for now | — |

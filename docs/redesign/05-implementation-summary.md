@@ -30,6 +30,18 @@ RD-F5 (Clear All silently did nothing) and RD-F6 (Clear setlists now asks first)
 | Setlist "Clear" asks first (`data-testid="clear-setlists"`) | App render | RD-F6 |
 | Phase C CSS block ("Redesign Phase C") | end of `<style>` | — |
 
+## Phase D (third PR)
+
+| Change | Location | Findings |
+|---|---|---|
+| Tokens `--accent-text`, `--accent-strong`, `--on-energy`, `--violet` | app `:root` | RD-A6, RD-A7 |
+| 32 CSS + 18 inline text uses of `color: var(--accent)` → `var(--accent-text)` (borders, rings, fills untouched; EPK export CSS untouched) | `<style>`, JSX `style={{}}` | RD-A6 |
+| `.btn-primary`, `.navpill.on`, onboarding prime icon gradients start at `--accent-strong`; stage active chips/controls and the active drag handle fill with it | CSS | RD-A7 |
+| Generate (`.btn-cta`) label `color: var(--on-energy)` | CSS | RD-A7 |
+| Gig Profiles / Email-Share / Roster inline colors → `.btn-outline-accent` / `.btn-outline-violet` | App, `SetConfiguration` | RD-V1, RD-V2 |
+| `aria-label` on the last 14 unnamed fields (band switcher, energy, per-set durations, curve preset, optimization, three sliders, locked opener/closer adders, pairing and pin selects) | forms | RD-A5 |
+| `tools/ui-audit/contrast.js` (WCAG text-contrast scan) | new | — |
+
 ## Why Escape is guarded in the venue modal
 
 The venue modal holds drafts (compose overlay, add/edit venue and booking forms, unsaved

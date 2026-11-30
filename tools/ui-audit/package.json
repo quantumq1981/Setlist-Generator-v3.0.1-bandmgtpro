@@ -5,7 +5,8 @@
   "scripts": {
     "audit": "node audit.js out",
     "modals": "node modals.js out after 320,375,768,1024",
-    "regress": "node regress.js out"
+    "regress": "node regress.js out",
+    "contrast": "node contrast.js"
   },
   "dependencies": {
     "@babel/standalone": "7.29.7",

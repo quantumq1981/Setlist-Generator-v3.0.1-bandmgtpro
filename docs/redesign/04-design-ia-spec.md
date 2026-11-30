@@ -37,14 +37,14 @@ Merging them back would undo a deliberate discoverability fix (RD-U5).
 | Dialogs | `useDialogEscape(active, onClose)` + `role="dialog" aria-modal="true" aria-label` | Escape = the dialog's own Close; only the top-most dialog reacts |
 | Keyboard activation | `activateOnKey(fn)` | Enter/Space for any `role="button"` element |
 
-## Phase D token changes (proposed)
+## Phase D token changes (built)
 
 | Token | Current | Proposed | Contrast on `--secondary` |
 |---|---|---|---|
 | `--accent-text` *new* | (uses `--accent` `#3d7bff`, 4.40:1) | `#6b9bff` | 6.23:1 |
-| `.btn-primary` gradient | `#3d7bff → #2149c9` (white text 3.84:1 at the light end) | start at `#2f63e0` | ≥ 4.5:1 throughout (verify with the script) |
-| `.btn-cta` (Generate) text | white on `#ff6b35` (2.84:1) | `#0a0d14` text on the existing orange | 6.85:1 |
-| Roster / Share outline colors | inline `#a78bfa`, `#60a5fa` | `.btn-outline-accent` modifier using `--accent-text` | — |
+| `--accent-strong` *new* (`.btn-primary` / active nav pill gradient start, stage active chips, active drag handle) | white on `#3d7bff` (3.84:1) | `#2f63e0` | white text 5.27:1 |
+| `--on-energy` *new*: `.btn-cta` (Generate) label | white on `#ff6b35 → #e8481f` (2.84–3.90:1) | `#0a0d14` on the same orange | 4.98–6.85:1 |
+| Gig Profiles / Share / Roster outline colors | inline `var(--accent)`, `#60a5fa`, `#a78bfa` | `.btn-outline-accent`; `.btn-outline-violet` on the new `--violet` token | 6.2–6.6:1 |
 
 The CTA change keeps the orange "energy" brand color and changes only the label color,
 so the brand rule (blue leads, orange fires) is intact.
@@ -61,3 +61,7 @@ so the brand rule (blue leads, orange fires) is intact.
 
 Orientation: checked at 812×375 (phone landscape) in the non-regression drive; no layout
 depends on orientation beyond the width rules above.
+
+Only the app's own CSS changed. `--accent` itself is unchanged (borders, focus rings, fills
+and icons stay the brand blue). The EPK export CSS and the PDF palette are separate theming
+surfaces with their own colors on white/print backgrounds and were not touched.

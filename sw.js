@@ -17,7 +17,7 @@
  * Network-first means a forgotten bump no longer strands users — it only leaves an old
  * fallback copy around until the next successful fetch replaces it.
  */
-const SHELL_VERSION = '2026-11-30';
+const SHELL_VERSION = '2026-11-30.2';
 const SHELL_CACHE = `bandleaderhq-shell-${SHELL_VERSION}`;
 const CDN_CACHE = 'bandleaderhq-cdn-v1';            // immutable, version-pinned URLs only
 const NETWORK_TIMEOUT_MS = 6000;

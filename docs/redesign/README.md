@@ -22,7 +22,7 @@ and any risky change becomes a written proposal instead of code.
 | **A** | Audit and these documents | Done (this PR) |
 | **B** | Phone/tablet and accessibility quick wins (CSS plus small, additive JSX) | Done (this PR) |
 | **C** | Navigation/IA consolidation: export bar beside the setlists, collapsible Add-Song form, one described Import ▾ menu, grouped data-safety actions, band bar tidy, confirm on Clear setlists, Clear All fix | Done (same PR, second commit) |
-| **D** | Token and branding pass: AA-contrast accent text and CTA, retire off-token inline colors, typography scale | After C |
+| **D** | Token pass: AA-contrast accent text, white-on-blue and CTA label tokens; off-token inline colors retired; last unnamed fields labelled | Done (PR after #175) |
 
 Every change is tagged with a finding ID (`RD-…`) in the CSS comments and in the
 findings matrix, so any line of the diff can be traced back to its evidence.

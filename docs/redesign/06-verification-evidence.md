@@ -51,6 +51,21 @@ The same drive on the previous build fails "no horizontal overflow" and "row con
 their row" (24 rows spilled at 375 px) and cannot find the dialog roles, which shows the
 checks measure the fixed defects.
 
+## Contrast scan (`contrast.js`, Phase D)
+
+Every visible element holding text, measured against the opaque background behind it
+(gradients at their worst stop; genre badges and disabled controls excluded), 1280 px:
+
+| View | `main` before Phase D | After |
+|---|---|---|
+| Home (1,392 text elements) | 11 below AA | **0** |
+| Generated setlists (2,345) | 11 | **0** |
+| Venue modal open (2,367) | 14 | **0** |
+
+Failures before: Generate label 2.84:1, white on blue buttons / active nav pill 3.84:1,
+blue labels 4.40:1. Before/after: [assets/phaseD-before-after.png](assets/phaseD-before-after.png). Phase D also re-ran `regress.js` 78/78 and `modals.js` 18/18, and the
+label scan finds 0 unnamed fields on the home view (was 37 before Phase B, 14 after it).
+
 ## Screenshots reviewed
 
 375 px home, library, setlists, venue modal; 820 px and 1280 px setlists, before and

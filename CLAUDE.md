@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–C — see §9be/§9bf and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
+Last updated: 2026-11-30 (redesign Phases A–D — see §9be–§9bg and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
 
 ---
 
@@ -2608,6 +2608,35 @@ Verification: `npm test` → 336/336; Babel compile clean; `tools/ui-audit/regre
 collapse, Import menu 5 items + fits + opens guided import, export bar Stage PDF downloads,
 data-safety group, Clear confirm/cancel, Clear All empties library and reopens the form);
 `modals.js` → 18/18 at 320 and 768; RD-F5 reproduced on the previous build (122 songs remain).
+
+## 9bg. Change log — 2026-11 redesign Phase D (AA contrast tokens + last field names)
+
+Last phase of the redesign brief (`docs/redesign/04-design-ia-spec.md`, "Phase D"). Look
+is deliberately unchanged — `--accent` (blue) and `--energy` (orange) keep their values;
+only the text/fill shades that failed WCAG AA moved.
+
+- **New tokens** in the app `:root`: `--accent-text` `#6b9bff` (blue **text** on the dark
+  surfaces, 6.2–6.7:1; `--accent` was 4.40:1), `--accent-strong` `#2f63e0` (blue under
+  **white** text, 5.27:1; `--accent` was 3.84:1), `--on-energy` `#0a0d14` (the Generate
+  label on orange, 4.98–6.85:1; white was 2.84:1), `--violet` (Roster).
+- **Rule:** `color: var(--accent)` is never used for text — use `--accent-text`. White text
+  sits on `--accent-strong` (or `--accent-dark`), never on `--accent`. `--accent` stays for
+  borders, focus rings, fills, bars and icons. All 32 CSS + 18 inline text uses were
+  converted; `.btn-primary` / `.navpill.on` / onboarding prime gradients start at
+  `--accent-strong`; stage active chips/controls and the active drag handle fill with it.
+- **Off-token inline colors retired:** Gig Profiles / Email-Share / Roster now use
+  `.btn-outline-accent` / `.btn-outline-violet`.
+- **Last 14 unnamed fields** got `aria-label`s (band switcher, add-form energy, per-set
+  durations, curve preset, optimization, energy/randomness/diversity sliders, locked
+  opener/closer adders, pairing and pin selects): 0 unnamed fields on the home view.
+- **Not changed:** the EPK export CSS and `PDF_PALETTE` (separate theming surfaces on
+  light/print backgrounds).
+- `tools/ui-audit/contrast.js`: WCAG text-contrast scan (gradients at their worst stop).
+  `sw.js` `SHELL_VERSION` → `2026-11-30.2`.
+
+Verification: `npm test` → 336/336; Babel compile clean; `contrast.js` → 0 failing text
+elements on home / setlists / venue modal (`main`: 11 / 11 / 14); `regress.js` → 78/78;
+`modals.js` → 18/18 at 375 and 1024; label scan → 0 unnamed fields; 0 page errors.
 
 ---
 
