@@ -3,17 +3,23 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–D — see §9be–§9bg and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
+Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is now closed).
 
 ---
 
 ## 1. What this is
 
-A **single-file React app**. Everything ships in `index.html` (~20k lines) plus
-three small companion files loaded as `text/babel`: `featureHelp.js`,
-`InfoModal.jsx`, `InfoTrigger.jsx`.
+A **single-file React app**. The source is `index.src.html` (~20k lines) plus three small
+companion files loaded as `text/babel`: `featureHelp.js`, `InfoModal.jsx`, `InfoTrigger.jsx`.
+**`index.html` — the page that ships — is generated from them** (§9bh).
 
-- **No build step.** React 18 + Babel Standalone transpile JSX in the browser.
+- **One build step, no bundler.** `npm run build` (`scripts/build.js`, the only
+  devDependency is `@babel/standalone@7.29.7`) runs the exact transform Babel Standalone used
+  to run in every visitor's browser (react + env presets, same plugins), once, inlines the
+  companions, drops the Babel `<script>`, and writes `index.html` with a sha256 stamp. **Never
+  edit `index.html`**: edit the sources, run `npm run build`, commit both. `npm test` fails if
+  the build is stale or hand-edited (`test/build-fresh.test.js`). `index.src.html` still runs
+  on its own with Babel in the browser (slow) — open it to debug readable source.
 - **No backend.** All state lives in `localStorage`.
 - The app helps working bands manage a song library and **generate ordered
   setlists** using an energy/tonal/diversity optimization algorithm, then export
@@ -42,7 +48,8 @@ use of that format only (never on initial app load). Not in the `<head>`.
 ## 2. Working in this repo
 
 ### Editing
-`index.html` is one enormous file. Use `Grep`/`Read` to locate a region before
+Edit **`index.src.html`** (never the generated `index.html`), then `npm run build`. It is one
+enormous file. Use `Grep`/`Read` to locate a region before
 editing. The main app logic lives in the final `<script type="text/babel">` block
 (roughly lines 1250 to the end). Top-of-script module scope holds the pure algorithm and
 data (genre DB, energy/tonal functions, generator); React components are defined
@@ -55,11 +62,8 @@ with `curl` (use it to compute SRI hashes), but headless Chromium doesn't use th
 the app's `<script src=…>` CDN tags still won't load in a headless browser as-is.
 Two-step recipe that works and should be reused:
 
-1. **Compile-check the JSX** (catches syntax errors → a blank page):
-   ```js
-   // extract the big text/babel script and run it through Babel
-   require('@babel/standalone').transform(code, { presets: ['react'] });
-   ```
+1. **`npm run build`** (after `npm install` once) — compiles the JSX, so a syntax error fails
+   the build instead of shipping a blank page, and regenerates `index.html`.
 2. **Headless render** by vendoring the libs from **npm** (npm registry *is*
    reachable; CDNs are not). `npm i react@18 react-dom@18 jspdf@2.5.1
    papaparse@5.4.1 pdfjs-dist@3.11.174 mobile-drag-drop@3.0.0-rc.0
@@ -2638,6 +2642,41 @@ Verification: `npm test` → 336/336; Babel compile clean; `contrast.js` → 0 f
 elements on home / setlists / venue modal (`main`: 11 / 11 / 14); `regress.js` → 78/78;
 `modals.js` → 18/18 at 375 and 1024; label scan → 0 unnamed fields; 0 page errors.
 
+## 9bh. Change log — 2026-11 JSX precompiled (audit §12 #9) — `index.html` is now generated
+
+The owner chose to precompile after the load-time measurement (§12 #9). Babel Standalone
+compiled 1.14 MB of JSX with react + env and inline source maps on **every** page load: one
+~6.4 s frozen main-thread task before anything rendered.
+
+- **`index.html` → `index.src.html`** (`git mv`; byte-identical). It is the source and still
+  runs on its own with in-browser Babel, for debugging readable code.
+- **`scripts/build.js`** (`npm run build`; devDependency `@babel/standalone@7.29.7`, the same
+  version the page loaded) compiles the inline `text/babel` block and the three companions with
+  **Babel Standalone's own runtime options** (`presets: ['react','env']`, plugins
+  class-properties / object-rest-spread / flow-strip-types, no targets) minus the inline source
+  maps — the exact code the browser used to produce, so behaviour is unchanged. It inlines the
+  companions in their original order, removes the Babel `<script>`, refuses `<!--` and escapes
+  `</script` in compiled code, adds a GENERATED banner, and stamps
+  `<meta name="bandleaderhq-build" content="src-sha256=…; out-sha256=…">`.
+- **`test/build-fresh.test.js`** (zero deps): the stamp must match the current sources
+  (forgot to rebuild → fail) and `index.html` itself (hand edit → fail); no `text/babel` or
+  Babel Standalone in the shipped page. Both failure modes were exercised.
+- **Tests repointed:** `extract-algorithm.js`, `storage-safety` → `index.src.html`;
+  `supply-chain` reads SRI/precache from the shipped page and the lazy-loader SRI from the
+  source (compiled `const` → `var`), and asserts Babel is neither loaded nor precached;
+  `pdfjs-security` and the lookbehind scan cover source **and** build.
+- **`sw.js`**: Babel (641 KB gzip) and the three companions left the precache lists;
+  `SHELL_VERSION` → `2026-11-30.3`.
+- `.gitattributes` marks `index.html` `linguist-generated` (collapsed in GitHub diffs).
+
+Measured (`tools/ui-audit/loadtime.js`, median of 5 cold loads, CPU only): first render
+**6.5 s → 0.14 s**; CPU throttled 4× **31.5 s → 0.58 s**; longest main-thread task 6.1 s →
+none over 120 ms. Download: `index.html` 321 → 327 KB gzip, minus `babel.min.js` 641 KB gzip.
+
+Verification: `npm test` → 340/340; `regress.js` 78/78 on the shipped build **and** on
+`index.src.html` (dev copy); `modals.js` 18/18; `contrast.js` 0 failures; 0 page errors.
+Not verified: a real iPad cold load.
+
 ---
 
 ## 11. PDF export — two decoupled documents
@@ -2810,7 +2849,7 @@ sends, and multi-account support. Keep the first PR: connect → send → detect
 
 ---
 
-## 12. Audit findings (2026-11-22) — fixed in §9bd except #9
+## 12. Audit findings (2026-11-22) — all fixed (§9bd; #9 in §9bh)
 
 Independent production audit. **Status: #1–#8 and every minor item are fixed (§9bd); #9
 (Babel precompile) is still open** pending an owner decision. Kept for the record; line
@@ -2854,9 +2893,24 @@ numbers are as of commit `08362ac` and no longer match.
    starves later song saves. Fix: downscale to ≤~200 KB or move to IndexedDB.
 8. **Supply chain**: `react@18` / `react-dom@18` float (`:34-35`, contrary to §1) and
    no script has an SRI `integrity` hash (`:34-41`). Fix: pin exact versions + SRI.
-9. **Babel Standalone compiles 1.14 MB of JSX on every load** (~1.0 s on the CI
-   container CPU before any render; slower on iPad). Known (§9p TASK-2) — still the top
-   performance item.
+9. **Babel Standalone compiles 1.14 MB of JSX on every load.** **FIXED in §9bh** (precompiled:
+   first render 6.5 s → 0.14 s, 4× throttled 31.5 s → 0.58 s). **Measured 2026-11-30** (`tools/ui-audit/loadtime.js`, median of 5
+   cold loads, CDN libs served locally so the numbers are CPU only, 2.1 GHz Xeon core): the
+   browser path runs Babel with **`react` + `env` and inline source maps** (Babel Standalone's
+   default for `text/babel`), so first render takes **6.8 s** — one ~6.4 s main-thread task —
+   and **32.9 s** with the CPU throttled 4× (a rough slower-phone proxy). The ~1.0 s figure
+   above was a Node compile with the react preset only. Prototypes (scratch, not committed):
+
+   | Build | 1× CPU | 4× CPU | Parity (`regress.js`) |
+   |---|---|---|---|
+   | Current (runtime Babel, react+env) | 6.8 s | 32.9 s | — |
+   | Runtime Babel, `data-presets="react"` (no ES5 step) | 1.9 s | 7.1 s | 78/78 |
+   | Precompiled, same ES5 output | 0.17 s | 0.63 s | 78/78 |
+   | Precompiled, react preset only | 0.15 s | 0.63 s | 78/78 |
+
+   Precompiling also drops `babel.min.js` (641 KB gzip / 410 KB br) from the first visit; the
+   compiled page is about the same size as today's (316 vs 321 KB gzip). The owner chose
+   precompiling (§9bh); the shipped build uses the "same ES5 output" settings.
 
 **Minor** — `To:` header not checked for CR/LF (`:5126`, OSM/CSV emails flow in);
 Gmail `_fetch` has no timeout and no 401 → token refresh (`:5209`); corrupt JSON reads as

@@ -1,0 +1,2 @@
+# index.html is generated from index.src.html by `npm run build` (scripts/build.js).
+index.html linguist-generated=true

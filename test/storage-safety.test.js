@@ -60,7 +60,7 @@ test('safeImageDataUrl only passes raster base64 data URLs (no attribute breakou
 test('the EPK page CSP allows exactly the print handler it renders', () => {
   const crypto = require('crypto');
   const fs = require('fs');
-  const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.src.html'), 'utf8');
   const handler = (html.match(/<button class="printbtn no-print" onclick="([^"]+)">/) || [])[1];
   assert.equal(handler, 'window.print()');
   const hash = crypto.createHash('sha256').update(handler).digest('base64');

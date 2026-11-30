@@ -112,10 +112,10 @@ test('guideNoteRuns: organized / condensed / raw styles', () => {
 });
 
 // Safari < 16.4 cannot even PARSE regex lookbehind, and Babel Standalone does not
-// transpile it — a single one blanks the whole app on an older iPad. Keep it out.
-test('no regex lookbehind anywhere in the shipped app source', () => {
+// transpile it (nor does the build) — a single one blanks the whole app on an older iPad. Keep it out.
+test('no regex lookbehind anywhere in the app source or the shipped build', () => {
   const root = path.join(__dirname, '..');
-  for (const f of ['index.html', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx']) {
+  for (const f of ['index.src.html', 'index.html', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx']) {
     const src = fs.readFileSync(path.join(root, f), 'utf8');
     const hit = src.match(/\(\?<[=!]/);
     assert.ok(!hit, `${f} contains a regex lookbehind near: ${hit && src.slice(hit.index - 40, hit.index + 40)}`);
