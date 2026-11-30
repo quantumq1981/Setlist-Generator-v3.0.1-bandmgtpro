@@ -3,13 +3,13 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-22 (audit §12 remediation — see §9bd; only #9, the Babel precompile, remains open).
+Last updated: 2026-11-30 (redesign Phases A+B — see §9be and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
 
 ---
 
 ## 1. What this is
 
-A **single-file React app**. Everything ships in `index.html` (~10.5k lines) plus
+A **single-file React app**. Everything ships in `index.html` (~20k lines) plus
 three small companion files loaded as `text/babel`: `featureHelp.js`,
 `InfoModal.jsx`, `InfoTrigger.jsx`.
 
@@ -44,7 +44,7 @@ use of that format only (never on initial app load). Not in the `<head>`.
 ### Editing
 `index.html` is one enormous file. Use `Grep`/`Read` to locate a region before
 editing. The main app logic lives in the final `<script type="text/babel">` block
-(roughly lines 800–10500). Top-of-script module scope holds the pure algorithm and
+(roughly lines 1250 to the end). Top-of-script module scope holds the pure algorithm and
 data (genre DB, energy/tonal functions, generator); React components are defined
 below them in the same scope.
 
@@ -2530,6 +2530,49 @@ build; the **old** `sw.js` fails 4 of these), two-tab + backup/restore 11/11 (lo
 only after a real write, damaged backup refused with data intact, restore brings chart bytes
 back, partial backup asks + marks), watermark 46 MB PNG → 138 KB stored, Web EPK with hostile
 fields renders under CSP without executing them; 0 page errors throughout.
+
+## 9be. Change log — 2026-11 redesign Phases A + B (audit docs + phone/tablet/a11y quick wins)
+
+Owner brief: *Band Leader HQ Redesign MD*. Non-regression first; phone/tablet usability
+second; branding last. All eight deliverables are in `docs/redesign/`. Findings carry IDs
+(`RD-M*` mobile, `RD-A*` accessibility, `RD-U*` IA, `RD-V*` visual, `RD-F*` functional)
+that also tag the CSS comments. Phases C (IA consolidation) and D (tokens/branding) are
+specified in `docs/redesign/04-design-ia-spec.md` and not built yet.
+
+- **Phone overflow fixed (RD-M1).** A 375 px phone got a 406–483 px layout (iOS then shrank
+  the app and clipped Backup/Restore, the band switcher, venue tabs, Find rooms ▾). Causes:
+  `.setlists-container` `minmax(380px,1fr)` (now `minmax(min(380px,100%),1fr)`), non-wrapping
+  `.band-bar` / `.import-tabs`, and the Find-rooms menu anchored mid-toolbar (spans the
+  toolbar ≤ 640 px).
+- **Setlist rows (RD-M2).** Time/action columns were fixed at 46–60 px but hold "+12m", a
+  move-to-set select and three buttons, so they were crushed at every width. Columns are now
+  `minmax(0,1fr) auto auto`; `.setlist` is a size container and at ≤ 520 px card width the
+  actions drop to their own line. Move-to-set placeholder reads "Move…".
+- **Touch (RD-M4).** `@media (pointer: coarse)` gives buttons, pills, tabs, summaries, fields,
+  sliders and row actions 44 px; arrangement macro chips 36 px (above WCAG 2.5.8's 24 px).
+  Undersized controls on a phone: 592 → 0 of 604 (excluding the chips and 4 info icons).
+- **Phone header (RD-M3), library rows wrap (RD-M6), toast safe area (RD-M5).**
+- **Accessibility.** Global `:where(...)` focus-visible ring (zero specificity); a
+  `prefers-reduced-motion` block; `activateOnKey(fn)` gives Enter/Space to every
+  `role="button"` element (onboarding cards, chart drop zone, next-gig banner, which also
+  gained a role and label); `aria-label` on 125 fields whose visual label wasn't associated.
+- **Dialogs (RD-A4).** New module-scope `useDialogEscape(active, onClose)`: Escape runs the
+  dialog's own close path, and a stack means only the top-most dialog reacts (Esc on a
+  confirm over the Import modal cancels just the confirm). The venue modal passes
+  `open && !compose && !showDirectory && !prospector && !callVenueId && !todayOpen &&
+  !venueForm && !bookingForm && !epkDirty`, so Escape never discards a draft. All 10 dialog
+  boxes carry `role="dialog"` (`alertdialog` for `ConfirmDialog`), `aria-modal`, `aria-label`.
+  **New dialogs: call `useDialogEscape` before `if (!open) return null` and add the ARIA.**
+- **`tools/ui-audit/`**: the headless drives behind every number (`regress.js`, `modals.js`,
+  `audit.js`), with their own `package.json` so the root `npm test` stays dependency-free.
+- `sw.js` `SHELL_VERSION` → `2026-11-30`.
+
+Verification: `npm test` → 336/336; Babel compile clean (index.html + 3 companions);
+`regress.js` → 42/42 at 375×812, 812×375 and 1280×900 (no overflow, rows fit, move-to-set,
+✎ editor + Esc, stacked confirm Esc, venue modal ignores Esc with a form open, Stage Mode
+Esc, focus ring, 0 page errors), and the old build fails the overflow and row-fit checks;
+`modals.js` → 9 dialogs fit, close on-screen, carry ARIA and close on Escape at 320, 375,
+768 and 1024. Not checked: real iOS Safari / VoiceOver.
 
 ---
 
