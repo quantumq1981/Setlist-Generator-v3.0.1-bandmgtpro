@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi).
+Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2702,11 +2702,23 @@ doing, none started:
   far was headless Chromium with emulated touch.
 - `docs/redesign/08-deferred-rejected.md`: focus-trap/restore for dialogs (RD-A8),
   `viewport-fit=cover`, automated axe/Lighthouse in CI.
-- No CI runs `npm test` on PRs; the build-freshness guard only fires when someone runs it.
-  A minimal GitHub Actions workflow would close that gap (owner decision; none exists today).
+- ~~No CI runs `npm test` on PRs~~ — done in §9bj (`.github/workflows/test.yml`).
 - `index.html` is generated: edit `index.src.html`, `npm install` once, `npm run build`,
   commit both. `tools/ui-audit` (`npm run regress|modals|audit|contrast|loadtime`) needs the
   pinned libs installed there plus Playwright.
+
+## 9bj. Change log — 2026-11 CI: `npm test` + build reproducibility on every PR
+
+`.github/workflows/test.yml` (owner request), on `pull_request` and pushes to `main`,
+`permissions: contents: read`, Node 22, one run per ref (older runs cancelled):
+- **`test`** — `npm test` (no install needed; covers the build-stamp freshness check too).
+- **`build`** — `npm install` (the pinned `@babel/standalone` devDependency only), `npm run
+  build`, then `git diff --exit-code index.html`: the committed page must be byte-identical to
+  a fresh build of its sources. Verified locally both ways (clean tree → identical; a source
+  change without a committed rebuild → fails).
+- Actions are pinned to major versions (`actions/checkout@v4`, `actions/setup-node@v4`). The
+  session could not read those repos to resolve commit SHAs; pinning to SHAs is a possible
+  hardening step. Nothing in the workflow deploys — Pages still serves the committed repo.
 
 ---
 

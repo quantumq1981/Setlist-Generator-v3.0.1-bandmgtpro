@@ -1,0 +1,51 @@
+# Runs on every pull request and on pushes to main.
+#   test  — `npm test`: the zero-dependency suite (algorithm, PDF, import, storage, supply
+#           chain, build-stamp freshness, ui-audit server). Needs no install.
+#   build — rebuilds index.html from index.src.html (+ companions) with the pinned
+#           @babel/standalone and fails if it differs from the committed file, so the shipped
+#           page always matches its source byte for byte (CLAUDE.md §9bh).
+# Nothing here deploys: GitHub Pages still serves the committed repo (DEPLOY.md).
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm test
+        run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the build's one devDependency
+        run: npm install --no-audit --no-fund
+      - name: Rebuild index.html
+        run: npm run build
+      - name: index.html matches a fresh build of its sources
+        run: |
+          if ! git diff --exit-code --stat -- index.html; then
+            echo "::error file=index.html::index.html is not what 'npm run build' produces from index.src.html. Run 'npm run build' and commit the result."
+            exit 1
+          fi

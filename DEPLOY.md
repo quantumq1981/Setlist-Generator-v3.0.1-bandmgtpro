@@ -50,7 +50,8 @@ Two spots hardcode the interim Pages base for social/SEO. Swap
 - `404.html` already redirects to `/`, which is correct on a custom domain.
 
 That's the whole deploy. No Actions workflow is required for branch-based Pages, because the
-built `index.html` is committed alongside its source.
+built `index.html` is committed alongside its source. (`.github/workflows/test.yml` only
+*checks* PRs — `npm test` plus "committed `index.html` == fresh build"; it deploys nothing.)
 
 ## 4. Shipping a release
 
