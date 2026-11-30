@@ -2716,9 +2716,12 @@ doing, none started:
   build`, then `git diff --exit-code index.html`: the committed page must be byte-identical to
   a fresh build of its sources. Verified locally both ways (clean tree → identical; a source
   change without a committed rebuild → fails).
-- Actions are pinned to major versions (`actions/checkout@v4`, `actions/setup-node@v4`). The
-  session could not read those repos to resolve commit SHAs; pinning to SHAs is a possible
-  hardening step. Nothing in the workflow deploys — Pages still serves the committed repo.
+- Actions are pinned to **commit SHAs** with the release tag in a comment
+  (`actions/checkout@11d5960… # v4.4.0`, `actions/setup-node@49933ea… # v4.4.0` — what `v4`
+  pointed at on 2026-11-30), so a moved or hijacked tag can't change what runs. To upgrade,
+  look the tag up (`git ls-remote --tags https://github.com/actions/<name>`; use the `^{}`
+  line for an annotated tag) and replace the SHA and comment together. Nothing in the workflow
+  deploys — Pages still serves the committed repo.
 
 ---
 
