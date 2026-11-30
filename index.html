@@ -1232,6 +1232,87 @@
       .mobile-updown { display: inline-flex; flex-direction: column; gap: .35rem; }
       .setlist-song { grid-template-columns: 52px 26px 1fr 46px 50px; }
     }
+
+    /* ── Redesign Phase B (2026-11) — phone/tablet + accessibility quick wins. ──────────
+       Each rule names its finding in docs/redesign/02-findings-matrix.md. Additive and
+       CSS-only: deleting this block restores the previous layout exactly. */
+
+    /* RD-M1: nothing may force the page wider than the screen. A fixed 380px card track,
+       the band-bar toolbar, the Find-rooms menu and the venue tabs pushed a 375px phone's
+       layout to 407–483px, so iOS shrank the whole app and clipped controls. */
+    .setlists-container { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+    .band-bar { flex-wrap: wrap; }
+    .band-left { flex-wrap: wrap; min-width: 0; }
+    .band-bar .toolbar { min-width: 0; }
+    .import-tabs { flex-wrap: wrap; }
+    .venue-toolbar { position: relative; }
+    .findrooms-menu-list { max-width: calc(100vw - 2.5rem); }
+    @media (max-width: 640px) {
+      .findrooms-menu { position: static; }
+      .findrooms-menu-list { left: 0; right: 0; min-width: 0; max-width: none; }
+    }
+
+    /* RD-M2: setlist rows. The time and action columns were fixed at 46–60px but hold a
+       "+12m" label, a move-to-set select and three buttons, so at every width they were
+       crushed to slivers and overlapped the title. Size them to content, and when the set
+       card itself is narrow (phone, portrait tablet) move the actions onto their own line. */
+    .setlist-song, .setlist-song.advance-mode { grid-template-columns: 20px 32px minmax(0, 1fr) auto auto; }
+    .setlist-song .song-time { white-space: nowrap; }
+    .song-actions { align-items: center; }
+    .song-actions .action-btn { flex: none; }
+    .song-actions .move-to-set-select, .song-item .move-to-set-select { width: auto; }
+    .setlist { container-type: inline-size; }
+    @media (pointer: coarse) {
+      .setlist-song, .setlist-song.advance-mode { grid-template-columns: auto 26px minmax(0, 1fr) auto auto; }
+    }
+    @container (max-width: 520px) {
+      .setlist-song, .setlist-song.advance-mode { grid-template-columns: auto 26px minmax(0, 1fr) auto; row-gap: .45rem; }
+      .setlist-song > .song-actions { grid-column: 3 / -1; justify-content: flex-end; flex-wrap: wrap; }
+      .setlist-song .arrangement-cue { max-width: 100%; }
+      .setlist-song .arrangement-notes-row { padding-left: .6rem; }
+    }
+    /* Library rows: the title column was squeezed beside five buttons on phones. */
+    @media (max-width: 700px) {
+      .song-item { flex-wrap: wrap; gap: .5rem; }
+      .song-item > .toolbar { width: 100%; }
+    }
+
+    /* RD-M3: compact header on phones — the logo took ~250px, a third of the first screen. */
+    @media (max-width: 700px) {
+      .app-container { padding: .85rem; }
+      header.header { margin: .6rem 0 1rem; }
+      .brand-logo { width: min(240px, 62vw); margin-bottom: .2rem; }
+      .subtitle { font-size: .7rem; letter-spacing: .06em; }
+    }
+
+    /* RD-M4: 44×44 CSS px touch targets on touch screens (WCAG 2.5.5 / Apple HIG).
+       Measured before: 592 of 604 visible controls were under 44px on a phone. */
+    @media (pointer: coarse) {
+      .btn, .navpill, .import-tab, .config-group > summary, .findrooms-menu > summary,
+      select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) { min-height: 44px; }
+      .btn-small { padding: .55rem .85rem; }
+      .action-btn, .song-actions .action-btn { width: 44px; height: 44px; font-size: 1rem; }
+      .move-to-set-select, .song-actions .move-to-set-select { min-height: 44px; max-width: none; font-size: .85rem; }
+      .onboard-demo-link { padding: .7rem .2rem; }
+      .findrooms-menu-list button, .view-toggle-btn, .stage-mode-btn, .set-length-opt,
+      textarea, input[type="range"] { min-height: 44px; }
+      /* Dense rows of arrangement macro chips: 36px keeps the form usable and still
+         clears the WCAG 2.5.8 AA minimum (24px); 44px doubled the editor's height. */
+      .macro-btn { min-height: 36px; padding-left: .6rem; padding-right: .6rem; }
+      .info-trigger { min-width: 32px; min-height: 32px; }
+    }
+
+    /* RD-A1: one visible keyboard focus ring for every interactive element.
+       :where() keeps specificity at zero, so component-level focus styles still win. */
+    :where(button, a[href], summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* RD-A2: honour the OS "reduce motion" setting. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+
+    /* RD-M5: keep toasts clear of the iPhone home indicator. */
+    .toast-container { bottom: max(1.25rem, env(safe-area-inset-bottom)); max-width: calc(100vw - 2rem); }
   </style>
 </head>
 
@@ -1725,7 +1806,7 @@
             {ARR_SECTIONS.map(sec => (
               <div key={sec} className={'arr-role-item' + (sec === 'form_harmony' || sec === 'general_notes' ? ' arr-role-full' : '')}>
                 <div className="arr-role-item-label">{ARR_SECTION_LABELS[sec]}</div>
-                <textarea className="arr-role-input" rows={sec === 'form_harmony' ? 2 : 1}
+                <textarea aria-label={ARR_SECTION_LABELS[sec]} className="arr-role-input" rows={sec === 'form_harmony' ? 2 : 1}
                   data-testid={'arr-section-' + sec}
                   value={arr[sec] || ''}
                   onChange={e => onChange(sec, e.target.value)}
@@ -10125,21 +10206,21 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           <div className="set-config" style={{ marginBottom: '.4rem' }}>
             <div className="input-group" style={{ flex: 2 }}>
               <label style={{ fontSize: '.65rem' }}>Title*</label>
-              <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
+              <input aria-label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
             </div>
             <div className="input-group" style={{ flex: 2 }}>
               <label style={{ fontSize: '.65rem' }}>Artist*</label>
-              <input value={form.artist} onChange={e => setForm({ ...form, artist: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
+              <input aria-label="Artist" value={form.artist} onChange={e => setForm({ ...form, artist: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
             </div>
           </div>
           <div className="set-config" style={{ marginBottom: '.4rem' }}>
             <div className="input-group">
               <label style={{ fontSize: '.65rem' }}>Duration*</label>
-              <input value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
+              <input aria-label="Duration" value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
             </div>
             <div className="input-group" style={{ flex: 1 }}>
               <label style={{ fontSize: '.65rem' }}>Style</label>
-              <select value={form.style} onChange={e => setForm({ ...form, style: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .3rem' }}>
+              <select aria-label="Style" value={form.style} onChange={e => setForm({ ...form, style: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .3rem' }}>
                 <StyleOptions />
               </select>
             </div>
@@ -10147,19 +10228,19 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           <div className="set-config" style={{ marginBottom: '.4rem' }}>
             <div className="input-group">
               <label style={{ fontSize: '.65rem' }}>Key</label>
-              <input value={form.key} onChange={e => setForm({ ...form, key: e.target.value })} placeholder="C" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '55px' }} />
+              <input aria-label="Key" value={form.key} onChange={e => setForm({ ...form, key: e.target.value })} placeholder="C" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '55px' }} />
             </div>
             <div className="input-group">
               <label style={{ fontSize: '.65rem' }}>BPM</label>
-              <input value={form.bpm} onChange={e => setForm({ ...form, bpm: e.target.value })} placeholder="120" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
+              <input aria-label="BPM" value={form.bpm} onChange={e => setForm({ ...form, bpm: e.target.value })} placeholder="120" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
             </div>
             <div className="input-group">
               <label style={{ fontSize: '.65rem' }}>Energy</label>
-              <input type="number" min="1" max="10" step="0.1" value={form.energy ?? ''} onChange={e => setForm({ ...form, energy: e.target.value })} placeholder="auto" title="Manual energy 1–10 (blank = auto from style + BPM)" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
+              <input aria-label="Energy" type="number" min="1" max="10" step="0.1" value={form.energy ?? ''} onChange={e => setForm({ ...form, energy: e.target.value })} placeholder="auto" title="Manual energy 1–10 (blank = auto from style + BPM)" style={{ fontSize: '.82rem', padding: '.3rem .5rem', width: '60px' }} />
             </div>
             <div className="input-group" style={{ flex: 1 }}>
               <label style={{ fontSize: '.65rem' }}>Vocalist</label>
-              <input value={form.vocalist} onChange={e => setForm({ ...form, vocalist: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
+              <input aria-label="Vocalist" value={form.vocalist} onChange={e => setForm({ ...form, vocalist: e.target.value })} style={{ fontSize: '.82rem', padding: '.3rem .5rem' }} />
             </div>
           </div>
           <div className="arr-roles-section" style={{ marginBottom: '.4rem' }}>
@@ -10183,27 +10264,27 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             <div className="arr-roles-grid">
               <div className="arr-role-item arr-role-full">
                 <div className="arr-role-item-label">Whole band</div>
-                <textarea className="arr-role-input" rows="2" value={arrObj.global} onChange={e => upd('global', e.target.value)} placeholder="General cues, form notes, count-in…" />
+                <textarea aria-label="Whole band" className="arr-role-input" rows="2" value={arrObj.global} onChange={e => upd('global', e.target.value)} placeholder="General cues, form notes, count-in…" />
               </div>
               <div className="arr-role-item">
                 <div className="arr-role-item-label">Drums</div>
-                <textarea className="arr-role-input" rows="1" value={arrObj.drums} onChange={e => upd('drums', e.target.value)} placeholder="Fill on bar 8…" />
+                <textarea aria-label="Drums" className="arr-role-input" rows="1" value={arrObj.drums} onChange={e => upd('drums', e.target.value)} placeholder="Fill on bar 8…" />
               </div>
               <div className="arr-role-item">
                 <div className="arr-role-item-label">Keys</div>
-                <textarea className="arr-role-input" rows="1" value={arrObj.keys} onChange={e => upd('keys', e.target.value)} placeholder="Organ intro…" />
+                <textarea aria-label="Keys" className="arr-role-input" rows="1" value={arrObj.keys} onChange={e => upd('keys', e.target.value)} placeholder="Organ intro…" />
               </div>
               <div className="arr-role-item">
                 <div className="arr-role-item-label">Bass</div>
-                <textarea className="arr-role-input" rows="1" value={arrObj.bass} onChange={e => upd('bass', e.target.value)} placeholder="Root notes only…" />
+                <textarea aria-label="Bass" className="arr-role-input" rows="1" value={arrObj.bass} onChange={e => upd('bass', e.target.value)} placeholder="Root notes only…" />
               </div>
               <div className="arr-role-item">
                 <div className="arr-role-item-label">Guitar 2</div>
-                <textarea className="arr-role-input" rows="1" value={arrObj.guitar2} onChange={e => upd('guitar2', e.target.value)} placeholder="Rhythm only…" />
+                <textarea aria-label="Guitar 2" className="arr-role-input" rows="1" value={arrObj.guitar2} onChange={e => upd('guitar2', e.target.value)} placeholder="Rhythm only…" />
               </div>
               <div className="arr-role-item arr-role-full">
                 <div className="arr-role-item-label">Ending Cue</div>
-                <textarea className="arr-role-input" rows="1" value={arrObj.endingCue} onChange={e => upd('endingCue', e.target.value)} placeholder="End on visual cue from drummer…" />
+                <textarea aria-label="Ending Cue" className="arr-role-input" rows="1" value={arrObj.endingCue} onChange={e => upd('endingCue', e.target.value)} placeholder="End on visual cue from drummer…" />
               </div>
             </div>
           </div>
@@ -10220,10 +10301,10 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             <div className="media-clip-add">
               <input value={clip.url}
                 onChange={e => { const url = e.target.value; setClip({ ...clip, url, ts: clip.ts || ytStartFromUrl(url) }); if (clipErr) setClipErr(''); }}
-                placeholder="YouTube video URL" className="input" />
-              <input value={clip.ts} onChange={e => setClip({ ...clip, ts: e.target.value })} placeholder="Start MM:SS" className="input" />
-              <input value={clip.te} onChange={e => setClip({ ...clip, te: e.target.value })} placeholder="End MM:SS" className="input" />
-              <input value={clip.label} onChange={e => setClip({ ...clip, label: e.target.value })} placeholder="Label (e.g. Extended ending)" className="input" />
+                placeholder="YouTube video URL" aria-label="Reference clip YouTube URL" className="input" />
+              <input value={clip.ts} onChange={e => setClip({ ...clip, ts: e.target.value })} placeholder="Start MM:SS" aria-label="Clip start time" className="input" />
+              <input value={clip.te} onChange={e => setClip({ ...clip, te: e.target.value })} placeholder="End MM:SS" aria-label="Clip end time" className="input" />
+              <input value={clip.label} onChange={e => setClip({ ...clip, label: e.target.value })} placeholder="Label (e.g. Extended ending)" aria-label="Clip label" className="input" />
               <button className="btn btn-small btn-primary" onClick={() => {
                 const issue = ytUrlIssue(clip.url);
                 if (issue) { setClipErr(issue); return; }
@@ -10288,7 +10369,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const save = () => { if (!canSave) return; onSave(song.id, form); onClose(); };
       return (
         <div className="modal-backdrop" onClick={onClose}>
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 95vw)', maxHeight: '92vh', overflowY: 'auto' }}>
+          <div role="dialog" aria-modal="true" aria-label="Edit song" className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 95vw)', maxHeight: '92vh', overflowY: 'auto' }}>
             <div className="panel-header">
               <h3 className="panel-title">Edit Song — {song.title}</h3>
               <button className="btn btn-small" onClick={onClose}>Close</button>
@@ -10409,22 +10490,22 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
           <div className="input-group">
             <label>Title*</label>
-            <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Enter song title" />
+            <input aria-label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Enter song title" />
           </div>
 
           <div className="input-group">
             <label>Artist*</label>
-            <input value={form.artist} onChange={e => setForm({ ...form, artist: e.target.value })} placeholder="Enter artist name" />
+            <input aria-label="Artist" value={form.artist} onChange={e => setForm({ ...form, artist: e.target.value })} placeholder="Enter artist name" />
           </div>
 
           <div className="set-config">
             <div className="input-group">
               <label>Duration*</label>
-              <input value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })} placeholder="4.5" />
+              <input aria-label="Duration" value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })} placeholder="4.5" />
             </div>
             <div className="input-group">
               <label>Style</label>
-              <select value={form.style} onChange={e => setForm({ ...form, style: e.target.value })}>
+              <select aria-label="Style" value={form.style} onChange={e => setForm({ ...form, style: e.target.value })}>
                 <StyleOptions />
               </select>
             </div>
@@ -10433,11 +10514,11 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           <div className="set-config">
             <div className="input-group">
               <label>Key</label>
-              <input value={form.key} onChange={e => setForm({ ...form, key: e.target.value })} placeholder="C" />
+              <input aria-label="Key" value={form.key} onChange={e => setForm({ ...form, key: e.target.value })} placeholder="C" />
             </div>
             <div className="input-group">
               <label>BPM</label>
-              <input value={form.bpm} onChange={e => setForm({ ...form, bpm: e.target.value })} placeholder="120" />
+              <input aria-label="BPM" value={form.bpm} onChange={e => setForm({ ...form, bpm: e.target.value })} placeholder="120" />
             </div>
             <div className="input-group">
               <label>Energy <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none' }}>(1–10, optional)</span></label>
@@ -10472,27 +10553,27 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="arr-roles-grid">
                   <div className="arr-role-item arr-role-full">
                     <div className="arr-role-item-label">Whole band</div>
-                    <textarea className="arr-role-input" rows="2" value={arrObj.global} onChange={e => upd('global', e.target.value)} placeholder="General cues, form notes, count-in…" />
+                    <textarea aria-label="Whole band" className="arr-role-input" rows="2" value={arrObj.global} onChange={e => upd('global', e.target.value)} placeholder="General cues, form notes, count-in…" />
                   </div>
                   <div className="arr-role-item">
                     <div className="arr-role-item-label">Drums</div>
-                    <textarea className="arr-role-input" rows="1" value={arrObj.drums} onChange={e => upd('drums', e.target.value)} placeholder="Fill on bar 8…" />
+                    <textarea aria-label="Drums" className="arr-role-input" rows="1" value={arrObj.drums} onChange={e => upd('drums', e.target.value)} placeholder="Fill on bar 8…" />
                   </div>
                   <div className="arr-role-item">
                     <div className="arr-role-item-label">Keys</div>
-                    <textarea className="arr-role-input" rows="1" value={arrObj.keys} onChange={e => upd('keys', e.target.value)} placeholder="Organ intro…" />
+                    <textarea aria-label="Keys" className="arr-role-input" rows="1" value={arrObj.keys} onChange={e => upd('keys', e.target.value)} placeholder="Organ intro…" />
                   </div>
                   <div className="arr-role-item">
                     <div className="arr-role-item-label">Bass</div>
-                    <textarea className="arr-role-input" rows="1" value={arrObj.bass} onChange={e => upd('bass', e.target.value)} placeholder="Root notes only…" />
+                    <textarea aria-label="Bass" className="arr-role-input" rows="1" value={arrObj.bass} onChange={e => upd('bass', e.target.value)} placeholder="Root notes only…" />
                   </div>
                   <div className="arr-role-item">
                     <div className="arr-role-item-label">Guitar 2</div>
-                    <textarea className="arr-role-input" rows="1" value={arrObj.guitar2} onChange={e => upd('guitar2', e.target.value)} placeholder="Rhythm only…" />
+                    <textarea aria-label="Guitar 2" className="arr-role-input" rows="1" value={arrObj.guitar2} onChange={e => upd('guitar2', e.target.value)} placeholder="Rhythm only…" />
                   </div>
                   <div className="arr-role-item arr-role-full">
                     <div className="arr-role-item-label">Ending Cue</div>
-                    <textarea className="arr-role-input" rows="1" value={arrObj.endingCue} onChange={e => upd('endingCue', e.target.value)} placeholder="End on visual cue from drummer…" />
+                    <textarea aria-label="Ending Cue" className="arr-role-input" rows="1" value={arrObj.endingCue} onChange={e => upd('endingCue', e.target.value)} placeholder="End on visual cue from drummer…" />
                   </div>
                 </div>
                 </>
@@ -10513,10 +10594,10 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             <div className="media-clip-add">
               <input value={newClip.url}
                 onChange={e => { const url = e.target.value; setNewClip({ ...newClip, url, ts: newClip.ts || ytStartFromUrl(url) }); if (clipErr) setClipErr(''); }}
-                placeholder="YouTube video URL" className="input" />
-              <input value={newClip.ts} onChange={e => setNewClip({ ...newClip, ts: e.target.value })} placeholder="Start MM:SS" className="input" />
-              <input value={newClip.te} onChange={e => setNewClip({ ...newClip, te: e.target.value })} placeholder="End MM:SS" className="input" />
-              <input value={newClip.label} onChange={e => setNewClip({ ...newClip, label: e.target.value })} placeholder="Label (e.g. Extended ending)" className="input" />
+                placeholder="YouTube video URL" aria-label="Reference clip YouTube URL" className="input" />
+              <input value={newClip.ts} onChange={e => setNewClip({ ...newClip, ts: e.target.value })} placeholder="Start MM:SS" aria-label="Clip start time" className="input" />
+              <input value={newClip.te} onChange={e => setNewClip({ ...newClip, te: e.target.value })} placeholder="End MM:SS" aria-label="Clip end time" className="input" />
+              <input value={newClip.label} onChange={e => setNewClip({ ...newClip, label: e.target.value })} placeholder="Label (e.g. Extended ending)" aria-label="Clip label" className="input" />
               <button className="btn btn-small btn-primary" onClick={() => {
                 const issue = ytUrlIssue(newClip.url);
                 if (issue) { setClipErr(issue); return; }
@@ -10678,7 +10759,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             <input className="profile-bar-name input" value={profName}
               onChange={e => setProfName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && profName.trim()) { onSaveProfile && onSaveProfile(profName); setProfName(''); } }}
-              placeholder="Name this profile…" />
+              placeholder="Name this profile…" aria-label="Profile name" />
             <button type="button" className="btn btn-small btn-primary" disabled={!profName.trim()}
               onClick={() => { onSaveProfile && onSaveProfile(profName); setProfName(''); }}>💾 Save</button>
           </div>
@@ -10698,7 +10779,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           <div className="set-config">
             <div className="input-group">
               <label>Number of Sets</label>
-              <input type="number" min="1" max="10" value={settings.numSets}
+              <input aria-label="Number of Sets" type="number" min="1" max="10" value={settings.numSets}
                 onChange={e => {
                   const n = Math.max(1, Math.min(10, parseInt(e.target.value) || 1));
                   const base = settings.setDuration || 45;
@@ -10720,7 +10801,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             ) : (settings.numSets || 1) === 1 ? (
               <div className="input-group">
                 <label>Duration (min)</label>
-                <input type="number" min="15" max="180"
+                <input aria-label="Duration (min)" type="number" min="15" max="180"
                   value={(settings.setDurations && settings.setDurations[0]) || settings.setDuration || 45}
                   onChange={e => {
                     const v = parseInt(e.target.value) || 45;
@@ -10998,7 +11079,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       <div className="set-config">
         <div className="input-group">
           <label style={{ textTransform: 'none' }}>Anchor Key</label>
-          <select
+          <select aria-label="Anchor Key"
             value={settings.anchorKey || ''}
             onChange={e => onChange({ ...settings, anchorKey: e.target.value })}
           >
@@ -11035,7 +11116,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
   <div className="set-config">
     <div className="input-group">
       <label style={{ textTransform: 'none', fontSize: '.75rem' }}>Set Template</label>
-      <select value={settings.setTemplate || 'freeform'}
+      <select aria-label="Set Template" value={settings.setTemplate || 'freeform'}
         onChange={e => onChange({ ...settings, setTemplate: e.target.value })}
         style={{ fontSize: '.8rem' }}>
         {Object.entries(SET_STRUCTURE_TEMPLATES).map(([key, t]) => (
@@ -11405,6 +11486,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     /******************* EMAIL-SHARE MODAL *******************/
     function EmailShareModal({ open, onClose, text, viewMode }) {
       const [copied, setCopied] = React.useState(false);
+      useDialogEscape(open, () => onClose());
       if (!open) return null;
 
       const handleCopy = () => {
@@ -11416,7 +11498,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-          <div className="email-share-modal">
+          <div role="dialog" aria-modal="true" aria-label="Email or share setlist" className="email-share-modal">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.75rem' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>📧 Email / Share</h3>
@@ -11646,7 +11728,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                       onChange={(e) => { if (e.target.value !== '') onMoveToSet(setIdx, songIdx, Number(e.target.value)); }}
                       title="Move to another set"
                     >
-                      <option value="" disabled>Set</option>
+                      <option value="" disabled>Move…</option>
                       {Array.from({ length: totalSets }, (_, i) => i).filter(i => i !== setIdx).map(i => (
                         <option key={i} value={i}>Set {i + 1}</option>
                       ))}
@@ -11774,6 +11856,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       // flow instead of scraping the notes doc into junk songs.
       const [notesDoc, setNotesDoc] = useState(null);
 
+      useDialogEscape(open, () => handleClose());
       if (!open) return null;
 
       const reset = () => {
@@ -11950,7 +12033,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={handleClose}>
-          <div className="import-modal" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Import songs" className="import-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: ".75rem" }}>
               <h3 className="panel-title">Import Songs</h3>
               <button className="btn btn-small" onClick={handleClose}>Close</button>
@@ -12069,7 +12152,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="set-config" style={{ marginTop: ".75rem" }}>
                   <div className="input-group">
                     <label>Delimiter</label>
-                    <select value={delimiter} onChange={(e) => setDelimiter(e.target.value)}>
+                    <select aria-label="Delimiter" value={delimiter} onChange={(e) => setDelimiter(e.target.value)}>
                       <option value="auto">Auto-detect</option>
                       <option value=",">Comma (,)</option>
                       <option value="&#9;">Tab</option>
@@ -12158,7 +12241,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="set-config" style={{ marginTop: ".5rem" }}>
                   <div className="input-group">
                     <label>Default Tempo (blank = none)</label>
-                    <input
+                    <input aria-label="Default Tempo (blank = none)"
                       type="number" min="1" max="300" placeholder="e.g. 120"
                       value={opts.defaultTempo ?? ""}
                       onChange={(e) => setOpts({ ...opts, defaultTempo: e.target.value ? parseInt(e.target.value) : null })}
@@ -12166,7 +12249,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   </div>
                   <div className="input-group">
                     <label>Default Vocalist</label>
-                    <input
+                    <input aria-label="Default Vocalist"
                       value={opts.defaultVocalist}
                       onChange={(e) => setOpts({ ...opts, defaultVocalist: e.target.value || "ALL" })}
                     />
@@ -12397,6 +12480,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         close();
       };
 
+      useDialogEscape(open, () => close());
       if (!open) return null;
       const confidenceLabel = (r) => {
         if (!r.songId) return { txt: 'no match', cls: 'cm-none' };
@@ -12406,7 +12490,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       };
       return (
         <div className="modal-backdrop" onClick={close}>
-          <div className="import-modal" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Match charts to songs" className="import-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '.75rem' }}>
               <h3 className="panel-title">📎 Match Charts to Songs</h3>
               <button className="btn btn-small" onClick={close}>Close</button>
@@ -12419,6 +12503,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               onDragLeave={() => setDragover(false)}
               onDrop={onDrop}
               onClick={() => fileRef.current && fileRef.current.click()}
+              onKeyDown={activateOnKey(() => fileRef.current && fileRef.current.click())}
               role="button" tabIndex={0}
               data-testid="chartmatch-drop"
             >
@@ -12464,6 +12549,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
     function BandModal({ open, onClose, bands, onCreate, onDelete, onDuplicate }) {
       const [form, setForm] = useState({ name: '', icon: '🎵', color: '#ff6b35' });
+      useDialogEscape(open, () => onClose());
       if (!open) return null;
 
       const handleCreate = () => {
@@ -12474,7 +12560,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={onClose}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Manage bands" className="modal" onClick={e => e.stopPropagation()}>
             <div className="panel-header">
               <h3 className="panel-title">Manage Bands</h3>
               <button className="btn btn-small" onClick={onClose}>Close</button>
@@ -12482,17 +12568,17 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
             <div className="input-group">
               <label>Band Name</label>
-              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Enter band name" />
+              <input aria-label="Band Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Enter band name" />
             </div>
 
             <div className="set-config">
               <div className="input-group">
                 <label>Icon</label>
-                <input value={form.icon} onChange={e => setForm({ ...form, icon: e.target.value })} placeholder="🎵" />
+                <input aria-label="Icon" value={form.icon} onChange={e => setForm({ ...form, icon: e.target.value })} placeholder="🎵" />
               </div>
               <div className="input-group">
                 <label>Color</label>
-                <input type="color" value={form.color} onChange={e => setForm({ ...form, color: e.target.value })} />
+                <input aria-label="Color" type="color" value={form.color} onChange={e => setForm({ ...form, color: e.target.value })} />
               </div>
             </div>
 
@@ -12602,6 +12688,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       });
       const [showVenueDetails, setShowVenueDetails] = useState(false);
 
+      useDialogEscape(open, () => onClose());
       if (!open) return null;
 
       const handleCreate = () => {
@@ -12620,7 +12707,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={onClose}>
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(720px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div role="dialog" aria-modal="true" aria-label="Gig profiles" className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(720px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div className="panel-header">
               <h3 className="panel-title">Gig Profiles — {bandName}</h3>
               <button className="btn btn-small" onClick={onClose}>Close</button>
@@ -12646,7 +12733,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
                   <div className="input-group" style={{ margin: 0 }}>
                     <label>Name this setlist</label>
-                    <input autoFocus value={pendingImport.name}
+                    <input aria-label="Name this setlist" autoFocus value={pendingImport.name}
                       onChange={e => setPendingImport(p => ({ ...p, name: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter' && pendingImport.name.trim()) { onImportBandHelper(pendingImport.file, bhAddLib, pendingImport.name); setPendingImport(null); } }}
                       placeholder="e.g. DSJ at Roadkill Grill 3.21" />
@@ -12687,21 +12774,21 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             <div className="set-config">
               <div className="input-group">
                 <label>Gig Name*</label>
-                <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Friday at The Roxy" />
+                <input aria-label="Gig Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Friday at The Roxy" />
               </div>
               <div className="input-group">
                 <label>Venue Name</label>
-                <input value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} placeholder="e.g. The Roxy" />
+                <input aria-label="Venue Name" value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })} placeholder="e.g. The Roxy" />
               </div>
             </div>
             <div className="set-config">
               <div className="input-group">
                 <label>Date</label>
-                <input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                <input aria-label="Date" type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
               </div>
               <div className="input-group">
                 <label>Event Type</label>
-                <select value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })}>
+                <select aria-label="Event Type" value={form.eventType} onChange={e => setForm({ ...form, eventType: e.target.value })}>
                   <option value="">Select...</option>
                   <option value="bar_gig">Bar / Club Gig</option>
                   <option value="festival">Festival</option>
@@ -12731,21 +12818,21 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="set-config">
                   <div className="input-group">
                     <label>City</label>
-                    <input value={form.venueCity} onChange={e => setForm({ ...form, venueCity: e.target.value })} placeholder="City" />
+                    <input aria-label="City" value={form.venueCity} onChange={e => setForm({ ...form, venueCity: e.target.value })} placeholder="City" />
                   </div>
                   <div className="input-group">
                     <label>State/Region</label>
-                    <input value={form.venueState} onChange={e => setForm({ ...form, venueState: e.target.value })} placeholder="State" />
+                    <input aria-label="State/Region" value={form.venueState} onChange={e => setForm({ ...form, venueState: e.target.value })} placeholder="State" />
                   </div>
                 </div>
                 <div className="set-config">
                   <div className="input-group">
                     <label>ZIP/Postal Code</label>
-                    <input value={form.venueZip} onChange={e => setForm({ ...form, venueZip: e.target.value })} placeholder="ZIP" />
+                    <input aria-label="ZIP/Postal Code" value={form.venueZip} onChange={e => setForm({ ...form, venueZip: e.target.value })} placeholder="ZIP" />
                   </div>
                   <div className="input-group">
                     <label>Venue Type</label>
-                    <select value={form.venueType} onChange={e => setForm({ ...form, venueType: e.target.value })}>
+                    <select aria-label="Venue Type" value={form.venueType} onChange={e => setForm({ ...form, venueType: e.target.value })}>
                       <option value="">Select...</option>
                       <option value="bar">Bar / Pub</option>
                       <option value="club">Night Club</option>
@@ -12766,11 +12853,11 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="set-config">
                   <div className="input-group">
                     <label>Capacity</label>
-                    <input value={form.venueCapacity} onChange={e => setForm({ ...form, venueCapacity: e.target.value })} placeholder="e.g. 200" />
+                    <input aria-label="Capacity" value={form.venueCapacity} onChange={e => setForm({ ...form, venueCapacity: e.target.value })} placeholder="e.g. 200" />
                   </div>
                   <div className="input-group">
                     <label>Age Restriction</label>
-                    <select value={form.ageRestriction} onChange={e => setForm({ ...form, ageRestriction: e.target.value })}>
+                    <select aria-label="Age Restriction" value={form.ageRestriction} onChange={e => setForm({ ...form, ageRestriction: e.target.value })}>
                       <option value="">Select...</option>
                       <option value="all_ages">All Ages</option>
                       <option value="18+">18+</option>
@@ -12784,21 +12871,21 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   <div className="set-config">
                     <div className="input-group">
                       <label>Contact Name</label>
-                      <input value={form.contactName} onChange={e => setForm({ ...form, contactName: e.target.value })} placeholder="Booking contact" />
+                      <input aria-label="Contact Name" value={form.contactName} onChange={e => setForm({ ...form, contactName: e.target.value })} placeholder="Booking contact" />
                     </div>
                     <div className="input-group">
                       <label>Contact Email</label>
-                      <input type="email" value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} placeholder="email@venue.com" />
+                      <input aria-label="Contact Email" type="email" value={form.contactEmail} onChange={e => setForm({ ...form, contactEmail: e.target.value })} placeholder="email@venue.com" />
                     </div>
                   </div>
                   <div className="set-config">
                     <div className="input-group">
                       <label>Contact Phone</label>
-                      <input value={form.contactPhone} onChange={e => setForm({ ...form, contactPhone: e.target.value })} placeholder="(555) 123-4567" />
+                      <input aria-label="Contact Phone" value={form.contactPhone} onChange={e => setForm({ ...form, contactPhone: e.target.value })} placeholder="(555) 123-4567" />
                     </div>
                     <div className="input-group">
                       <label>Compensation</label>
-                      <input value={form.compensation} onChange={e => setForm({ ...form, compensation: e.target.value })} placeholder="e.g. $500, door split" />
+                      <input aria-label="Compensation" value={form.compensation} onChange={e => setForm({ ...form, compensation: e.target.value })} placeholder="e.g. $500, door split" />
                     </div>
                   </div>
                 </div>
@@ -12808,17 +12895,17 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   <div className="set-config">
                     <div className="input-group">
                       <label>Load-In Time</label>
-                      <input type="time" value={form.loadInTime} onChange={e => setForm({ ...form, loadInTime: e.target.value })} />
+                      <input aria-label="Load-In Time" type="time" value={form.loadInTime} onChange={e => setForm({ ...form, loadInTime: e.target.value })} />
                     </div>
                     <div className="input-group">
                       <label>Sound Check</label>
-                      <input type="time" value={form.soundCheckTime} onChange={e => setForm({ ...form, soundCheckTime: e.target.value })} />
+                      <input aria-label="Sound Check" type="time" value={form.soundCheckTime} onChange={e => setForm({ ...form, soundCheckTime: e.target.value })} />
                     </div>
                   </div>
                   <div className="set-config">
                     <div className="input-group">
                       <label>Set Start Time</label>
-                      <input type="time" value={form.setStartTime} onChange={e => setForm({ ...form, setStartTime: e.target.value })} />
+                      <input aria-label="Set Start Time" type="time" value={form.setStartTime} onChange={e => setForm({ ...form, setStartTime: e.target.value })} />
                     </div>
                     <div className="input-group" style={{ display: 'flex', gap: '.75rem', alignItems: 'flex-end' }}>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '.4rem', cursor: 'pointer', textTransform: 'none', fontSize: '.8rem' }}>
@@ -12837,7 +12924,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
             <div className="input-group">
               <label>Notes</label>
-              <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Special requests, parking info, dress code..." rows={2} style={{ resize: 'vertical' }} />
+              <textarea aria-label="Notes" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Special requests, parking info, dress code..." rows={2} style={{ resize: 'vertical' }} />
             </div>
 
             <button className="btn btn-primary" onClick={handleCreate} style={{ width: '100%', marginBottom: '1rem' }}>
@@ -13985,6 +14072,9 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         })();
         return () => { cancelled = true; };
       }, [open]);
+      // Escape closes the venue modal only when no inner overlay or unsaved form is open,
+      // so a keypress can never discard a draft email, venue form or press-kit edit.
+      useDialogEscape(open && !compose && !showDirectory && !prospector && !callVenueId && !todayOpen && !venueForm && !bookingForm && !epkDirty, () => onClose());
       if (!open) return null;
 
       const statusInfo = (key) => VENUE_STATUSES.find(s => s.key === key) || VENUE_STATUSES[0];
@@ -14392,38 +14482,38 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <button className="btn btn-small" onClick={() => { setVenueForm(null); setEditVenueId(null); }}>← Back</button>
               </div>
               <div className="set-config">
-                <div className="input-group"><label>Venue Name *</label><input value={venueForm.name} onChange={e => setVenueForm({...venueForm, name: e.target.value})} placeholder="The Blue Room" /></div>
-                <div className="input-group"><label>Booker / Contact Name</label><input value={venueForm.contactName} onChange={e => setVenueForm({...venueForm, contactName: e.target.value})} placeholder="Jane Smith" /></div>
-                <div className="input-group"><label>Email</label><input type="email" value={venueForm.email} onChange={e => setVenueForm({...venueForm, email: e.target.value})} placeholder="booking@venue.com" /></div>
-                <div className="input-group"><label>Phone</label><input value={venueForm.phone} onChange={e => setVenueForm({...venueForm, phone: e.target.value})} placeholder="(555) 000-0000" /></div>
-                <div className="input-group"><label>City</label><input value={venueForm.city} onChange={e => setVenueForm({...venueForm, city: e.target.value})} placeholder="Nashville" /></div>
-                <div className="input-group"><label>State</label><input value={venueForm.state} onChange={e => setVenueForm({...venueForm, state: e.target.value})} placeholder="TN" /></div>
+                <div className="input-group"><label>Venue Name *</label><input aria-label="Venue Name" value={venueForm.name} onChange={e => setVenueForm({...venueForm, name: e.target.value})} placeholder="The Blue Room" /></div>
+                <div className="input-group"><label>Booker / Contact Name</label><input aria-label="Booker / Contact Name" value={venueForm.contactName} onChange={e => setVenueForm({...venueForm, contactName: e.target.value})} placeholder="Jane Smith" /></div>
+                <div className="input-group"><label>Email</label><input aria-label="Email" type="email" value={venueForm.email} onChange={e => setVenueForm({...venueForm, email: e.target.value})} placeholder="booking@venue.com" /></div>
+                <div className="input-group"><label>Phone</label><input aria-label="Phone" value={venueForm.phone} onChange={e => setVenueForm({...venueForm, phone: e.target.value})} placeholder="(555) 000-0000" /></div>
+                <div className="input-group"><label>City</label><input aria-label="City" value={venueForm.city} onChange={e => setVenueForm({...venueForm, city: e.target.value})} placeholder="Nashville" /></div>
+                <div className="input-group"><label>State</label><input aria-label="State" value={venueForm.state} onChange={e => setVenueForm({...venueForm, state: e.target.value})} placeholder="TN" /></div>
                 <div className="input-group"><label>Venue Type</label>
-                  <select value={venueForm.type} onChange={e => setVenueForm({...venueForm, type: e.target.value})}>
+                  <select aria-label="Venue Type" value={venueForm.type} onChange={e => setVenueForm({...venueForm, type: e.target.value})}>
                     {VENUE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 <div className="input-group"><label>Status</label>
-                  <select value={venueForm.status} onChange={e => setVenueForm({...venueForm, status: e.target.value})}>
+                  <select aria-label="Status" value={venueForm.status} onChange={e => setVenueForm({...venueForm, status: e.target.value})}>
                     {VENUE_STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                   </select>
                 </div>
                 <div className="input-group"><label>Preferred Act / Format</label>
-                  <select value={venueForm.preferredFormat || ''} onChange={e => setVenueForm({...venueForm, preferredFormat: e.target.value})}>
+                  <select aria-label="Preferred Act / Format" value={venueForm.preferredFormat || ''} onChange={e => setVenueForm({...venueForm, preferredFormat: e.target.value})}>
                     <option value="">Auto (Full Band)</option>
                     {VENUE_FORMATS.map(f => <option key={f} value={f}>{VENUE_FORMAT_LABELS[f]}</option>)}
                   </select>
                 </div>
                 <div className="input-group"><label>EPK page</label>
-                  <select data-testid="venue-epk-page" value={venueForm.epkPage || ''} onChange={e => setVenueForm({...venueForm, epkPage: e.target.value})}>
+                  <select aria-label="EPK page" data-testid="venue-epk-page" value={venueForm.epkPage || ''} onChange={e => setVenueForm({...venueForm, epkPage: e.target.value})}>
                     {['', ...VENUE_EPK_PAGES].map(k => <option key={k} value={k}>{VENUE_EPK_PAGE_LABELS[k]}</option>)}
                   </select>
                   {venueForm.epkPage === 'agent' && !(localEpk.agentUrl || '').trim() && <span style={{ fontSize: '.66rem', color: 'var(--warning, #f5a524)' }}>No Agent EPK URL set yet (Press Kit → Sync from EPK). Links use Auto until then.</span>}
                   {venueForm.epkPage === 'solo_duo' && !(localEpk.soloDuoUrl || '').trim() && <span style={{ fontSize: '.66rem', color: 'var(--warning, #f5a524)' }}>No Solo/Duo EPK URL set yet. Links use Auto until then.</span>}
                 </div>
               </div>
-              <div className="input-group"><label>Website</label><input value={venueForm.website} onChange={e => setVenueForm({...venueForm, website: e.target.value})} placeholder="https://venue.com" /></div>
-              <div className="input-group"><label>Notes</label><textarea value={venueForm.notes} onChange={e => setVenueForm({...venueForm, notes: e.target.value})} rows={2} placeholder="Capacity, parking, preferred genres..." style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Website</label><input aria-label="Website" value={venueForm.website} onChange={e => setVenueForm({...venueForm, website: e.target.value})} placeholder="https://venue.com" /></div>
+              <div className="input-group"><label>Notes</label><textarea aria-label="Notes" value={venueForm.notes} onChange={e => setVenueForm({...venueForm, notes: e.target.value})} rows={2} placeholder="Capacity, parking, preferred genres..." style={{ resize: 'vertical' }} /></div>
               <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end', marginTop: '.5rem' }}>
                 <button className="btn" onClick={() => { setVenueForm(null); setEditVenueId(null); }}>Cancel</button>
                 <button className="btn btn-primary" onClick={() => {
@@ -14958,26 +15048,26 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   <div style={{ fontWeight: 700, marginBottom: '.5rem' }}>{editBookingId ? 'Edit Booking' : 'Add Booking'}</div>
                   <div className="set-config">
                     <div className="input-group"><label>Venue *</label>
-                      <select value={bookingForm.venueId} onChange={e => { const v = venues.find(x => x.id === e.target.value); setBookingForm({...bookingForm, venueId: e.target.value, venueName: v?.name || ''}); }}>
+                      <select aria-label="Venue" value={bookingForm.venueId} onChange={e => { const v = venues.find(x => x.id === e.target.value); setBookingForm({...bookingForm, venueId: e.target.value, venueName: v?.name || ''}); }}>
                         <option value="">— Select Venue —</option>
                         {venues.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                       </select>
                     </div>
                     <div className="input-group"><label>Status</label>
-                      <select value={bookingForm.status} onChange={e => setBookingForm({...bookingForm, status: e.target.value})}>
+                      <select aria-label="Status" value={bookingForm.status} onChange={e => setBookingForm({...bookingForm, status: e.target.value})}>
                         <option value="pending">Pending</option>
                         <option value="confirmed">Confirmed</option>
                         <option value="completed">Completed</option>
                         <option value="cancelled">Cancelled</option>
                       </select>
                     </div>
-                    <div className="input-group"><label>Date *</label><input type="date" value={bookingForm.date} onChange={e => setBookingForm({...bookingForm, date: e.target.value})} /></div>
-                    <div className="input-group"><label>Fee</label><input value={bookingForm.fee} onChange={e => setBookingForm({...bookingForm, fee: e.target.value})} placeholder="$500" /></div>
-                    <div className="input-group"><label>Start Time</label><input type="time" value={bookingForm.startTime} onChange={e => setBookingForm({...bookingForm, startTime: e.target.value})} /></div>
-                    <div className="input-group"><label>End Time</label><input type="time" value={bookingForm.endTime} onChange={e => setBookingForm({...bookingForm, endTime: e.target.value})} /></div>
+                    <div className="input-group"><label>Date *</label><input aria-label="Date" type="date" value={bookingForm.date} onChange={e => setBookingForm({...bookingForm, date: e.target.value})} /></div>
+                    <div className="input-group"><label>Fee</label><input aria-label="Fee" value={bookingForm.fee} onChange={e => setBookingForm({...bookingForm, fee: e.target.value})} placeholder="$500" /></div>
+                    <div className="input-group"><label>Start Time</label><input aria-label="Start Time" type="time" value={bookingForm.startTime} onChange={e => setBookingForm({...bookingForm, startTime: e.target.value})} /></div>
+                    <div className="input-group"><label>End Time</label><input aria-label="End Time" type="time" value={bookingForm.endTime} onChange={e => setBookingForm({...bookingForm, endTime: e.target.value})} /></div>
                     {setlists && setlists.length > 0 && (
                       <div className="input-group"><label>Setlist</label>
-                        <select value={bookingForm.setlistId || ''} onChange={e => setBookingForm({...bookingForm, setlistId: e.target.value})}>
+                        <select aria-label="Setlist" value={bookingForm.setlistId || ''} onChange={e => setBookingForm({...bookingForm, setlistId: e.target.value})}>
                           <option value="">— None —</option>
                           {setlists.map(sl => <option key={sl.id} value={sl.id}>{sl.name}</option>)}
                         </select>
@@ -15016,7 +15106,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                       )}
                     </div>
                   )}
-                  <div className="input-group"><label>Notes</label><textarea value={bookingForm.notes} onChange={e => setBookingForm({...bookingForm, notes: e.target.value})} rows={2} style={{ resize: 'vertical' }} /></div>
+                  <div className="input-group"><label>Notes</label><textarea aria-label="Notes" value={bookingForm.notes} onChange={e => setBookingForm({...bookingForm, notes: e.target.value})} rows={2} style={{ resize: 'vertical' }} /></div>
                   <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end' }}>
                     <button className="btn" onClick={() => { setBookingForm(null); setEditBookingId(null); }}>Cancel</button>
                     <button className="btn btn-primary" onClick={() => {
@@ -15180,17 +15270,17 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
               <div style={subHead}>1 · Branding &amp; Bio</div>
               <div className="set-config">
-                <div className="input-group"><label>Tagline</label><input value={localEpk.tagline || ''} onChange={e => upd('tagline', e.target.value)} placeholder="High-energy classic rock & soul show band" /></div>
-                <div className="input-group"><label>Act Type</label><input value={localEpk.actType || ''} onChange={e => upd('actType', e.target.value)} placeholder="5-piece full band / solo–full band" /></div>
+                <div className="input-group"><label>Tagline</label><input aria-label="Tagline" value={localEpk.tagline || ''} onChange={e => upd('tagline', e.target.value)} placeholder="High-energy classic rock & soul show band" /></div>
+                <div className="input-group"><label>Act Type</label><input aria-label="Act Type" value={localEpk.actType || ''} onChange={e => upd('actType', e.target.value)} placeholder="5-piece full band / solo–full band" /></div>
               </div>
-              <div className="input-group"><label>Elevator Pitch (2–3 sentences)</label><textarea value={localEpk.elevatorPitch || ''} onChange={e => upd('elevatorPitch', e.target.value)} rows={2} placeholder="What makes the show unique, the style, and who it's for." style={{ resize: 'vertical' }} /></div>
-              <div className="input-group"><label>Biography (150–250 words)</label><textarea value={localEpk.bio || ''} onChange={e => upd('bio', e.target.value)} rows={5} placeholder="Narrative bio: achievements, notable venues, current projects..." style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Elevator Pitch (2–3 sentences)</label><textarea aria-label="Elevator Pitch (2–3 sentences)" value={localEpk.elevatorPitch || ''} onChange={e => upd('elevatorPitch', e.target.value)} rows={2} placeholder="What makes the show unique, the style, and who it's for." style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Biography (150–250 words)</label><textarea aria-label="Biography (150–250 words)" value={localEpk.bio || ''} onChange={e => upd('bio', e.target.value)} rows={5} placeholder="Narrative bio: achievements, notable venues, current projects..." style={{ resize: 'vertical' }} /></div>
               <div className="set-config">
-                <div className="input-group"><label>Location</label><input value={localEpk.location || ''} onChange={e => upd('location', e.target.value)} placeholder="Las Vegas, NV" /></div>
-                <div className="input-group"><label>Best For (target buyers)</label><input value={localEpk.targetAudience || ''} onChange={e => upd('targetAudience', e.target.value)} placeholder="Casino lounges, corporate events, festivals" /></div>
+                <div className="input-group"><label>Location</label><input aria-label="Location" value={localEpk.location || ''} onChange={e => upd('location', e.target.value)} placeholder="Las Vegas, NV" /></div>
+                <div className="input-group"><label>Best For (target buyers)</label><input aria-label="Best For (target buyers)" value={localEpk.targetAudience || ''} onChange={e => upd('targetAudience', e.target.value)} placeholder="Casino lounges, corporate events, festivals" /></div>
               </div>
-              <div className="input-group"><label>Current Milestone</label><input value={localEpk.milestone || ''} onChange={e => upd('milestone', e.target.value)} placeholder="Recent residency, sold-out show, streaming milestone..." /></div>
-              <div className="input-group"><label>Buyer Confidence (one per line — defaults shown if blank)</label><textarea value={localEpk.buyerConfidence || ''} onChange={e => upd('buyerConfidence', e.target.value)} rows={4} placeholder={"Flexible lineup and clean advance\nVegas hospitality experience\n3-set pacing and crowd retention\nPro communication and stagecraft"} style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Current Milestone</label><input aria-label="Current Milestone" value={localEpk.milestone || ''} onChange={e => upd('milestone', e.target.value)} placeholder="Recent residency, sold-out show, streaming milestone..." /></div>
+              <div className="input-group"><label>Buyer Confidence (one per line — defaults shown if blank)</label><textarea aria-label="Buyer Confidence (one per line — defaults shown if blank)" value={localEpk.buyerConfidence || ''} onChange={e => upd('buyerConfidence', e.target.value)} rows={4} placeholder={"Flexible lineup and clean advance\nVegas hospitality experience\n3-set pacing and crowd retention\nPro communication and stagecraft"} style={{ resize: 'vertical' }} /></div>
               <div className="input-group">
                 <label>Press Photo (landscape, hi-res)</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
@@ -15213,53 +15303,53 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               <div style={subHead}>Lineup &amp; Music</div>
               <div className="input-group"><label>Members (one per line — e.g. "Jane Doe — Guitar / Lead Vocals")</label><textarea value={localEpk.members || ''} onChange={e => upd('members', e.target.value)} rows={3} style={{ resize: 'vertical' }} /></div>
               <div className="set-config">
-                <div className="input-group"><label>Genres</label><input value={localEpk.genres || ''} onChange={e => upd('genres', e.target.value)} placeholder="Classic Rock, Blues, Soul, R&B, Funk, Country" /></div>
-                <div className="input-group"><label>Formats</label><input value={localEpk.formats || ''} onChange={e => upd('formats', e.target.value)} placeholder="Solo acoustic, Duo, Trio, Full band" /></div>
+                <div className="input-group"><label>Genres</label><input aria-label="Genres" value={localEpk.genres || ''} onChange={e => upd('genres', e.target.value)} placeholder="Classic Rock, Blues, Soul, R&B, Funk, Country" /></div>
+                <div className="input-group"><label>Formats</label><input aria-label="Formats" value={localEpk.formats || ''} onChange={e => upd('formats', e.target.value)} placeholder="Solo acoustic, Duo, Trio, Full band" /></div>
               </div>
-              <div className="input-group"><label>Show Feel</label><input value={localEpk.showFeel || ''} onChange={e => upd('showFeel', e.target.value)} placeholder="High-energy, vocal-driven, groove-heavy, crowd-focused" /></div>
+              <div className="input-group"><label>Show Feel</label><input aria-label="Show Feel" value={localEpk.showFeel || ''} onChange={e => upd('showFeel', e.target.value)} placeholder="High-energy, vocal-driven, groove-heavy, crowd-focused" /></div>
 
               <div style={subHead}>2 · Media</div>
-              <div className="input-group"><label>Video Reel URL</label><input value={localEpk.demoVideoUrl || ''} onChange={e => upd('demoVideoUrl', e.target.value)} placeholder="https://youtu.be/your-live-reel" /></div>
-              <div className="input-group"><label>Audio Highlights</label><textarea value={localEpk.audioLinks || ''} onChange={e => upd('audioLinks', e.target.value)} rows={2} placeholder={"Label | URL — one per line\nHigh-energy opener | https://spotify.com/..."} style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Video Reel URL</label><input aria-label="Video Reel URL" value={localEpk.demoVideoUrl || ''} onChange={e => upd('demoVideoUrl', e.target.value)} placeholder="https://youtu.be/your-live-reel" /></div>
+              <div className="input-group"><label>Audio Highlights</label><textarea aria-label="Audio Highlights" value={localEpk.audioLinks || ''} onChange={e => upd('audioLinks', e.target.value)} rows={2} placeholder={"Label | URL — one per line\nHigh-energy opener | https://spotify.com/..."} style={{ resize: 'vertical' }} /></div>
               <div style={hint}>Format each line as <code>Label | URL</code>.</div>
-              <div className="input-group"><label>Photo Gallery (hi-res download)</label><input value={localEpk.galleryUrl || ''} onChange={e => upd('galleryUrl', e.target.value)} placeholder="Google Drive / Dropbox link to hi-res photos" /></div>
+              <div className="input-group"><label>Photo Gallery (hi-res download)</label><input aria-label="Photo Gallery (hi-res download)" value={localEpk.galleryUrl || ''} onChange={e => upd('galleryUrl', e.target.value)} placeholder="Google Drive / Dropbox link to hi-res photos" /></div>
 
               <div style={subHead}>3 · Press &amp; Numbers</div>
-              <div className="input-group"><label>Testimonials / Quotes</label><textarea value={localEpk.testimonials || ''} onChange={e => upd('testimonials', e.target.value)} rows={3} placeholder={"Quote | Source — one per line\nAbsolute powerhouse on stage. | Venue Talent Buyer, 2025"} style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Testimonials / Quotes</label><textarea aria-label="Testimonials / Quotes" value={localEpk.testimonials || ''} onChange={e => upd('testimonials', e.target.value)} rows={3} placeholder={"Quote | Source — one per line\nAbsolute powerhouse on stage. | Venue Talent Buyer, 2025"} style={{ resize: 'vertical' }} /></div>
               <div style={hint}>Format each line as <code>Quote | Source</code>.</div>
-              <div className="input-group"><label>Stats Grid</label><textarea value={localEpk.stats || ''} onChange={e => upd('stats', e.target.value)} rows={3} placeholder={"Metric | Value — one per line\nSpotify Monthly Listeners | 50,000+\nInstagram Followers | 25,000+"} style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Stats Grid</label><textarea aria-label="Stats Grid" value={localEpk.stats || ''} onChange={e => upd('stats', e.target.value)} rows={3} placeholder={"Metric | Value — one per line\nSpotify Monthly Listeners | 50,000+\nInstagram Followers | 25,000+"} style={{ resize: 'vertical' }} /></div>
               <div style={hint}>Format each line as <code>Metric | Value</code>.</div>
-              <div className="input-group"><label>Audience Demographics</label><input value={localEpk.demographics || ''} onChange={e => upd('demographics', e.target.value)} placeholder="Ages 25–55 · Las Vegas locals & tourists" /></div>
+              <div className="input-group"><label>Audience Demographics</label><input aria-label="Audience Demographics" value={localEpk.demographics || ''} onChange={e => upd('demographics', e.target.value)} placeholder="Ages 25–55 · Las Vegas locals & tourists" /></div>
 
               <div style={subHead}>4 · Stage &amp; Logistics</div>
               <div className="set-config">
                 <div className="input-group"><label>One-Sheet (PDF link) — <code>{'{{one_sheet}}'}</code></label><input value={localEpk.oneSheetUrl || ''} onChange={e => upd('oneSheetUrl', e.target.value)} placeholder="Link to your one-page overview PDF" /></div>
                 <div className="input-group"><label>Technical Rider (link) — <code>{'{{tech_rider}}'}</code></label><input value={localEpk.techRiderUrl || ''} onChange={e => upd('techRiderUrl', e.target.value)} placeholder="Link to stage plot / input list PDF" /></div>
-                <div className="input-group"><label>Hospitality Rider (link)</label><input value={localEpk.hospitalityRiderUrl || ''} onChange={e => upd('hospitalityRiderUrl', e.target.value)} placeholder="Link to hospitality rider PDF" /></div>
+                <div className="input-group"><label>Hospitality Rider (link)</label><input aria-label="Hospitality Rider (link)" value={localEpk.hospitalityRiderUrl || ''} onChange={e => upd('hospitalityRiderUrl', e.target.value)} placeholder="Link to hospitality rider PDF" /></div>
               </div>
-              <div className="input-group"><label>Press / News</label><textarea value={localEpk.pressNews || ''} onChange={e => upd('pressNews', e.target.value)} rows={2} placeholder="Recent milestones, upcoming dates, releases..." style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Press / News</label><textarea aria-label="Press / News" value={localEpk.pressNews || ''} onChange={e => upd('pressNews', e.target.value)} rows={2} placeholder="Recent milestones, upcoming dates, releases..." style={{ resize: 'vertical' }} /></div>
               <div className="input-group"><label>Tech Advance bullets (one per line — defaults shown if blank)</label><textarea value={localEpk.techAdvance || ''} onChange={e => upd('techAdvance', e.target.value)} rows={4} placeholder={"Tech rider and stage plot available\nHospitality guidelines available\nPA/backline needs confirmed by format\nPromo photos, logo, and copy ready"} style={{ resize: 'vertical' }} /></div>
 
               <div style={subHead}>5 · Booking &amp; Contact</div>
               <div className="set-config">
-                <div className="input-group"><label>Booking Email</label><input value={localEpk.contactEmail || ''} onChange={e => upd('contactEmail', e.target.value)} placeholder="booking@yourband.com" /></div>
-                <div className="input-group"><label>Booking Phone</label><input value={localEpk.contactPhone || ''} onChange={e => upd('contactPhone', e.target.value)} placeholder="(555) 000-0000" /></div>
-                <div className="input-group" data-testid="mailing-address"><label>Mailing address (for outreach emails)</label><input value={localEpk.mailingAddress || ''} onChange={e => upd('mailingAddress', e.target.value)} placeholder="P.O. Box 1234, Las Vegas, NV 89101" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>US anti-spam law (CAN-SPAM) requires a postal address in cold outreach — a P.O. box or registered mailbox is fine. Printed under the "reply no thanks" line that outreach emails now end with.</span></div>
+                <div className="input-group"><label>Booking Email</label><input aria-label="Booking Email" value={localEpk.contactEmail || ''} onChange={e => upd('contactEmail', e.target.value)} placeholder="booking@yourband.com" /></div>
+                <div className="input-group"><label>Booking Phone</label><input aria-label="Booking Phone" value={localEpk.contactPhone || ''} onChange={e => upd('contactPhone', e.target.value)} placeholder="(555) 000-0000" /></div>
+                <div className="input-group" data-testid="mailing-address"><label>Mailing address (for outreach emails)</label><input aria-label="Mailing address (for outreach emails)" value={localEpk.mailingAddress || ''} onChange={e => upd('mailingAddress', e.target.value)} placeholder="P.O. Box 1234, Las Vegas, NV 89101" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>US anti-spam law (CAN-SPAM) requires a postal address in cold outreach — a P.O. box or registered mailbox is fine. Printed under the "reply no thanks" line that outreach emails now end with.</span></div>
               </div>
               <div className="set-config">
-                <div className="input-group"><label>Press / PR Email</label><input value={localEpk.pressEmail || ''} onChange={e => upd('pressEmail', e.target.value)} placeholder="pr@yourband.com" /></div>
-                <div className="input-group"><label>Website</label><input value={localEpk.website || ''} onChange={e => upd('website', e.target.value)} placeholder="https://yourband.com" /></div>
+                <div className="input-group"><label>Press / PR Email</label><input aria-label="Press / PR Email" value={localEpk.pressEmail || ''} onChange={e => upd('pressEmail', e.target.value)} placeholder="pr@yourband.com" /></div>
+                <div className="input-group"><label>Website</label><input aria-label="Website" value={localEpk.website || ''} onChange={e => upd('website', e.target.value)} placeholder="https://yourband.com" /></div>
               </div>
               <div className="set-config">
-                <div className="input-group"><label>Linktree / Hub</label><input value={localEpk.linktree || ''} onChange={e => upd('linktree', e.target.value)} placeholder="linktr.ee/yourband" /></div>
-                <div className="input-group"><label>EPK URL (hosted)</label><input value={localEpk.epkUrl || ''} onChange={e => upd('epkUrl', e.target.value)} placeholder="https://your-epk.com" /></div>
-                <div className="input-group"><label>Solo/Duo EPK URL (optional)</label><input data-testid="epk-solo-duo-url" value={localEpk.soloDuoUrl || ''} onChange={e => upd('soloDuoUrl', e.target.value)} placeholder="https://your-epk.com/solo-duo/" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>Venues tagged Solo or Duo link here instead of the main EPK. Leave blank to use the main EPK for every act.</span></div>
-                <div className="input-group"><label>Agent EPK URL (optional)</label><input data-testid="epk-agent-url" value={localEpk.agentUrl || ''} onChange={e => upd('agentUrl', e.target.value)} placeholder="https://your-epk.com/agents/" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>For agents and entertainment directors. Used only by venues whose EPK page you set to Agent.</span></div>
+                <div className="input-group"><label>Linktree / Hub</label><input aria-label="Linktree / Hub" value={localEpk.linktree || ''} onChange={e => upd('linktree', e.target.value)} placeholder="linktr.ee/yourband" /></div>
+                <div className="input-group"><label>EPK URL (hosted)</label><input aria-label="EPK URL (hosted)" value={localEpk.epkUrl || ''} onChange={e => upd('epkUrl', e.target.value)} placeholder="https://your-epk.com" /></div>
+                <div className="input-group"><label>Solo/Duo EPK URL (optional)</label><input aria-label="Solo/Duo EPK URL (optional)" data-testid="epk-solo-duo-url" value={localEpk.soloDuoUrl || ''} onChange={e => upd('soloDuoUrl', e.target.value)} placeholder="https://your-epk.com/solo-duo/" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>Venues tagged Solo or Duo link here instead of the main EPK. Leave blank to use the main EPK for every act.</span></div>
+                <div className="input-group"><label>Agent EPK URL (optional)</label><input aria-label="Agent EPK URL (optional)" data-testid="epk-agent-url" value={localEpk.agentUrl || ''} onChange={e => upd('agentUrl', e.target.value)} placeholder="https://your-epk.com/agents/" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>For agents and entertainment directors. Used only by venues whose EPK page you set to Agent.</span></div>
               </div>
               <div className="set-config">
-                <div className="input-group"><label>EPK sync manifest (optional)</label><input value={localEpk.syncUrl || ''} onChange={e => upd('syncUrl', e.target.value)} placeholder="https://your-epk.com/epk.json" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>A published JSON of your EPK's links/contact — enables the 🔄 Sync button so the two never drift.</span></div>
+                <div className="input-group"><label>EPK sync manifest (optional)</label><input aria-label="EPK sync manifest (optional)" value={localEpk.syncUrl || ''} onChange={e => upd('syncUrl', e.target.value)} placeholder="https://your-epk.com/epk.json" /><span style={{ fontSize: '.66rem', color: 'var(--text-muted)' }}>A published JSON of your EPK's links/contact — enables the 🔄 Sync button so the two never drift.</span></div>
               </div>
-              <div className="input-group"><label>Social Links</label><textarea value={localEpk.socials || ''} onChange={e => upd('socials', e.target.value)} rows={3} placeholder={"Platform | URL — one per line\nInstagram | https://instagram.com/...\nTikTok | https://tiktok.com/@..."} style={{ resize: 'vertical' }} /></div>
+              <div className="input-group"><label>Social Links</label><textarea aria-label="Social Links" value={localEpk.socials || ''} onChange={e => upd('socials', e.target.value)} rows={3} placeholder={"Platform | URL — one per line\nInstagram | https://instagram.com/...\nTikTok | https://tiktok.com/@..."} style={{ resize: 'vertical' }} /></div>
               <div style={hint}>Format each line as <code>Platform | URL</code>.</div>
 
               {epkDirty && <button className="btn btn-primary btn-small" style={{ marginTop: '.5rem' }} onClick={() => { onSaveEpkSettings(localEpk); setEpkDirty(false); showToast('Settings saved', 'success'); }}>Save Settings</button>}
@@ -15274,9 +15364,9 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', marginBottom: '.5rem', lineHeight: 1.6 }}>
                 Placeholders: <code>{'{{band_name}}'}</code> <code>{'{{venue_name}}'}</code> <code>{'{{contact_name}}'}</code> <code>{'{{epk_link}}'}</code> <code>{'{{demo_link}}'}</code> <code>{'{{one_sheet}}'}</code> <code>{'{{tech_rider}}'}</code> <code>{'{{linktree}}'}</code> <code>{'{{website}}'}</code> <code>{'{{genres}}'}</code> <code>{'{{best_for}}'}</code> <code>{'{{venue_type}}'}</code> <code>{'{{suggested_songs}}'}</code> <code>{'{{tailored_pitch}}'}</code> <code>{'{{date}}'}</code> <code>{'{{start_time}}'}</code> <code>{'{{fee}}'}</code> <code>{'{{contact_email}}'}</code> <code>{'{{contact_phone}}'}</code>
               </div>
-              <div className="input-group"><label>Subject</label><input value={curTpl.subject} onChange={e => updTpl('subject', e.target.value)} /></div>
+              <div className="input-group"><label>Subject</label><input aria-label="Subject" value={curTpl.subject} onChange={e => updTpl('subject', e.target.value)} /></div>
               <div className="input-group"><label>Body</label>
-                <textarea className="tpl-body-textarea" value={curTpl.body} onChange={e => updTpl('body', e.target.value)} rows={10} />
+                <textarea aria-label="Body" className="tpl-body-textarea" value={curTpl.body} onChange={e => updTpl('body', e.target.value)} rows={10} />
               </div>
               <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <button className="btn btn-small" data-testid="tpl-restore-all" onClick={() => {
@@ -15304,7 +15394,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                     <div style={hint}>Connect your own Gmail so outreach sends for real and replies automatically move venues to <b>Responded</b> (no more manual status bumps — the Outreach dashboard becomes ground truth). Free; you bring your own Google OAuth Client ID.</div>
                     <div className="input-group" style={{ marginBottom: '.4rem' }}>
                       <label>OAuth Client ID</label>
-                      <input value={gmailClientIdInput} onChange={e => setGmailClientIdInput(e.target.value)} placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+                      <input aria-label="OAuth Client ID" value={gmailClientIdInput} onChange={e => setGmailClientIdInput(e.target.value)} placeholder="1234567890-xxxx.apps.googleusercontent.com" />
                     </div>
                     <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
                       <button className="btn btn-small btn-primary" disabled={gmailBusy || !gmailClientIdInput.trim()} onClick={gmailConnect}>{gmailBusy ? 'Connecting…' : '🔗 Connect Gmail'}</button>
@@ -15620,11 +15710,11 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               </div>
               <div className="input-group" style={{ marginBottom: 0 }}>
                 <label>Subject</label>
-                <input value={c.subject} onChange={e => setCompose({ ...c, subject: e.target.value })} />
+                <input aria-label="Subject" value={c.subject} onChange={e => setCompose({ ...c, subject: e.target.value })} />
               </div>
               <div className="input-group" style={{ marginBottom: 0 }}>
                 <label>Message</label>
-                <textarea className="compose-body-textarea" rows={11} value={c.body} onChange={e => setCompose({ ...c, body: e.target.value })} />
+                <textarea aria-label="Message" className="compose-body-textarea" rows={11} value={c.body} onChange={e => setCompose({ ...c, body: e.target.value })} />
               </div>
               <div className="compose-actions">
                 <span className="compose-queue-meta">
@@ -15782,7 +15872,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={onClose}>
-          <div className="venue-modal" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Venues and bookings" className="venue-modal" onClick={e => e.stopPropagation()}>
             <div className="panel-header" style={{ marginBottom: '.5rem' }}>
               <div className="panel-title">📍 Venues &amp; Bookings</div>
               <button className="btn btn-small" onClick={onClose}>✕ Close</button>
@@ -15815,6 +15905,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const [editId, setEditId] = useState(null);
       const [showForm, setShowForm] = useState(false);
       const [filter, setFilter] = useState('');
+      useDialogEscape(open, () => onClose());
       if (!open) return null;
 
       const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -15844,7 +15935,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
       return (
         <div className="modal-backdrop" onClick={onClose}>
-          <div className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div role="dialog" aria-modal="true" aria-label="Sub and dep roster" className="modal" onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div className="panel-header">
               <h3 className="panel-title">🎸 Sub / Dep Roster — {bandName}</h3>
               <button className="btn btn-small" onClick={onClose}>Close</button>
@@ -15866,8 +15957,8 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div className="set-config">{F('Email', 'email', 'name@email.com', 'email')}{F('Phone', 'phone', '(702) 555-0123')}</div>
                 <div className="set-config">{F('Availability', 'availability', 'Weeknights, weekends after 9')}{F('Rate', 'rate', '$150/gig')}</div>
                 {F('Vocals (lead/harmony, range, keys)', 'vocals', 'Strong harmonies; leads in A–D')}
-                <div className="input-group"><label>Known Songs (one per line — matched to your setlists)</label><textarea value={form.knownSongs || ''} onChange={e => setForm({ ...form, knownSongs: e.target.value })} rows={4} placeholder={"Pick Up the Pieces\nHonky Tonk Women\nCold Shot"} style={{ resize: 'vertical' }} /></div>
-                <div className="input-group"><label>Notes</label><textarea value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} placeholder="Reads charts, brings own PA, etc." style={{ resize: 'vertical' }} /></div>
+                <div className="input-group"><label>Known Songs (one per line — matched to your setlists)</label><textarea aria-label="Known Songs (one per line — matched to your setlists)" value={form.knownSongs || ''} onChange={e => setForm({ ...form, knownSongs: e.target.value })} rows={4} placeholder={"Pick Up the Pieces\nHonky Tonk Women\nCold Shot"} style={{ resize: 'vertical' }} /></div>
+                <div className="input-group"><label>Notes</label><textarea aria-label="Notes" value={form.notes || ''} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} placeholder="Reads charts, brings own PA, etc." style={{ resize: 'vertical' }} /></div>
                 <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end' }}>
                   <button className="btn btn-small" onClick={() => { setShowForm(false); setEditId(null); }}>Cancel</button>
                   <button className="btn btn-small btn-primary" disabled={!form.name.trim()} onClick={submit}>{editId ? 'Save Sub' : 'Add Sub'}</button>
@@ -15915,11 +16006,43 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       );
     }
 
+    // Escape-to-close for modal dialogs (WAI-ARIA dialog pattern). A module-level stack
+    // means only the top-most open dialog reacts, so Escape in a confirm prompt raised
+    // over the Import modal cancels the prompt and leaves the import in progress.
+    // Escape runs the same close path as the dialog's own Close button / backdrop tap.
+    // Enter/Space activation for non-button elements that act as buttons (role="button").
+    const activateOnKey = (fn) => (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); }
+    };
+    const _dialogEscapeStack = [];
+    function useDialogEscape(active, onClose) {
+      const closeRef = React.useRef(onClose);
+      closeRef.current = onClose;
+      useEffect(() => {
+        if (!active) return undefined;
+        const token = {};
+        _dialogEscapeStack.push(token);
+        const handler = (e) => {
+          if (e.key !== 'Escape' || e.defaultPrevented) return;
+          if (_dialogEscapeStack[_dialogEscapeStack.length - 1] !== token) return;
+          e.preventDefault();
+          if (closeRef.current) closeRef.current();
+        };
+        document.addEventListener('keydown', handler);
+        return () => {
+          document.removeEventListener('keydown', handler);
+          const i = _dialogEscapeStack.indexOf(token);
+          if (i >= 0) _dialogEscapeStack.splice(i, 1);
+        };
+      }, [active]);
+    }
+
     function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', secondaryLabel = '', secondaryAction = null, onConfirm, onCancel }) {
+      useDialogEscape(open, () => onCancel());
       if (!open) return null;
       return (
         <div className="modal-backdrop" onClick={onCancel} style={{ zIndex: 1600 }}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div role="alertdialog" aria-modal="true" aria-label={title} className="modal" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginBottom: '.5rem' }}>{title}</h3>
             <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{message}</p>
             <div className="toolbar" style={{ justifyContent: 'flex-end' }}>
@@ -16597,6 +16720,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     // threaded straight into the jsPDF render utility (exportPDF), so every
     // control here maps 1:1 onto the generated document.
     function PdfSettingsModal({ open, onClose, settings, onChange, onExport, viewMode, sampleSet, bandName, arrangementCount }) {
+      useDialogEscape(open, () => onClose());
       if (!open) return null;
       const s = { ...DEFAULT_PDF_SETTINGS, ...settings };
       const set = (field, value) => onChange(prev => ({ ...prev, [field]: value }));
@@ -16638,7 +16762,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       return (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
           <div
-            className="modal"
+            role="dialog" aria-modal="true" aria-label="PDF export settings" className="modal"
             onClick={e => e.stopPropagation()}
             style={{ width: 'min(720px, 95vw)', maxHeight: '92vh', overflowY: 'auto' }}
           >
@@ -16657,7 +16781,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
                   <div className="input-group">
                     <label style={fieldLabel}>Paper Size</label>
-                    <select value={s.pageSize} onChange={e => set('pageSize', e.target.value)}>
+                    <select aria-label="Paper Size" value={s.pageSize} onChange={e => set('pageSize', e.target.value)}>
                       {Object.entries(PDF_PAGE_SIZES).map(([k, v]) => (
                         <option key={k} value={k}>{v.label}</option>
                       ))}
@@ -16688,7 +16812,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
                   <div className="input-group">
                     <label style={fieldLabel}>Font Family</label>
-                    <select value={s.fontFamily} onChange={e => set('fontFamily', e.target.value)}>
+                    <select aria-label="Font Family" value={s.fontFamily} onChange={e => set('fontFamily', e.target.value)}>
                       {Object.keys(PDF_FONT_FAMILIES).map(k => (
                         <option key={k} value={k}>{k}{k === 'Inter' ? ' (Google Font)' : ''}</option>
                       ))}
@@ -16841,7 +16965,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               {(s.docKind === 'guide' || s.docKind === 'package') && (
                 <div className="input-group" style={{ marginTop: '.6rem' }} data-testid="pdf-guide-note-style">
                   <label>Guide note style</label>
-                  <select value={s.guideNoteStyle || 'organized'} onChange={e => set('guideNoteStyle', e.target.value)}>
+                  <select aria-label="Guide note style" value={s.guideNoteStyle || 'organized'} onChange={e => set('guideNoteStyle', e.target.value)}>
                     <option value="organized">Organized — headings + one bullet per idea</option>
                     <option value="condensed">Condensed — stage summary (cues + key lines)</option>
                     <option value="raw">As written — exactly as typed</option>
@@ -19614,7 +19738,7 @@ ${headerHtml}
               const daysUntil = Math.round(msUntil / 86400000);
               const daysLabel = daysUntil === 0 ? 'TODAY' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`;
               return (
-                <div className="next-gig-banner" onClick={() => openVenue('bookings')}>
+                <div className="next-gig-banner" onClick={() => openVenue('bookings')} onKeyDown={activateOnKey(() => openVenue('bookings'))} role="button" tabIndex={0} aria-label={`Next gig: ${next.venueName || 'venue'} on ${next.date}, ${daysLabel}. Open bookings`}>
                   <span className="next-gig-label">Next Gig</span>
                   <span className="next-gig-venue">{next.venueName || '—'}</span>
                   <span className="next-gig-date">{next.date}{next.startTime && ` · ${next.startTime}`}{next.fee && ` · ${next.fee}`}</span>
@@ -19636,17 +19760,17 @@ ${headerHtml}
                 <h2>Welcome to your HQ</h2>
                 <p className="lead">You don't have any songs yet. Load your library and BandLeaderHQ will build energy-optimized setlists — then you can work venues and share a press kit.</p>
                 <div className="onboard-actions">
-                  <div className="onboard-card prime" onClick={() => setImportModal(true)} role="button" tabIndex={0}>
+                  <div className="onboard-card prime" onClick={() => setImportModal(true)} onKeyDown={activateOnKey(() => setImportModal(true))} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
                     <h3>Import a CSV</h3>
                     <p>Already have a list? Bring it in — energy and arrangement notes come with it.</p>
                   </div>
-                  <div className="onboard-card" onClick={downloadSampleCSV} role="button" tabIndex={0}>
+                  <div className="onboard-card" onClick={downloadSampleCSV} onKeyDown={activateOnKey(downloadSampleCSV)} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg></div>
                     <h3>Get a sample CSV</h3>
                     <p>Download a ready-made template with the right columns to fill in.</p>
                   </div>
-                  <div className="onboard-card" onClick={() => document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} role="button" tabIndex={0}>
+                  <div className="onboard-card" onClick={() => document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} onKeyDown={activateOnKey(() => document.querySelector('.main-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></div>
                     <h3>Add songs by hand</h3>
                     <p>Type them straight into the Song Library below — title, key, BPM, style.</p>

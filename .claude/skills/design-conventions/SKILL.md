@@ -17,7 +17,7 @@ description: >-
 
 BandLeaderHQ (formerly "Setlist Generator Pro") helps working bands build
 optimized setlists, run venue outreach/bookings, and share a press kit. It is a
-**single-file React app**: nearly everything is `index.html` (~14k lines) plus
+**single-file React app**: nearly everything is `index.html` (~20k lines) plus
 three `text/babel` companions (`featureHelp.js`, `InfoModal.jsx`,
 `InfoTrigger.jsx`). Read `CLAUDE.md` for the full architecture and feature
 history; this skill is the narrower "how to change the look without breaking
@@ -52,7 +52,7 @@ A visual change usually has to be made in all three, or they drift:
 
 | Surface | Where | Notes |
 |---|---|---|
-| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (orange), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
+| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (**blue** `#3d7bff`, structural) + `--energy` (orange, the Generate CTA and energy viz only), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
 | **EPK export** | `buildEPKHtml` — a separate `:root`/CSS built as a JS template string | its own accent + fonts; does **not** inherit the app theme |
 | **PDF export** | `PDF_PALETTE` — RGB-array JS constant, plus `PDF_FONT_FAMILIES` | jsPDF colors as `[r,g,b]`; unrelated to the CSS vars |
 
@@ -76,6 +76,27 @@ When you recolor the brand, grep for hard-coded hex too (e.g. `#ff6b35`,
 - **Contextual help:** the `featureHelp.js` (`window.featureDefinitions`) +
   `InfoTrigger` + `InfoModal` trio. To add help for a feature, add a definition
   and drop an `<InfoTrigger>` — don't invent a new tooltip mechanism.
+
+## Phone, tablet and accessibility rules (redesign Phase B, `docs/redesign/`)
+
+Phones and tablets are most of the audience, so these are not optional:
+
+- **Never fix a width that can exceed the screen.** Use `minmax(min(Npx, 100%), 1fr)` for
+  grid tracks, let toolbars `flex-wrap`, and give dropdown menus a `max-width` in `vw`.
+  Check with `tools/ui-audit` (`regress.js` fails on any horizontal overflow at 375 px).
+- **Touch targets:** anything tappable gets ≥ 44 px under `@media (pointer: coarse)` —
+  add the class to the coarse block at the end of `<style>`, don't inline sizes.
+- **Rows with many controls** size those columns `auto`, never a fixed px width; the
+  setlist row is the model (`.setlist` is a size container; ≤ 520 px card → actions wrap).
+- **Dialogs:** call `useDialogEscape(open, close)` before `if (!open) return null`, put
+  `role="dialog" aria-modal="true" aria-label="…"` on the box, and guard Escape when the
+  dialog holds a draft (see the venue modal).
+- **Clickable non-buttons:** prefer `<button>`; if it must be a `div`, give it
+  `role="button" tabIndex={0} onKeyDown={activateOnKey(fn)}`.
+- **Fields:** associate the label (or add `aria-label` with the visible label's text).
+- **Contrast:** blue `--accent` text is 4.40:1 on panels and white on the orange CTA is
+  2.84:1 — both below AA. Phase D adds `--accent-text`; until then don't introduce new
+  small accent-colored text or new white-on-orange labels.
 
 ## The genre-color triple-sync rule
 

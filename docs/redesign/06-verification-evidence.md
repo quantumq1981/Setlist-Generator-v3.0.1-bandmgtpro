@@ -1,0 +1,55 @@
+# 6. Verification evidence
+
+Environment: Linux container, Playwright Chromium (headless), npm-vendored copies of the
+exact pinned CDN libraries (SRI verified). Real iOS Safari and real touch hardware were
+not available; touch is emulated (`hasTouch`, `isMobile`, `pointer: coarse` matches).
+
+## Static checks
+
+| Check | Before | After |
+|---|---|---|
+| `npm test` | 336/336 | **336/336** |
+| Babel compile (`index.html` + 3 companions) | clean | **clean** |
+
+## Responsive audit (`tools/ui-audit/audit.js`, 8 widths: 320, 375, 414, 768, 820, 1024, 1180, 1280)
+
+| Metric (375 px, touch) | Before | After |
+|---|---|---|
+| Layout width on a 375 px phone (home / setlists / venues) | 406 / 448 / 483 px | **375 / 375 / 375** |
+| Visible controls under 44×44 px (home) | 592 of 604 | **0 of 604** apart from 21 macro chips (36 px) and 4 info icons (32 px), both above the 24 px AA minimum |
+| Fields with no accessible name (home) | 37 | **14** |
+| Page errors | 0 | **0** |
+
+Desktop (1280, mouse) is intentionally unchanged for touch sizing.
+
+## Dialog audit (`modals.js`, 320 / 375 / 768 / 1024)
+
+9 dialogs × 4 widths: all fit the viewport, Close button on-screen and 44 px tall on
+touch, `role="dialog"` + `aria-modal="true"`, Escape closes. Before: `role` null and
+Escape ignored for all 9; 4 controls clipped in the venue modal at 375 px.
+
+## Non-regression drive (`regress.js`) — 42/42 pass
+
+Run at 375×812 (phone), 812×375 (phone landscape) and 1280×900 (desktop):
+no horizontal overflow (home and setlists) · Generate builds sets · every setlist row's
+controls fit inside the row · Move-to-set moves the song · ✎ opens the song editor and
+Esc closes it · Esc on a Clear All confirm cancels only the confirm and the library
+stays intact · Esc does **not** close the venue modal while the Add Venue form is open ·
+venue Close still works · Stage Mode opens and Esc exits · keyboard focus shows a ring ·
+0 page errors.
+
+The same drive on the previous build fails "no horizontal overflow" and "row controls fit
+their row" (24 rows spilled at 375 px) and cannot find the dialog roles, which shows the
+checks measure the fixed defects.
+
+## Screenshots reviewed
+
+375 px home, library, setlists, venue modal; 820 px and 1280 px setlists, before and
+after. Before: clipped band bar and venue modal, crushed row columns. After: rows show
+title/meta/time on one line and Move… ✎ 🔓 ✕ on a second line in narrow cards, inline
+in wide ones.
+
+## Not verified here
+
+Real iPad/iPhone Safari (safe areas, the on-screen keyboard over inputs, VoiceOver
+reading the new dialog labels). Worth one device pass before or right after merge.
