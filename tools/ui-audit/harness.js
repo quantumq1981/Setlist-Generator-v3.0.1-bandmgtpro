@@ -2,28 +2,14 @@
 // Serves the repo over http, answers jsDelivr npm URLs from ./node_modules (identical bytes,
 // so the SRI hashes in index.html still verify), and blocks the service worker so those
 // routes apply. Uses the Chromium that ships with the installed `playwright` package.
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(process.env.APP_ROOT || path.join(__dirname, '..', '..'));
 const NM = path.join(__dirname, 'node_modules');
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.jsx': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-
-function serve() {
-  return new Promise(res => {
-    const srv = http.createServer((req, rsp) => {
-      let p = decodeURIComponent(req.url.split('?')[0]);
-      if (p === '/') p = '/index.html';
-      const f = path.join(ROOT, p);
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); return rsp.end(); }
-      rsp.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
-      fs.createReadStream(f).pipe(rsp);
-    });
-    srv.listen(0, () => res({ srv, url: `http://localhost:${srv.address().port}/` }));
-  });
-}
+const { serve: serveDir, resolveInRoot } = require('./static-server'); // loopback-only, root-contained
+const serve = (root = ROOT) => serveDir(root);
 
 async function newContext(browser, opts = {}) {
   const context = await browser.newContext({ serviceWorkers: 'block', ...opts });
@@ -56,4 +42,4 @@ async function openApp(context, url, { seed } = {}) {
   return { page, errors };
 }
 
-module.exports = { launch, newContext, openApp };
+module.exports = { launch, newContext, openApp, serve, resolveInRoot };

@@ -17,6 +17,8 @@ npm run loadtime            # time to first render, full speed and CPU throttled
 - The drives exercise the shipped, built `index.html` at the repo root (run `npm run build` at
   the root first). Point `APP_ROOT` at a folder holding a copy of `index.src.html` renamed to
   `index.html` to drive the uncompiled source instead.
+- `static-server.js` serves the folder on `127.0.0.1` only and refuses any path outside it
+  (`test/ui-audit-server.test.js` covers both).
 - jsDelivr requests are answered from `node_modules` (same bytes, so the SRI hashes in
   `index.html` still verify) and the service worker is blocked so those routes apply.
 - `APP_ROOT=/path/to/other/checkout npm run regress` drives another build, which is how
