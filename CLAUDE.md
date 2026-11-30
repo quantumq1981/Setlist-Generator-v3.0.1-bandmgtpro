@@ -2851,9 +2851,9 @@ sends, and multi-account support. Keep the first PR: connect → send → detect
 
 ## 12. Audit findings (2026-11-22) — all fixed (§9bd; #9 in §9bh)
 
-Independent production audit. **Status: #1–#8 and every minor item are fixed (§9bd); #9
-(Babel precompile) is still open** pending an owner decision. Kept for the record; line
-numbers are as of commit `08362ac` and no longer match.
+Independent production audit. **Status: every item is fixed** — #1–#8 and the minor items in
+§9bd, #9 (Babel precompile) in §9bh. Kept for the record; line numbers are as of commit
+`08362ac` and no longer match.
 
 **Critical**
 1. **Service worker pins returning users to a stale build forever** (`sw.js:1-17`,

@@ -2,18 +2,17 @@
 // Usage: node loadtime.js '{"current":"../.."}' '[1,4]' 5   (builds JSON, CPU throttle rates, runs)
 // Fresh browser context per run (cold cache, no service worker). CDN libs answered from local npm copies (zero network time),
 // so the numbers isolate CPU work: parsing, Babel compile, React mount.
-const http = require('http'), fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path');
+const { serve: serveDir } = require('./static-server'); // loopback-only, root-contained static server
 const { chromium } = require('playwright');
 const NM = path.join(__dirname, 'node_modules');
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.jsx': 'application/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-const serve = root => new Promise(res => { const s = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(root, p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); s.listen(0, () => res({ s, url: `http://localhost:${s.address().port}/` })); });
 const median = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
 (async () => {
   const builds = JSON.parse(process.argv[2]); const rates = JSON.parse(process.argv[3]); const runs = +process.argv[4] || 5;
   const browser = await chromium.launch();
   const rows = [];
   for (const [name, root] of Object.entries(builds)) {
-    const { s, url } = await serve(root);
+    const { srv: s, url } = await serveDir(path.resolve(root));
     for (const rate of rates) {
       const ready = [], dcl = [], script = [], longest = [];
       for (let i = 0; i < runs; i++) {
