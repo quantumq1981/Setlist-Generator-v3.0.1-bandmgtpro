@@ -6,7 +6,8 @@
     "audit": "node audit.js out",
     "modals": "node modals.js out after 320,375,768,1024",
     "regress": "node regress.js out",
-    "contrast": "node contrast.js"
+    "contrast": "node contrast.js",
+    "loadtime": "node loadtime.js '{\"current\":\"../..\"}' '[1,4]' 5"
   },
   "dependencies": {
     "@babel/standalone": "7.29.7",

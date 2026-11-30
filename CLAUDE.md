@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–D — see §9be–§9bg and `docs/redesign/`; audit §12 #9, the Babel precompile, remains open).
+Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; audit §12 #9, the Babel precompile, remains open — load time now measured there).
 
 ---
 
@@ -2854,9 +2854,24 @@ numbers are as of commit `08362ac` and no longer match.
    starves later song saves. Fix: downscale to ≤~200 KB or move to IndexedDB.
 8. **Supply chain**: `react@18` / `react-dom@18` float (`:34-35`, contrary to §1) and
    no script has an SRI `integrity` hash (`:34-41`). Fix: pin exact versions + SRI.
-9. **Babel Standalone compiles 1.14 MB of JSX on every load** (~1.0 s on the CI
-   container CPU before any render; slower on iPad). Known (§9p TASK-2) — still the top
-   performance item.
+9. **Babel Standalone compiles 1.14 MB of JSX on every load.** Known (§9p TASK-2) — still the
+   top performance item. **Measured 2026-11-30** (`tools/ui-audit/loadtime.js`, median of 5
+   cold loads, CDN libs served locally so the numbers are CPU only, 2.1 GHz Xeon core): the
+   browser path runs Babel with **`react` + `env` and inline source maps** (Babel Standalone's
+   default for `text/babel`), so first render takes **6.8 s** — one ~6.4 s main-thread task —
+   and **32.9 s** with the CPU throttled 4× (a rough slower-phone proxy). The ~1.0 s figure
+   above was a Node compile with the react preset only. Prototypes (scratch, not committed):
+
+   | Build | 1× CPU | 4× CPU | Parity (`regress.js`) |
+   |---|---|---|---|
+   | Current (runtime Babel, react+env) | 6.8 s | 32.9 s | — |
+   | Runtime Babel, `data-presets="react"` (no ES5 step) | 1.9 s | 7.1 s | 78/78 |
+   | Precompiled, same ES5 output | 0.17 s | 0.63 s | 78/78 |
+   | Precompiled, react preset only | 0.15 s | 0.63 s | 78/78 |
+
+   Precompiling also drops `babel.min.js` (641 KB gzip / 410 KB br) from the first visit; the
+   compiled page is about the same size as today's (316 vs 321 KB gzip). Decision pending with
+   the owner: precompile (build step) vs the one-attribute interim.
 
 **Minor** — `To:` header not checked for CR/LF (`:5126`, OSM/CSV emails flow in);
 Gmail `_fetch` has no timeout and no 401 → token refresh (`:5209`); corrupt JSON reads as
