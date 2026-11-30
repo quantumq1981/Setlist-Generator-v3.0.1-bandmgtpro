@@ -52,7 +52,7 @@ A visual change usually has to be made in all three, or they drift:
 
 | Surface | Where | Notes |
 |---|---|---|
-| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (**blue** `#3d7bff`, structural) + `--energy` (orange, the Generate CTA and energy viz only), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
+| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (**blue** `#3d7bff`, borders/rings/fills) + `--accent-text` / `--accent-strong` (AA text shades) + `--energy` (orange, the Generate CTA and energy viz only), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
 | **EPK export** | `buildEPKHtml` — a separate `:root`/CSS built as a JS template string | its own accent + fonts; does **not** inherit the app theme |
 | **PDF export** | `PDF_PALETTE` — RGB-array JS constant, plus `PDF_FONT_FAMILIES` | jsPDF colors as `[r,g,b]`; unrelated to the CSS vars |
 
@@ -94,9 +94,10 @@ Phones and tablets are most of the audience, so these are not optional:
 - **Clickable non-buttons:** prefer `<button>`; if it must be a `div`, give it
   `role="button" tabIndex={0} onKeyDown={activateOnKey(fn)}`.
 - **Fields:** associate the label (or add `aria-label` with the visible label's text).
-- **Contrast:** blue `--accent` text is 4.40:1 on panels and white on the orange CTA is
-  2.84:1 — both below AA. Phase D adds `--accent-text`; until then don't introduce new
-  small accent-colored text or new white-on-orange labels.
+- **Contrast (Phase D tokens):** text in the brand blue uses `--accent-text`, never
+  `--accent` (4.40:1 fails AA). White text sits on `--accent-strong`/`--accent-dark`,
+  never on `--accent` (3.84:1). Labels on the orange use `--on-energy`. Check new UI with
+  `tools/ui-audit/contrast.js` (it must report 0 failures).
 
 ## The genre-color triple-sync rule
 

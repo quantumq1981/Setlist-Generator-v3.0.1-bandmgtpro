@@ -78,6 +78,15 @@
       --accent-dark: #2149c9;
       --accent-soft: rgba(61,123,255,.14);
       --accent-glow: rgba(61,123,255,.35);
+      /* Redesign Phase D (RD-A6/A7) — AA contrast on the dark surfaces:
+         --accent-text  blue for TEXT on --secondary/--primary (6.2–6.7:1; --accent is 4.4:1)
+         --accent-strong blue under WHITE text (5.3:1; --accent is 3.8:1)
+         --on-energy    label color on the orange CTA (5.0–6.9:1; white was 2.8:1)
+         --accent stays the brand blue for borders, rings, fills and icons. */
+      --accent-text: #6b9bff;
+      --accent-strong: #2f63e0;
+      --on-energy: #0a0d14;
+      --violet: #a78bfa;
       --energy: #ff6b35;       /* ENERGY accent (orange) — the Generate CTA + energy viz only */
       --energy-dark: #e8481f;
       --energy-glow: rgba(255,107,53,.40);
@@ -224,7 +233,7 @@
       padding: .55rem .85rem; cursor: pointer; transition: .15s ease; }
     .navpill svg { width: 17px; height: 17px; flex: none; }
     .navpill:hover { color: var(--text); background: rgba(255,255,255,.05); }
-    .navpill.on { color: #fff; background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+    .navpill.on { color: #fff; background: linear-gradient(180deg, var(--accent-strong), var(--accent-dark));
       box-shadow: 0 6px 16px -7px var(--accent-glow); }
     .navpill .navcount { font-family: 'Space Mono', monospace; font-size: .7rem; font-weight: 700;
       background: var(--energy); color: #0a0d14; border-radius: 999px; padding: .05rem .4rem; }
@@ -246,14 +255,14 @@
     .onboard-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .onboard-card.prime { border-color: transparent; background: linear-gradient(165deg, var(--accent-soft), rgba(61,123,255,.04)); }
     .onboard-card .oc-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--secondary);
-      display: flex; align-items: center; justify-content: center; margin-bottom: .7rem; color: var(--accent); }
-    .onboard-card.prime .oc-ic { background: linear-gradient(180deg, var(--accent), var(--accent-dark)); color: #fff; }
+      display: flex; align-items: center; justify-content: center; margin-bottom: .7rem; color: var(--accent-text); }
+    .onboard-card.prime .oc-ic { background: linear-gradient(180deg, var(--accent-strong), var(--accent-dark)); color: #fff; }
     .onboard-card .oc-ic svg { width: 20px; height: 20px; }
     .onboard-card h3 { font-size: .95rem; margin-bottom: .25rem; }
     .onboard-card p { font-size: .78rem; color: var(--text-muted); line-height: 1.45; }
     .onboard-demo { margin-top: 1.1rem; font-size: .78rem; color: var(--text-muted); }
     .onboard-demo-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700;
-      color: var(--accent); cursor: pointer; text-decoration: underline; }
+      color: var(--accent-text); cursor: pointer; text-decoration: underline; }
     .onboard-demo-link:hover { color: var(--accent-dark); }
     @media (max-width: 640px) { .onboard-actions { grid-template-columns: 1fr; } }
 
@@ -262,9 +271,9 @@
       font-weight: 600; font-size: .85rem; letter-spacing: .04em; cursor: pointer; transition: .2s ease;
     }
     .btn:disabled { opacity: .55; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%); border-color: transparent; color: #fff; box-shadow: 0 6px 18px -6px var(--accent-glow); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent-strong) 0%, var(--accent-dark) 100%); border-color: transparent; color: #fff; box-shadow: 0 6px 18px -6px var(--accent-glow); }
     /* The one energy CTA per view (Generate) stays orange so it never competes with itself. */
-    .btn-cta { background: linear-gradient(135deg, var(--energy) 0%, var(--energy-dark) 100%); box-shadow: 0 8px 22px -6px var(--energy-glow); }
+    .btn-cta { color: var(--on-energy); background: linear-gradient(135deg, var(--energy) 0%, var(--energy-dark) 100%); box-shadow: 0 8px 22px -6px var(--energy-glow); }
     .btn-small { padding: .45rem .75rem; font-size: .75rem; }
     .btn-toggle-active { border-color: var(--accent); color: var(--text); }
     .btn-toggle-active.btn-primary { box-shadow: 0 4px 12px var(--accent-glow); }
@@ -276,7 +285,7 @@
     }
     .panel-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);
       padding-bottom: .6rem; margin-bottom: 1rem; }
-    .panel-title { font-family: 'Space Mono', monospace; color: var(--accent); font-weight: 700; }
+    .panel-title { font-family: 'Space Mono', monospace; color: var(--accent-text); font-weight: 700; }
 
     label { display:block; margin-bottom: .35rem; font-size: .8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
     input, select, textarea {
@@ -291,22 +300,22 @@
     .band-quick-name { width:10rem; max-width:40vw; padding:.25rem .45rem; }
     .band-quick-color { width:2rem; height:2rem; padding:0; border:1px solid var(--border); border-radius:6px; background:none; cursor:pointer; }
     .config-group { border:1px solid var(--border); border-radius:8px; margin-bottom:.55rem; padding:0 .65rem; background: var(--secondary); }
-    .config-group > summary { cursor:pointer; list-style:none; padding:.55rem .1rem; font-size:.8rem; font-weight:600; color: var(--accent); user-select:none; display:flex; align-items:center; }
+    .config-group > summary { cursor:pointer; list-style:none; padding:.55rem .1rem; font-size:.8rem; font-weight:600; color: var(--accent-text); user-select:none; display:flex; align-items:center; }
     .config-group > summary::-webkit-details-marker { display:none; }
     .config-group > summary::before { content:'▸'; color: var(--text-muted); margin-right:.4rem; font-size:.7rem; }
     .config-group[open] > summary::before { content:'▾'; }
     .config-group[open] { padding-bottom:.65rem; }
     .profile-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-bottom:.85rem; padding:.5rem .6rem; background: var(--secondary); border:1px solid var(--border); border-radius:8px; }
-    .profile-bar-label { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color: var(--accent); }
+    .profile-bar-label { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color: var(--accent-text); }
     .profile-bar-select { flex:0 1 auto; font-size:.8rem; padding:.25rem .3rem; }
     .profile-bar-name { flex:1 1 8rem; min-width:6rem; font-size:.8rem; padding:.25rem .45rem; }
     .set-length-mode { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-bottom:.75rem; }
     .set-length-mode-label { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color: var(--text-muted); flex-basis:100%; }
     .set-length-opt { flex:1 1 9rem; min-height:2.5rem; padding:.45rem .7rem; font-size:.85rem; font-weight:600; color: var(--text); background: var(--secondary); border:1px solid var(--border); border-radius:8px; cursor:pointer; }
-    .set-length-opt.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .set-length-opt.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
     .set-length-opt:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .library-split { flex:1; margin-bottom:.6rem; padding:.5rem .65rem; background: var(--accent-soft); border:1px solid var(--border); border-radius:8px; }
-    .library-split-head { font-weight:700; font-size:.9rem; color: var(--accent); }
+    .library-split-head { font-weight:700; font-size:.9rem; color: var(--accent-text); }
     .library-split-sub { font-size:.75rem; color: var(--text-muted); margin-top:.2rem; line-height:1.35; }
     .toolbar { display:flex; gap:.6rem; flex-wrap: wrap; align-items:center; }
 
@@ -389,7 +398,7 @@
       transition: opacity 0.2s, border-color 0.2s;
     }
     .setlist-song.locked { border-left-color: var(--locked); background: rgba(74,222,128,.06); }
-    .song-number { color: var(--accent); font-family:'Space Mono', monospace; font-weight:700; text-align:center; }
+    .song-number { color: var(--accent-text); font-family:'Space Mono', monospace; font-weight:700; text-align:center; }
     .song-time { font-size: .8rem; color: var(--text-muted); text-align:right; font-family:'Space Mono', monospace; }
     .song-actions { display:flex; gap:.4rem; justify-content:flex-end; }
     .action-btn {
@@ -472,7 +481,7 @@
     .modal { width:min(520px, 92vw); background:var(--secondary); border:1px solid var(--border); border-radius:12px; padding:1rem; }
     .pdf-settings-group { margin-bottom: 1rem; padding-bottom: .85rem; border-bottom: 1px solid var(--border); }
     .pdf-settings-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-    .pdf-settings-heading { font-family: 'Space Mono', monospace; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: .65rem; }
+    .pdf-settings-heading { font-family: 'Space Mono', monospace; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-text); margin-bottom: .65rem; }
     @media (max-width: 640px) { .modal > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; } }
 
     .band-row { display:flex; align-items:center; justify-content: space-between; padding:.5rem; border:1px solid var(--border);
@@ -481,7 +490,7 @@
 
     .print-only { display: none; }
     .generation-stats { background: var(--primary); border-radius: 8px; padding: .5rem .75rem; margin-top: .5rem; font-size: .8rem; color: var(--text-muted); }
-    .generation-stats strong { color: var(--accent); }
+    .generation-stats strong { color: var(--accent-text); }
 
     @media print {
       @page { size: letter portrait; margin: 0.25in; }
@@ -560,7 +569,7 @@
       transition: background .15s, color .15s, border-color .15s;
     }
     .view-toggle-btn.active-stage {
-      background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600;
     }
     .view-toggle-btn.active-advance {
       background: rgba(74,222,128,.12); border-color: var(--success); color: var(--success); font-weight: 600;
@@ -606,7 +615,7 @@
     .stage-overlay-song.stage-dimmed { opacity: .28; }
     .stage-current-badge {
       font-size: .55rem; font-weight: 900; letter-spacing: .09em;
-      color: var(--accent); text-transform: uppercase;
+      color: var(--accent-text); text-transform: uppercase;
       margin-left: .4rem; vertical-align: middle; opacity: .85;
     }
     .stage-song-num {
@@ -689,12 +698,12 @@
     }
     .stage-ctrl:hover { background: rgba(128,128,128,.28); }
     .stage-ctrl:disabled { opacity: .35; cursor: default; }
-    .stage-ctrl.sc-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-ctrl.sc-active { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     .stage-ctrl-lg { font-size: 1.15rem; padding: .4rem 1rem; }
     .stage-page-ind { font-variant-numeric: tabular-nums; font-size: .85rem; min-width: 5rem; text-align: center; opacity: .85; }
     .stage-chart-chips { display: flex; gap: .25rem; }
     .stage-chip { font-size: .68rem; padding: .18rem .48rem; border-radius: 10px; border: 1px solid rgba(128,128,128,.3); background: transparent; color: var(--sc-fg); cursor: pointer; opacity: .6; font-family: inherit; }
-    .stage-chip.sc-active { opacity: 1; background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-chip.sc-active { opacity: 1; background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     /* Page-pin marker jump strip (roadmap) */
     .stage-marks {
       flex-shrink: 0; display: flex; gap: .35rem; overflow-x: auto; padding: .4rem .7rem;
@@ -709,7 +718,7 @@
       border-radius: 999px; padding: .28rem .6rem; white-space: nowrap;
     }
     .stage-mark-chip:hover { background: rgba(128,128,128,.26); }
-    .stage-mark-chip.sc-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-mark-chip.sc-active { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     .stage-mark-chip-pg { font-size: .66rem; opacity: .6; font-variant-numeric: tabular-nums; }
     .stage-mark-chip.sc-active .stage-mark-chip-pg { opacity: .85; }
     /* Transpose control (ChordPro) */
@@ -753,7 +762,7 @@
     .stage-cp-empty { height: .9rem; }
     .stage-cp-line { display: flex; flex-wrap: wrap; align-items: flex-end; margin-bottom: .35rem; }
     .stage-cp-seg { display: inline-flex; flex-direction: column; white-space: pre; }
-    .stage-cp-chord { color: var(--accent); font-weight: 700; font-size: 1.05em; line-height: 1.1; }
+    .stage-cp-chord { color: var(--accent-text); font-weight: 700; font-size: 1.05em; line-height: 1.1; }
     .stage-chart[data-contrast="amber"] .stage-cp-chord { color: #ffd27f; }
     .stage-chart[data-contrast="light"] .stage-cp-chord { color: #1d4ed8; }
     .stage-cp-lyric { font-size: 1.1em; line-height: 1.3; }
@@ -768,7 +777,7 @@
     .stage-cue-toggle { align-self: flex-end; background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; cursor: pointer; }
     /* Structured rehearsal notes (StructuredNote) — shared by Advance view, cue card, editor preview. */
     .sn { line-height: 1.45; white-space: normal; }
-    .sn-h { font-weight: 700; font-size: .82em; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: .45em 0 .1em; }
+    .sn-h { font-weight: 700; font-size: .82em; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); margin: .45em 0 .1em; }
     .sn-h:first-child { margin-top: 0; }
     .sn-list { margin: .1em 0 .3em; padding-left: 1.15em; }
     .sn-list li { margin: .12em 0; }
@@ -776,11 +785,11 @@
     .sn-text { margin: .1em 0 .3em; }
     .sn-fn { font-size: .8em; color: var(--text-muted); margin: .1em 0; }
     .sn-cues { display: flex; flex-wrap: wrap; gap: .3em; margin-bottom: .3em; }
-    .sn-cue { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 0 .55em; font-size: .85em; font-weight: 700; }
+    .sn-cue { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); border-radius: 999px; padding: 0 .55em; font-size: .85em; font-weight: 700; }
     .sn-more { font-size: .75em; color: var(--text-muted); margin-top: .2em; }
     .arr-tidy-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; margin-top: .45rem; }
     .arr-stage-preview { flex: 1 1 260px; font-size: .82rem; border: 1px solid var(--border); border-radius: 8px; padding: .35rem .6rem; background: var(--secondary); }
-    .arr-stage-preview summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .arr-stage-preview summary { cursor: pointer; color: var(--accent-text); font-weight: 600; }
     .arr-stage-preview-sec { margin-top: .4rem; }
     .stage-cue-empty { opacity: .5; font-size: 1.1rem; margin-top: 1rem; }
 
@@ -891,7 +900,7 @@
     .venue-search { flex: 1 1 170px; min-width: 150px; font-size: .8rem; padding: .4rem .55rem; }
     /* "Find rooms ▾" — native <details> menu folding the discovery/import actions */
     .findrooms-menu { position: relative; }
-    .findrooms-menu > summary { list-style: none; cursor: pointer; font-size: .68rem; border-color: var(--accent); color: var(--accent); }
+    .findrooms-menu > summary { list-style: none; cursor: pointer; font-size: .68rem; border-color: var(--accent); color: var(--accent-text); }
     .findrooms-menu > summary::-webkit-details-marker { display: none; }
     .findrooms-menu[open] > summary { background: var(--accent-soft); }
     .findrooms-menu-list {
@@ -930,7 +939,7 @@
       background: rgba(251,191,36,.14); color: var(--warning); border: 1px solid var(--warning);
       text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
     }
-    .venue-touch-log { font-size: .7rem; color: var(--accent); margin-top: .15rem; }
+    .venue-touch-log { font-size: .7rem; color: var(--accent-text); margin-top: .15rem; }
     /* Compose overlay (sits above the venue modal) */
     .compose-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.62); display: flex; justify-content: center; align-items: center; z-index: 1600; padding: 1rem; }
     .compose-panel {
@@ -949,7 +958,7 @@
     .compose-queue-meta { margin-right: auto; font-size: .7rem; color: var(--text-muted); }
     /* Built-in venue directory browser */
     .dir-list { overflow-y: auto; flex: 1; min-height: 0; }
-    .dir-region { font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: .6rem 0 .3rem; }
+    .dir-region { font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); margin: .6rem 0 .3rem; }
     .dir-row { display: flex; align-items: flex-start; gap: .5rem; background: var(--primary); border: 1px solid var(--border); border-radius: 8px; padding: .45rem .55rem; margin-bottom: .3rem; }
     .dir-row.dir-added { opacity: .55; }
     .dir-row-name { font-weight: 700; font-size: .82rem; }
@@ -990,10 +999,10 @@
       font-size: .78rem; cursor: pointer;
     }
     .next-gig-banner:hover { border-color: var(--accent); }
-    .next-gig-label { font-size: .58rem; font-weight: 800; letter-spacing: .07em; color: var(--accent); text-transform: uppercase; white-space: nowrap; }
+    .next-gig-label { font-size: .58rem; font-weight: 800; letter-spacing: .07em; color: var(--accent-text); text-transform: uppercase; white-space: nowrap; }
     .next-gig-venue { font-weight: 700; }
     .next-gig-date { color: var(--text-muted); font-size: .74rem; }
-    .next-gig-setlist { color: var(--accent); font-size: .74rem; }
+    .next-gig-setlist { color: var(--accent-text); font-size: .74rem; }
     .next-gig-days { margin-left: auto; font-size: .7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
     .next-gig-status { font-size: .58rem; font-weight: 800; padding: .1rem .28rem; border-radius: 3px; white-space: nowrap; }
     .next-gig-status.confirmed { background: var(--success); color: #111; }
@@ -1004,13 +1013,13 @@
     .repeat-venue-guard-list { display: flex; flex-direction: column; gap: .2rem; }
     .repeat-venue-guard-row { display: flex; align-items: center; gap: .5rem; font-size: .72rem; color: var(--text-muted); }
     .repeat-venue-guard-status { text-transform: capitalize; font-weight: 700; }
-    .repeat-venue-guard-setname { color: var(--accent); font-weight: 600; }
+    .repeat-venue-guard-setname { color: var(--accent-text); font-weight: 600; }
     .repeat-venue-guard-songs { margin-top: .4rem; padding-top: .4rem; border-top: 1px dashed var(--border); font-size: .72rem; line-height: 1.4; color: var(--text); }
     .repeat-venue-guard-songs-label { font-weight: 800; color: var(--warning); }
     /* Booking analytics dashboard */
     .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; margin-bottom: 1rem; }
     .analytics-card { background: var(--primary); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .65rem; }
-    .analytics-card-value { font-family: 'Space Mono', monospace; font-size: 1.35rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .analytics-card-value { font-family: 'Space Mono', monospace; font-size: 1.35rem; font-weight: 700; color: var(--accent-text); line-height: 1.1; }
     .analytics-card-label { font-size: .66rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text); margin-top: .2rem; }
     .analytics-card-sub { font-size: .64rem; color: var(--text-muted); margin-top: .15rem; }
     .analytics-section { margin-top: .5rem; }
@@ -1028,7 +1037,7 @@
     .workshop-card-qr { flex: none; display: block; width: 76px; height: 76px; padding: 3px; background: #fff; border-radius: 6px; }
     .workshop-card-qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
     .workshop-card-body { flex: 1; min-width: 0; font-size: .78rem; }
-    .workshop-card-title { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+    .workshop-card-title { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); margin-bottom: .2rem; }
     .workshop-card-url { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--text-secondary); word-break: break-all; }
     .workshop-card-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
     .workshop-card-edit { display: flex; gap: .35rem; margin-top: .35rem; }
@@ -1036,7 +1045,7 @@
     .workshop-card-err { color: var(--error); font-size: .72rem; margin-top: .2rem; }
     .media-clip-row { display: flex; align-items: center; gap: .35rem; padding: .28rem .4rem; border-radius: 5px; background: var(--primary); border: 1px solid var(--border); margin-bottom: .25rem; font-size: .78rem; }
     .media-clip-row-label { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .media-clip-row-ts { font-family: 'Space Mono', monospace; font-size: .68rem; color: var(--accent); white-space: nowrap; }
+    .media-clip-row-ts { font-family: 'Space Mono', monospace; font-size: .68rem; color: var(--accent-text); white-space: nowrap; }
     .media-clip-add { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .3rem; align-items: center; }
     .media-clip-add input { font-size: .78rem; flex: 1; min-width: 80px; }
     .media-clip-add input[placeholder="Start MM:SS"], .media-clip-add input[placeholder="End MM:SS"] { flex: 0 0 84px; }
@@ -1058,11 +1067,11 @@
     .chartmatch-row { display: flex; align-items: center; gap: .45rem; padding: .35rem .45rem; border-radius: 6px; background: var(--primary); border: 1px solid var(--border); font-size: .78rem; flex-wrap: wrap; }
     .chartmatch-name { flex: 1 1 40%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .chartmatch-toobig { color: var(--error); font-weight: 400; }
-    .chartmatch-ocr { color: var(--accent); font-weight: 400; font-style: italic; }
+    .chartmatch-ocr { color: var(--accent-text); font-weight: 400; font-style: italic; }
     .chartmatch-song { flex: 1 1 30%; min-width: 8rem; font-size: .74rem; padding: .18rem .3rem; }
     .chartmatch-conf { flex: none; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; padding: .12rem .4rem; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
     .chartmatch-conf.cm-strong { color: #16a34a; border-color: #16a34a; }
-    .chartmatch-conf.cm-likely { color: var(--accent); border-color: var(--accent); }
+    .chartmatch-conf.cm-likely { color: var(--accent-text); border-color: var(--accent); }
     .chartmatch-conf.cm-weak { color: #d97706; border-color: #d97706; }
     .chartmatch-conf.cm-none { color: var(--text-muted); }
     .chartmatch-err { flex: 1 1 100%; color: var(--error); font-size: .68rem; }
@@ -1104,14 +1113,14 @@
     .import-modal { width: min(720px, 95vw); max-height: 90vh; overflow-y: auto; background: var(--secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
     .import-steps { display: flex; gap: .5rem; margin-bottom: 1rem; }
     .import-step { flex: 1; text-align: center; padding: .5rem; border-radius: 8px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; background: var(--primary); color: var(--text-muted); border: 1px solid var(--border); }
-    .import-step.active { border-color: var(--accent); color: var(--accent); }
+    .import-step.active { border-color: var(--accent); color: var(--accent-text); }
     .import-step.completed { border-color: var(--success); color: var(--success); }
     .import-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
     .import-tab { padding: .5rem .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--primary); color: var(--text-muted); font-size: .8rem; font-weight: 600; cursor: pointer; }
     .import-tab.active { border-color: var(--accent); color: var(--text); }
     .import-preview-table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: .75rem 0; }
     .import-preview-table th, .import-preview-table td { padding: .4rem .5rem; border: 1px solid var(--border); text-align: left; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .import-preview-table th { background: var(--primary); color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: .7rem; letter-spacing: .05em; }
+    .import-preview-table th { background: var(--primary); color: var(--accent-text); font-weight: 700; text-transform: uppercase; font-size: .7rem; letter-spacing: .05em; }
     .import-preview-table tr:nth-child(even) td { background: rgba(255,255,255,.02); }
     .import-mapping-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .75rem 0; }
     .import-mapping-item label { margin-bottom: .25rem; }
@@ -1186,7 +1195,7 @@
     }
     .info-modal-header h4 {
       margin: 0;
-      color: var(--accent);
+      color: var(--accent-text);
       font-size: .95rem;
       letter-spacing: .02em;
     }
@@ -1213,7 +1222,7 @@
       .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -4px var(--accent-glow); }
       .btn-cta:hover { box-shadow: 0 8px 20px -4px var(--energy-glow); }
       .action-btn:hover { background: var(--border); color: var(--text); }
-      .drop-zone-between:hover, .drop-zone-between.drag-over { border-color: var(--accent); color: var(--accent); background: rgba(61,123,255,.10); }
+      .drop-zone-between:hover, .drop-zone-between.drag-over { border-color: var(--accent); color: var(--accent-text); background: rgba(61,123,255,.10); }
       .move-to-set-select:hover { border-color: var(--accent); color: var(--text); }
       .optimized-removal-zone:hover { background: rgba(220, 38, 38, 0.95); border-color: #fff; }
       .import-drop-zone:hover, .import-drop-zone.dragover { border-color: var(--accent); color: var(--text); }
@@ -1227,8 +1236,8 @@
     }
     @media (pointer: coarse) {
       .reorder-controls { flex-direction: column; gap: .4rem; }
-      .drag-handle { min-width: 46px; min-height: 52px; font-size: 1.7rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent); justify-content: center; }
-      .drag-handle:active, .drag-handle.touch-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .drag-handle { min-width: 46px; min-height: 52px; font-size: 1.7rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); justify-content: center; }
+      .drag-handle:active, .drag-handle.touch-active { background: var(--accent-strong); color: #fff; border-color: var(--accent); }
       .mobile-updown { display: inline-flex; flex-direction: column; gap: .35rem; }
       .setlist-song { grid-template-columns: 52px 26px 1fr 46px 50px; }
     }
@@ -1336,6 +1345,10 @@
       border: 1px dashed var(--border); border-radius: 10px; }
     /* RD-U1: the switcher already shows the band's icon and name on phones. */
     @media (max-width: 700px) { .band-pill { display: none; } }
+
+    /* ── Redesign Phase D (2026-11) — outline-button modifiers replace inline colors (RD-V1). */
+    .btn-outline-accent { border-color: var(--accent); color: var(--accent-text); }
+    .btn-outline-violet { border-color: var(--violet); color: var(--violet); }
 
     /* RD-M5: keep toasts clear of the iPhone home indicator. */
     .toast-container { bottom: max(1.25rem, env(safe-area-inset-bottom)); max-width: calc(100vw - 2rem); }
@@ -10562,7 +10575,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             </div>
             <div className="input-group">
               <label>Energy <span style={{ color: 'var(--text-muted)', fontWeight: 400, textTransform: 'none' }}>(1–10, optional)</span></label>
-              <input type="number" min="1" max="10" step="0.1" value={form.energy}
+              <input aria-label="Energy (1–10, optional)" type="number" min="1" max="10" step="0.1" value={form.energy}
                 onChange={e => setForm({ ...form, energy: e.target.value })} placeholder="auto" />
             </div>
           </div>
@@ -10744,7 +10757,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                             {(setlists || []).map((s, si) => <option key={si} value={si}>Set {si + 1}</option>)}
                           </select>
                         )}
-                        <button className="btn btn-small" onClick={() => startEdit(song)} title="Edit song details" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>Edit</button>
+                        <button className="btn btn-small" onClick={() => startEdit(song)} title="Edit song details" style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}>Edit</button>
                         {onDuplicateSong && (
                           <button className="btn btn-small" onClick={() => onDuplicateSong(song.id)} title="Duplicate this song (creates an editable copy)">Duplicate</button>
                         )}
@@ -10887,7 +10900,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                     return (
                       <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '.15rem' }}>
                         <span style={{ fontSize: '.62rem', color: 'var(--text-muted)' }}>Set {i + 1}</span>
-                        <input type="number" min="15" max="180" value={val}
+                        <input aria-label={`Set ${i + 1} duration (minutes)`} type="number" min="15" max="180" value={val}
                           style={{ width: '4rem', textAlign: 'center', padding: '.25rem .3rem', fontSize: '.82rem' }}
                           onChange={e => {
                             const base = settings.setDuration || 45;
@@ -10934,7 +10947,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   Curve Preset
                   <InfoTrigger featureKey="presets" onClick={openHelp} label="Learn about curve presets" />
                 </label>
-                <select value={settings.energyCurveType || 'standard'} data-testid="curve-preset"
+                <select aria-label="Curve preset" value={settings.energyCurveType || 'standard'} data-testid="curve-preset"
                   onChange={e => onChange({ ...settings, energyCurveType: e.target.value })}
                   style={{ fontSize: '.8rem' }}>
                   {Object.entries(ENERGY_CURVE_PRESETS).map(([key, preset]) => (
@@ -10946,7 +10959,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <label style={{ textTransform: 'none', fontSize: '.75rem' }}>
                   Energy Weight: {(settings.energyWeight ?? 0.35).toFixed(2)}
                 </label>
-                <input type="range" min="0" max="100" value={Math.round((settings.energyWeight ?? 0.35) * 100)}
+                <input aria-label="Energy weight" type="range" min="0" max="100" value={Math.round((settings.energyWeight ?? 0.35) * 100)}
                   onChange={e => onChange({ ...settings, energyWeight: parseInt(e.target.value, 10) / 100 })} />
               </div>
             </div>
@@ -10980,7 +10993,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               <label style={{ textTransform: 'none', fontSize: '.75rem' }}>
                 Locked Set Openers ({(settings.lockedOpeners || []).length} selected)
               </label>
-              <select
+              <select aria-label="Add a locked set opener"
                 value=""
                 onChange={e => {
                   if (!e.target.value) return;
@@ -11019,7 +11032,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               <label style={{ textTransform: 'none', fontSize: '.75rem' }}>
                 Locked Set Closers ({(settings.lockedClosers || []).length} selected)
               </label>
-              <select
+              <select aria-label="Add a locked set closer"
                 value=""
                 onChange={e => {
                   if (!e.target.value) return;
@@ -11201,7 +11214,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         Optimization
         <InfoTrigger featureKey="optimizationMode" onClick={openHelp} label="Learn about optimization modes" />
       </label>
-      <select value={settings.optimizationLevel || 'standard'}
+      <select aria-label="Optimization" value={settings.optimizationLevel || 'standard'}
         onChange={e => onChange({ ...settings, optimizationLevel: e.target.value })}
         style={{ fontSize: '.8rem' }}>
         <option value="standard">Standard</option>
@@ -11217,7 +11230,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         {(settings.randomness ?? 50) <= 10 ? 'Predictable' : (settings.randomness ?? 50) >= 80 ? 'Adventurous' : 'Balanced'}
       </span>
     </label>
-    <input type="range" min="0" max="100" value={settings.randomness ?? 50}
+    <input aria-label="Randomness" type="range" min="0" max="100" value={settings.randomness ?? 50}
       onChange={e => onChange({ ...settings, randomness: parseInt(e.target.value, 10) })} />
   </div>
 
@@ -11225,7 +11238,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     <label style={{ textTransform: 'none', fontSize: '.75rem' }}>
       Diversity Weight: {(settings.diversityWeight ?? 1.0).toFixed(1)}
     </label>
-    <input type="range" min="0" max="200" value={Math.round((settings.diversityWeight ?? 1.0) * 100)}
+    <input aria-label="Diversity weight" type="range" min="0" max="200" value={Math.round((settings.diversityWeight ?? 1.0) * 100)}
       onChange={e => onChange({ ...settings, diversityWeight: parseInt(e.target.value, 10) / 100 })} />
   </div>
 
@@ -11245,13 +11258,13 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       Song Pairings ({(settings.songAffinities || []).length} affinity, {(settings.songAntiAffinities || []).length} anti)
     </label>
     <div style={{ display: 'flex', gap: '.3rem' }}>
-      <select id="affinityA" style={{ fontSize: '.75rem', flex: 1 }}>
+      <select id="affinityA" aria-label="First song of the pair" style={{ fontSize: '.75rem', flex: 1 }}>
         <option value="">Song A...</option>
         {(activeSongs || []).map(s => (
           <option key={s.id} value={s.id}>{s.title}</option>
         ))}
       </select>
-      <select id="affinityB" style={{ fontSize: '.75rem', flex: 1 }}>
+      <select id="affinityB" aria-label="Second song of the pair" style={{ fontSize: '.75rem', flex: 1 }}>
         <option value="">Song B...</option>
         {(activeSongs || []).map(s => (
           <option key={s.id} value={s.id}>{s.title}</option>
@@ -11319,13 +11332,13 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       Guarantee a song appears in a particular set during generation.
     </div>
     <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
-      <select id="pinSongSelect" style={{ fontSize: '.75rem', flex: 2, minWidth: 0 }}>
+      <select id="pinSongSelect" aria-label="Song to pin" style={{ fontSize: '.75rem', flex: 2, minWidth: 0 }}>
         <option value="">Song...</option>
         {(activeSongs || []).map(s => (
           <option key={s.id} value={s.id}>{s.title}</option>
         ))}
       </select>
-      <select id="pinSetSelect" style={{ fontSize: '.75rem', flex: 1, minWidth: 0 }}>
+      <select id="pinSetSelect" aria-label="Set to pin it to" style={{ fontSize: '.75rem', flex: 1, minWidth: 0 }}>
         <option value="">Set...</option>
         {Array.from({ length: settings.numSets || 2 }, (_, i) => (
           <option key={i} value={i}>Set {i + 1}</option>
@@ -11346,7 +11359,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         {(settings.songSetPins || []).map((pin, idx) => {
           const song = (activeSongs || []).find(s => s.id === pin.songId);
           return song ? (
-            <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--primary)', border: '1px solid var(--accent)', borderRadius: '6px', padding: '.2rem .45rem', fontSize: '.7rem', color: 'var(--accent)' }}>
+            <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--primary)', border: '1px solid var(--accent)', borderRadius: '6px', padding: '.2rem .45rem', fontSize: '.7rem', color: 'var(--accent-text)' }}>
               {song.title} → Set {pin.setIndex + 1}
               <span style={{ cursor: 'pointer', opacity: 0.7 }} onClick={() => onChange({ ...settings, songSetPins: (settings.songSetPins || []).filter((_, i) => i !== idx) })}>x</span>
             </span>
@@ -11369,7 +11382,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               <span style={{ fontWeight: 700, color: poolOk ? 'var(--success)' : 'var(--accent)' }}>
                 {poolAvailable} available · ~{poolRequired} needed
               </span>
-              {!poolOk && <span style={{ color: 'var(--accent)', fontSize: '.68rem' }}>⚠ may exhaust</span>}
+              {!poolOk && <span style={{ color: 'var(--accent-text)', fontSize: '.68rem' }}>⚠ may exhaust</span>}
             </div>
           )}
           {constraintIssues.length > 0 && (
@@ -11397,7 +11410,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
           <div className="toolbar" style={{ marginTop: '1rem' }}>
             <button className="btn btn-small" onClick={onCopy}>Copy Text</button>
-            <button className="btn btn-small" onClick={onEmailShare} title="Format setlist for email or WhatsApp — respects Stage/Advance view" style={{ borderColor: '#60a5fa', color: '#60a5fa' }}>📧 Email / Share</button>
+            <button className="btn btn-small btn-outline-accent" onClick={onEmailShare} title="Format setlist for email or WhatsApp — respects Stage/Advance view">📧 Email / Share</button>
             <button className="btn btn-small" onClick={onOpenPdfSettings} title="Customize page, typography & layout before exporting">⚙ Export PDF…</button>
           </div>
 
@@ -12113,14 +12126,14 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             {/* ARRANGEMENT-NOTES DOCUMENT DETECTED — offer notes-apply instead of song scrape */}
             {step === "input" && notesDoc && (
               <div className="notes-doc-panel" data-testid="notes-doc-panel" style={{ border: "1px solid var(--accent)", borderRadius: "8px", padding: "1rem", background: "var(--accent-soft)", marginBottom: ".75rem" }}>
-                <h4 style={{ margin: "0 0 .5rem", color: "var(--accent)" }}>📋 Arrangement Notes detected</h4>
+                <h4 style={{ margin: "0 0 .5rem", color: "var(--accent-text)" }}>📋 Arrangement Notes detected</h4>
                 <p style={{ fontSize: ".85rem", margin: "0 0 .5rem" }}>
                   <strong>{notesDoc.file.name}</strong> is a rehearsal / Arrangement-Guide export — a set of
                   notes about your songs, <em>not</em> a new song list. It carries{" "}
                   <strong>{notesDoc.notes.length}</strong> arrangement note{notesDoc.notes.length !== 1 ? "s" : ""}.
                 </p>
                 <p style={{ fontSize: ".85rem", margin: "0 0 .5rem" }}>
-                  <strong style={{ color: "var(--accent)" }}>{notesDoc.matched.length}</strong> of {notesDoc.notes.length}{" "}
+                  <strong style={{ color: "var(--accent-text)" }}>{notesDoc.matched.length}</strong> of {notesDoc.notes.length}{" "}
                   match a song already in your library and will be attached to it (fuzzy title + artist match).
                 </p>
                 {notesDoc.unmatched.length > 0 && (
@@ -12236,7 +12249,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             {step === "map" && (
               <div>
                 <div style={{ marginBottom: ".75rem", fontSize: ".85rem", color: "var(--text-muted)" }}>
-                  Parsed <strong style={{ color: "var(--accent)" }}>{parsedRows.length}</strong> rows with <strong style={{ color: "var(--accent)" }}>{parsedColumns.length}</strong> columns
+                  Parsed <strong style={{ color: "var(--accent-text)" }}>{parsedRows.length}</strong> rows with <strong style={{ color: "var(--accent-text)" }}>{parsedColumns.length}</strong> columns
                   {fileName && <span> from <strong>{fileName}</strong></span>}
                 </div>
 
@@ -12255,7 +12268,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 </div>
 
                 {/* Column mapping */}
-                <h4 style={{ color: "var(--accent)", margin: ".75rem 0 .5rem", fontSize: ".9rem" }}>Column Mapping</h4>
+                <h4 style={{ color: "var(--accent-text)", margin: ".75rem 0 .5rem", fontSize: ".9rem" }}>Column Mapping</h4>
                 <div className="import-mapping-grid">
                   {[
                     { key: "titleCol", label: "Title *", required: true },
@@ -12285,7 +12298,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 </div>
 
                 {/* Normalization options */}
-                <h4 style={{ color: "var(--accent)", margin: ".75rem 0 .5rem", fontSize: ".9rem" }}>Normalization Options</h4>
+                <h4 style={{ color: "var(--accent-text)", margin: ".75rem 0 .5rem", fontSize: ".9rem" }}>Normalization Options</h4>
                 <div className="import-options">
                   {[
                     { key: "normalizeKeys", label: "Normalize keys (Cmaj -> C)" },
@@ -12369,7 +12382,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                         <div key={code} className="import-warning-item">
                           <span className="import-warning-code">{code}</span>
                           <span>{WARNING_LABELS[code] || code}</span>
-                          <span style={{ marginLeft: "auto", color: "var(--accent)", fontWeight: 700 }}>x{count}</span>
+                          <span style={{ marginLeft: "auto", color: "var(--accent-text)", fontWeight: 700 }}>x{count}</span>
                         </div>
                       ))}
                     </div>
@@ -12379,7 +12392,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 {/* Sample changes */}
                 {normalizedResult.report.sampleChanges.length > 0 && (
                   <div style={{ marginTop: ".75rem" }}>
-                    <h4 style={{ color: "var(--accent)", fontSize: ".85rem", marginBottom: ".5rem" }}>
+                    <h4 style={{ color: "var(--accent-text)", fontSize: ".85rem", marginBottom: ".5rem" }}>
                       Sample Changes (showing {Math.min(normalizedResult.report.sampleChanges.length, 20)} of {normalizedResult.report.sampleChanges.length})
                     </h4>
                     <div style={{ maxHeight: "160px", overflowY: "auto" }}>
@@ -12427,7 +12440,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
                 {/* Normalized data preview */}
                 <div style={{ marginTop: ".75rem" }}>
-                  <h4 style={{ color: "var(--accent)", fontSize: ".85rem", marginBottom: ".5rem" }}>
+                  <h4 style={{ color: "var(--accent-text)", fontSize: ".85rem", marginBottom: ".5rem" }}>
                     Import Preview (first 10 rows)
                   </h4>
                   <div style={{ overflowX: "auto" }}>
@@ -13017,7 +13030,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                           {gig.eventType && <span> | {gig.eventType.replace(/_/g, ' ')}</span>}
                           {gig.setlists && <span> | {gig.setlists.length} set(s)</span>}
                         </div>
-                        {gig.setStartTime && <div style={{ fontSize: '.75rem', color: 'var(--accent)' }}>Start: {gig.setStartTime}</div>}
+                        {gig.setStartTime && <div style={{ fontSize: '.75rem', color: 'var(--accent-text)' }}>Start: {gig.setStartTime}</div>}
                         {gig.savedAt && (
                           <div style={{ fontSize: '.72rem', color: 'var(--success)' }}>
                             Setlists saved: {new Date(gig.savedAt).toLocaleString()}
@@ -13042,7 +13055,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                         </button>
                         {gig.setlists && gig.setlists.length > 0 && (
                           <>
-                            <button className="btn btn-small" onClick={() => onLoadGig(gig.id)} style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>
+                            <button className="btn btn-small" onClick={() => onLoadGig(gig.id)} style={{ borderColor: 'var(--accent)', color: 'var(--accent-text)' }}>
                               Load
                             </button>
                             <button className="btn btn-small" onClick={() => onExportGigCSV(gig.id)} style={{ borderColor: 'var(--warning)', color: 'var(--warning)' }}>
@@ -14692,7 +14705,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <summary className="btn btn-small" data-testid="find-rooms" title="Ways to find and add rooms — the built-in directory, map prospecting, or a CSV import">🔎 Find rooms ▾</summary>
                 <div className="findrooms-menu-list" role="menu">
                   <button role="menuitem" onClick={e => { e.currentTarget.closest('details').open = false; openDirectory(); }} title={`Browse ${VENUE_DIRECTORY.length} Las Vegas / Henderson / Boulder City live-music venues with booking contacts and add them to your pipeline`}>
-                    <span className="fr-ic" style={{ color: 'var(--accent)' }}>📂</span>
+                    <span className="fr-ic" style={{ color: 'var(--accent-text)' }}>📂</span>
                     <span className="fr-txt"><strong>Vegas Directory</strong><span>{VENUE_DIRECTORY.length} curated live-music rooms with booking contacts</span></span>
                   </button>
                   <button role="menuitem" onClick={e => { e.currentTarget.closest('details').open = false; openProspector(); }} title="Search the open map for bars, restaurants, clubs & casinos in an area — even ones that don't advertise entertainment — scored for solo/duo and full-band fit">
@@ -15198,7 +15211,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                             {b.date}{b.startTime && ` · ${b.startTime}`}{b.fee && ` · ${b.fee}`}
                             <span style={{ marginLeft: '.4rem', color: sc, fontWeight: 700, fontSize: '.65rem' }}>{b.status.toUpperCase()}</span>
                           </div>
-                          {linkedSetlist && <div style={{ fontSize: '.72rem', color: 'var(--accent)', marginTop: '.1rem' }}>🎵 {linkedSetlist.name}</div>}
+                          {linkedSetlist && <div style={{ fontSize: '.72rem', color: 'var(--accent-text)', marginTop: '.1rem' }}>🎵 {linkedSetlist.name}</div>}
                           {b.notes && <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>{b.notes}</div>}
                         </div>
                         <div style={{ display: 'flex', gap: '.25rem' }}>
@@ -15261,7 +15274,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             showToast('Couldn’t reach the EPK manifest — make sure the EPK is published', 'warning');
           }
         };
-        const subHead = { fontWeight: 700, fontSize: '.78rem', color: 'var(--accent)', margin: '.7rem 0 .4rem', textTransform: 'uppercase', letterSpacing: '.04em' };
+        const subHead = { fontWeight: 700, fontSize: '.78rem', color: 'var(--accent-text)', margin: '.7rem 0 .4rem', textTransform: 'uppercase', letterSpacing: '.04em' };
         const hint = { fontSize: '.68rem', color: 'var(--text-muted)', margin: '-.15rem 0 .4rem' };
         return (
           <div>
@@ -15669,7 +15682,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               {p.results && !p.loading && (
                 <React.Fragment>
                   {(p.learnedTypes || []).length > 0 && (
-                    <div style={{ fontSize: '.68rem', color: 'var(--accent)', fontWeight: 600 }} data-testid="learned-note">
+                    <div style={{ fontSize: '.68rem', color: 'var(--accent-text)', fontWeight: 600 }} data-testid="learned-note">
                       📊 Scores weighted by your reply history: {p.learnedTypes.map(([t, m]) => `${t} ×${m}`).join(' · ')}
                     </div>
                   )}
@@ -19773,7 +19786,7 @@ ${headerHtml}
                       title="Roll this band's songs, setlists and settings back to an autosaved snapshot from a few minutes ago">⟲ Recover</button>
                   )}
                 </div>
-                <select value={activeBandId || ''} onChange={(e) => switchBand(e.target.value)}>
+                <select aria-label="Switch band" value={activeBandId || ''} onChange={(e) => switchBand(e.target.value)}>
                   {bands.map(b => <option key={b.id} value={b.id}>{b.icon || '🎵'} {b.name}</option>)}
                 </select>
               </div>
@@ -19801,8 +19814,8 @@ ${headerHtml}
                 </button>
               </div>
               <div className="topnav-util">
-                <button className="btn btn-small" onClick={() => setGigModal(true)} style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>Gig Profiles</button>
-                <button className="btn btn-small" onClick={() => setRosterModal(true)} style={{ borderColor: '#a78bfa', color: '#a78bfa' }}>🎸 Roster</button>
+                <button className="btn btn-small btn-outline-accent" onClick={() => setGigModal(true)}>Gig Profiles</button>
+                <button className="btn btn-small btn-outline-violet" onClick={() => setRosterModal(true)}>🎸 Roster</button>
               </div>
             </nav>
 

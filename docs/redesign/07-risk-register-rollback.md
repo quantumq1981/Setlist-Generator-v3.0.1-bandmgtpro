@@ -11,9 +11,11 @@
 | 7 | A user looks for the moved import buttons or the moved Recover button | Medium | Low | Labels unchanged; the menu says what each does; Recover sits with Backup/Restore | Feedback |
 | 8 | The add form starts collapsed for someone who adds songs by hand daily | Medium | Low | One tap opens it; it stays open while used and never auto-collapses after a focus | Feedback |
 
+| 9 | The darker button blue or dark Generate label reads as off-brand | Low | Low | `--accent` and the orange are unchanged; only text/fill shades moved; before/after reviewed | Owner review of the screenshots |
+
 ## Rollback
 
-Phase B and Phase C are separate commits on top of `main`; each reverts on its own.
+Phases B, C and D are separate commits on top of `main`; each reverts on its own. Phase D alone: revert its commit, or point `--accent-text` and `--accent-strong` back at `var(--accent)` and drop the `.btn-cta` color line.
 
 1. **Whole phase:** `git revert <commit>`. No data migration was made, so a revert is safe
    at any time and users' stored data is untouched either way.

@@ -10,6 +10,7 @@ npm install playwright      # skip if Playwright is already available globally
 npm run regress             # non-regression drive at phone, phone-landscape and desktop
 npm run modals              # every dialog at 320/375/768/1024: fits, close on-screen, ARIA, Escape
 npm run audit               # 8-width responsive + accessibility counts, screenshots in out/
+npm run contrast            # WCAG text contrast of every visible text element (home, setlists, venues)
 ```
 
 - jsDelivr requests are answered from `node_modules` (same bytes, so the SRI hashes in

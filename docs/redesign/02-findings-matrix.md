@@ -26,9 +26,9 @@ from `main` at `2d5a783`.
 | RD-A2 | No `prefers-reduced-motion` handling. (2.3.3) | P2 | grep | **Fixed** |
 | RD-A3 | `role="button"` cards (onboarding, chart drop zone) and the next-gig banner were mouse-only: no Enter/Space. (2.1.1) | P1 | Code review | **Fixed** (`activateOnKey`) |
 | RD-A4 | No dialog had `role="dialog"`/`aria-modal`, and none except the song editor closed on Escape. (4.1.2, 2.1.2) | P1 | `modals.js`: `role:null, escCloses:false` for all 9 | **Fixed** (`useDialogEscape` + ARIA; Escape is stack-aware and never closes the venue modal while a draft, form or EPK edit is open) |
-| RD-A5 | 37 visible fields had no accessible name (visual `<label>` not associated). (1.3.1, 4.1.2) | P1 | `labels.js` | **Fixed** for 103 label-adjacent fields plus 22 arrangement, reference-clip and profile inputs (37 → 14 on the home view). Remaining: config sliders/selects whose labels contain live values, and per-set opener/closer selects. |
-| RD-A6 | Blue accent text on panels is 4.40:1 (`#3d7bff` on `#161d2b`), below 4.5:1 for normal text. | P1 | Contrast calc | Phase D (`--accent-text` token) |
-| RD-A7 | White on the orange Generate CTA is 2.84:1; white on the light end of the blue primary buttons is 3.84:1. | P1 | Contrast calc | Phase D |
+| RD-A5 | 37 visible fields had no accessible name (visual `<label>` not associated). (1.3.1, 4.1.2) | P1 | `labels.js` | **Fixed** (all 37 on the home view: 125 fields in Phase B, the last 14 config, pairing, pin and band-switch fields in Phase D) |
+| RD-A6 | Blue accent text on panels is 4.40:1 (`#3d7bff` on `#161d2b`), below 4.5:1 for normal text. | P1 | Contrast calc | **Fixed** (Phase D: `--accent-text` `#6b9bff`, 6.23:1) |
+| RD-A7 | White on the orange Generate CTA is 2.84:1; white on the light end of the blue primary buttons is 3.84:1. | P1 | Contrast calc | **Fixed** (Phase D: CTA label `--on-energy`, 4.98–6.85:1; white text sits on `--accent-strong`, 5.27:1) |
 | RD-A8 | Focus is not moved into a dialog on open, nor returned on close. | P2 | Code review | Deferred (see 08) |
 
 ## UX / information architecture
@@ -46,8 +46,8 @@ from `main` at `2d5a783`.
 
 | ID | Finding | Sev | Evidence | Status |
 |---|---|---|---|---|
-| RD-V1 | Off-token inline colors: Roster `#a78bfa`, Email/Share `#60a5fa`, onboarding SVG `#ff6b35`, Recover `var(--warning)` borders. | P3 | grep | Phase D |
-| RD-V2 | Mixed button vocabularies in one row (outlined accent, outlined purple, plain). | P3 | Screenshots | Phase D |
+| RD-V1 | Off-token inline colors: Roster `#a78bfa`, Email/Share `#60a5fa`, onboarding SVG `#ff6b35`, Recover `var(--warning)` borders. | P3 | grep | **Fixed** (Phase D: `.btn-outline-accent` / `.btn-outline-violet`) |
+| RD-V2 | Mixed button vocabularies in one row (outlined accent, outlined purple, plain). | P3 | Screenshots | **Fixed** (Phase D: `.btn-outline-accent` / `.btn-outline-violet`) |
 | RD-V3 | Design-conventions skill still says the accent is orange (blue since §9u) and the file is ~14k lines. | P3 | Doc review | **Fixed** (doc updated) |
 
 ## Functional completeness / production readiness
