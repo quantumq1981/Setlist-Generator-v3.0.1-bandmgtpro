@@ -14,8 +14,8 @@ const MODALS = [
   { name: 'gigs', open: p => p.click('button:has-text("Gig Profiles")') },
   { name: 'roster', open: p => p.click('button:has-text("Roster")') },
   { name: 'bands', open: p => p.click('button:has-text("Manage Bands")') },
-  { name: 'import', open: p => p.click('button:has-text("Import + Normalize")') },
-  { name: 'matchcharts', open: p => p.click('button:has-text("Match Charts")') },
+  { name: 'import', open: async p => { await p.click('[data-testid="import-menu"] > summary'); await p.click('[data-testid="import-menu"] button:has-text("Import + Normalize")'); } },
+  { name: 'matchcharts', open: async p => { await p.click('[data-testid="import-menu"] > summary'); await p.click('[data-testid="match-charts-btn"]'); } },
 ];
 
 const inspect = () => {

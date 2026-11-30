@@ -8,10 +8,12 @@
 | 4 | An `aria-label` names a field differently from its visual label | Low | Low (screen-reader wording) | Labels copied verbatim from the visible `<label>` text | Code review of the diff |
 | 5 | Global focus ring clashes with a component's own focus style | Low | Cosmetic | `:where()` has zero specificity, so component styles win | Visual check |
 | 6 | Reduced-motion rule hides a state that relied on an animation | Low | Low | No `transitionend` / `animationend` listeners exist in the app (grep) | — |
+| 7 | A user looks for the moved import buttons or the moved Recover button | Medium | Low | Labels unchanged; the menu says what each does; Recover sits with Backup/Restore | Feedback |
+| 8 | The add form starts collapsed for someone who adds songs by hand daily | Medium | Low | One tap opens it; it stays open while used and never auto-collapses after a focus | Feedback |
 
 ## Rollback
 
-All Phase B work is one commit on top of `main`.
+Phase B and Phase C are separate commits on top of `main`; each reverts on its own.
 
 1. **Whole phase:** `git revert <commit>`. No data migration was made, so a revert is safe
    at any time and users' stored data is untouched either way.

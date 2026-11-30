@@ -17,13 +17,13 @@ The four venue-area destinations stay as top-level nav items even though they op
 modal: §9v added them on purpose so Analytics, Bookings and the EPK are one tap away.
 Merging them back would undo a deliberate discoverability fix (RD-U5).
 
-## Phase C changes (proposed, next PR)
+## Phase C changes (built)
 
 | Area | Change | Why | Safety |
 |---|---|---|---|
 | Song Library | Wrap the add form in `<details className="config-group">` titled "＋ Add a song". Closed when the library has songs; open when empty; the onboarding "Add songs by hand" card opens it. | The list starts ~1,400 px down on a phone (RD-M7). | Native `<details>` keeps the inputs mounted, so form state survives collapse (same pattern as §9al). |
-| Library toolbar | "Import ▾" menu (same `<details>` pattern as Find rooms ▾) with one line per door: *Quick import* (multi-file CSV/PDF), *Guided import* (column mapping, notes detection), *Match charts*, *Master list*. Export CSV / Sample CSV / Clear All stay. | Two unexplained import buttons (RD-U2). | Each item calls its existing handler unchanged. |
-| Setlists | A compact export bar in the setlists header: Stage PDF · Guide PDF · Package · Share · Copy. | Exports are two screens away on a phone (RD-M8). | Same `exportPDF` / share / copy handlers; config-panel buttons remain. |
+| Library toolbar | "📥 Import ▾" menu (same `<details>` pattern as Find rooms ▾) with one described line per door, keeping the existing labels: *Import CSV* (quick, multi-file), *Import + Normalize* (guided), *Match Charts*, *Master List*, *Sample CSV*. Export CSV and Clear All stay on the toolbar. | Two unexplained import buttons (RD-U2). | Each item calls its existing handler unchanged. |
+| Setlists | An export bar under the setlists header: 🎤 Stage PDF · 📘 Guide (n) · 📦 Package · 📧 Share · Copy Text · ⚙ PDF settings. | Exports are two screens away on a phone (RD-M8). | Same `exportPDF` / share / copy handlers; config-panel buttons remain. |
 | Band bar | "Data" group: 💾 Backup · ↩ Restore · ⟲ Recover snapshot. Storage banner text points at Backup. | Recovery is buried in the PDF row (RD-U3). | Moves the button; handler unchanged. |
 | Band bar < 700 px | Hide the band pill; the switcher already shows icon + name. | Three identity controls (RD-U1). | Display only. |
 
