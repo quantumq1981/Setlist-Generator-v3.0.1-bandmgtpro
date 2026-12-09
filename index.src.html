@@ -16269,14 +16269,27 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         style: { x: tableX + NUM_W + TTL_W + KEY_W + BPM_W, w: STY_W },
       };
 
-      const ROW_H = Math.round((withCues ? 58 : 52) * (lh / 1.5));
       const HDR_H = Math.round(28 * fScale);
       const CELL_PAD = 8;
       const TITLE_SIZE = Math.round(26 * fScale);
       const HDR_FONT = Math.round(10 * fScale);
       const TITLE_FONT = Math.round(13 * fScale);
       const ARTIST_FONT = Math.max(6, Math.round(8 * fScale));
+      const CUE_FONT = Math.max(6, ARTIST_FONT - 0.5);
       const META_FONT = Math.round(12 * fScale);
+      // Title-cell stack (title / artist / cue) is laid out from the font sizes, and the
+      // row is never shorter than that stack: fixed offsets let the cue line spill into
+      // the next row at a tight line height or a large font scale.
+      const ROW_PAD = 7;
+      const ARTIST_GAP = ARTIST_FONT + 3;
+      const CUE_GAP = CUE_FONT + 3;
+      const stackHeight = (hasArtist, hasCue) =>
+        TITLE_FONT * 0.72 + (hasArtist ? ARTIST_GAP : 0) + (hasCue ? CUE_GAP : 0)
+        + (hasArtist || hasCue ? 2 : 0);
+      const ROW_H = Math.max(
+        Math.round((withCues ? 58 : 52) * (lh / 1.5)),
+        Math.ceil(stackHeight(true, withCues) + ROW_PAD * 2)
+      );
 
       const addWatermark = () => {
         if (!ctx.watermarkImg) return;
@@ -16325,8 +16338,10 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         doc.setTextColor(255, 255, 255);
         doc.text(String(song.no), cols.num.x + NUM_W / 2, y + ROW_H / 2 + 4.5, { align: 'center' });
 
-        const stackedLines = (song.artist ? 1 : 0) + (withCues && song.cue ? 1 : 0);
-        const titleY = stackedLines ? y + 20 : y + ROW_H / 2 + 5;
+        const hasCue = !!(withCues && song.cue);
+        const stackH = stackHeight(!!song.artist, hasCue);
+        // Baseline of the title: the whole stack is centred vertically in the row.
+        const titleY = y + (ROW_H - stackH) / 2 + TITLE_FONT * 0.72;
         doc.setFont(FONT, 'bold');
         doc.setFontSize(TITLE_FONT);
         doc.setTextColor(...P.TEXT);
@@ -16344,18 +16359,20 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           doc.text('*', titleStart + tw + 2, titleY - 5);
         }
 
-        let subY = y + 35;
+        let subY = titleY + ARTIST_GAP;
         if (song.artist) {
           doc.setFont(FONT, 'italic');
           doc.setFontSize(ARTIST_FONT);
           doc.setTextColor(...P.MUTED);
           const aa = alignField(cols.title.x, cols.title.w, CELL_PAD);
           doc.text(truncate(song.artist, cols.title.w - CELL_PAD * 2), aa.x, subY, { align: aa.align });
-          subY += ARTIST_FONT + 3;
+          subY += CUE_GAP;
+        } else {
+          subY = titleY + CUE_GAP;
         }
-        if (withCues && song.cue) {
+        if (hasCue) {
           doc.setFont(FONT, 'bold');
-          doc.setFontSize(Math.max(6, ARTIST_FONT - 0.5));
+          doc.setFontSize(CUE_FONT);
           doc.setTextColor(...P.FN);
           const ca = alignField(cols.title.x, cols.title.w, CELL_PAD);
           doc.text(truncate(song.cue, cols.title.w - CELL_PAD * 2), ca.x, subY, { align: ca.align });
