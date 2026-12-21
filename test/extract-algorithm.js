@@ -256,6 +256,8 @@ for (const f of [
   'chartExt', 'resolveChartFormat', 'transposeNote', 'transposeChord', 'parseChordProLine', 'parseChordPro',
   // Audio/MIDI pure helpers.
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
+  // Hub → apps: which family app takes an attachment + its envelope (uses the vendored FamilyContract).
+  'HUB_SOURCE', 'HUB_MIDI_EXTS', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
   // Annotation geometry (key + eraser hit-test).
   'annoKey', 'pointSegDist', 'strokeNearPoint',
   // Chart→song fuzzy matcher + OCR title heuristic (F1).
@@ -286,6 +288,7 @@ const EXPORTS = [
   'normalizeMarks', 'nextMarkPage',
   'chartExt', 'resolveChartFormat', 'transposeNote', 'transposeChord', 'parseChordProLine', 'parseChordPro',
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
+  'HUB_SOURCE', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
   'annoKey', 'pointSegDist', 'strokeNearPoint',
   'normalizeTitle', 'titleTokens', 'titleSimilarity', 'fuzzyMatchSong', 'ocrTitleGuess',
   'normalizeKey_TG', 'circleDistance_TG', 'determineAnchorKey_TG', 'calculateTonalTransitionScore_TG',
@@ -336,7 +339,8 @@ const preamble = `
 let sandbox;
 try {
   const body = preamble + '\n' + pieces.join('\n\n') + '\n\nreturn { ' + EXPORTS.join(', ') + ' };';
-  sandbox = new Function(body)();
+  // The vendored family contract is a browser global in the app (window.FamilyContract).
+  sandbox = new Function('FamilyContract', body)(require('../vendor/family-contract.js'));
 } catch (e) {
   throw new Error('extract-algorithm: failed to evaluate lifted source — ' + e.message);
 }

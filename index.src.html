@@ -1093,6 +1093,11 @@
     .attach-mark-in { flex: 1; min-width: 0; }
     .attach-mark-in.attach-mark-pg { flex: 0 0 3.2rem; width: 3.2rem; }
     .attach-mark-in:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    /* Hub → apps: hand a chart to Chord Sheet Maker Pro / Chord Sheet Maker / Tab Translator Pro (§9bk). */
+    .hub-open { margin: 0 0 .3rem 1.4rem; padding: .4rem .5rem; border-left: 2px solid var(--accent); background: var(--primary); border-radius: 0 5px 5px 0; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .hub-open-start { margin: .2rem 0 0; }
+    .hub-open-err { flex-basis: 100%; color: var(--error); font-size: .74rem; }
+    .attach-open-wrap { display: inline-flex; align-items: center; gap: .2rem; flex-wrap: wrap; }
     .attach-open { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .5rem; border-radius: 6px; background: var(--primary); border: 1px solid var(--border); color: var(--text); font-size: .76rem; cursor: pointer; }
     .attach-open:hover { border-color: var(--accent); }
     .attach-open-name { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1358,6 +1363,7 @@
 <body>
   <div id="root"></div>
 
+  <script src="./vendor/family-contract.js"></script>
   <script type="text/babel" src="./featureHelp.js"></script>
   <script type="text/babel" src="./InfoModal.jsx"></script>
   <script type="text/babel" src="./InfoTrigger.jsx"></script>
@@ -2256,6 +2262,90 @@
       return fmt !== 'unsupported' && fmt !== 'audio';
     }
 
+    /******** HUB → APPS — open a song's chart in a family app (pure, headless-tested) ********/
+    // BandLeaderHQ is the hub of the Chord Sheet Maker family (CLAUDE.md §9bk). The channels, envelope
+    // shapes and size limits are NOT defined here: they come from the vendored, sha-pinned
+    // vendor/family-contract.js (window.FamilyContract; source of truth = chord-sheet-maker
+    // src/family/familyContract.ts). These helpers only decide WHICH app can take a given attachment
+    // and build the envelope; the glue (OpenInApps) reads the bytes and navigates.
+    const HUB_SOURCE = 'bandleaderhq';
+    const HUB_MIDI_EXTS = ['mid', 'midi'];
+
+    // The song reference every outbound envelope carries, or null when the song has no id yet
+    // (the add form) or no band is known. returnTo is left out until the hub's inbox exists (Phase 2).
+    function hubRefFor(bandId, songId) {
+      const ref = FamilyContract.readHubRef({ app: 'bandleaderhq', bandId, songId });
+      return ref || null;
+    }
+
+    // The apps that can take this attachment, in the order they are offered. Each target names the
+    // channel it writes; `intent` rides on a decode. Unknown/unsupported files get [].
+    function hubOpenTargets(att) {
+      if (!att) return [];
+      const ext = chartExt(att.name);
+      const fmt = HUB_MIDI_EXTS.includes(ext) ? 'midi' : resolveChartFormat(att);
+      const pro = { id: 'pro', app: 'chord-sheet-maker-pro', channel: 'chart', label: 'Open in Chord Sheet Maker Pro' };
+      const edit = { id: 'edit', app: 'chord-sheet-maker', channel: 'edit', label: 'Edit in Chord Sheet Maker' };
+      const decode = { id: 'decode', app: 'tab-translator-pro', channel: 'decode', label: 'Read the chords in Tab Translator Pro' };
+      const scan = { id: 'scan', app: 'tab-translator-pro', channel: 'decode', intent: 'scan', label: 'Read the chords on the page in Tab Translator Pro' };
+      switch (fmt) {
+        case 'chordpro': return [pro];
+        // A compressed .mxl is a zip: Pro's chart channel takes MusicXML TEXT only.
+        case 'musicxml': return ext === 'mxl' ? [edit, decode] : [pro, edit, decode];
+        case 'guitarpro': return [edit, decode];
+        case 'powertab': return [decode];
+        case 'midi': return [edit];
+        case 'pdf': return [{ ...decode, label: 'Read the tab in Tab Translator Pro' }, scan];
+        case 'image': return [scan];
+        default: return []; // abc, audio, unknown: no family app takes them over a handoff yet
+      }
+    }
+
+    // A chart to start in Pro from the song's own details, so Title/Composer/Key/Tempo/Style are filled.
+    function hubStartChartCsmpn(song) {
+      const s = song || {};
+      return FamilyContract.csmpnHeader({
+        title: String(s.title || '').trim() || 'Untitled',
+        artist: s.artist, key: s.key, bpm: s.bpm,
+        style: s.style ? String(s.style).replace(/\b\w/g, c => c.toUpperCase()) : '',
+      }) + '\n- Chart\n';
+    }
+
+    // Build the envelope for a target. `payload` is { bytes: Uint8Array } for an attachment, or
+    // { start: true } for a new chart from the song's details. Resolves to
+    // { ok: true, key, url, json } (url = where to go on `origin`) or { ok: false, reason }.
+    function buildHubHandoff(target, song, att, payload, opts) {
+      const o = opts || {};
+      const FC = FamilyContract;
+      const sender = { source: HUB_SOURCE, now: o.now, hub: o.hub || null };
+      const title = String((song && song.title) || '').trim() || undefined;
+      const name = (att && att.name) || 'chart';
+      const decodeText = (bytes) => {
+        try { return new TextDecoder('utf-8').decode(bytes); } catch (e) { return ''; }
+      };
+      let res;
+      if (payload && payload.start) {
+        res = FC.buildChartEnvelope({ title, formats: { csmpn: hubStartChartCsmpn(song) } }, sender);
+      } else {
+        const bytes = payload && payload.bytes;
+        if (!bytes || !bytes.length) return { ok: false, reason: `${name} isn't stored on this device (private browsing, or added on another device). Re-attach it or restore a Backup.` };
+        if (target.channel === 'chart') {
+          const text = decodeText(bytes);
+          const fmt = resolveChartFormat(att);
+          const formats = fmt === 'musicxml' ? { musicxml: text } : { chordpro: text };
+          res = FC.buildChartEnvelope({ title, formats }, sender);
+        } else if (target.channel === 'edit') {
+          res = FC.buildEditEnvelope({ title, filename: name, bytes, open: 'write' }, sender);
+        } else if (target.channel === 'decode') {
+          res = FC.buildDecodeEnvelope({ filename: name, bytes, intent: target.intent }, sender);
+        } else {
+          return { ok: false, reason: 'That app can\u2019t take this file.' };
+        }
+      }
+      if (!res.ok) return res;
+      return { ok: true, key: FC.CHANNELS[target.channel].key, url: FC.channelUrl(target.channel, o.origin), json: res.json };
+    }
+
     /******** Audio / MIDI pure helpers (spec F6/F7, pragmatic subset — headless-tested) ********/
     // Milliseconds between metronome beats for a BPM (clamped to a sane 20–400 range).
     function beatIntervalMs(bpm) {
@@ -2602,8 +2692,12 @@
       );
     }
 
-    function SongAttachments({ attachments, onChange }) {
+    function SongAttachments({ attachments, onChange, song }) {
       const list = attachments || [];
+      // Hand-offs from the editor only in a browser tab (a new tab keeps the unsaved form); an
+      // installed app would navigate away from it (isStandaloneApp).
+      const hubOk = !!song && !isStandaloneApp();
+      const [openHub, setOpenHub] = React.useState(null); // attId whose "open in" row is showing
       const [busy, setBusy] = React.useState(false);
       const [err, setErr] = React.useState('');
       const [notice, setNotice] = React.useState(''); // session-only (not persisted) warning
@@ -2683,9 +2777,14 @@
                     🔖{marks.length ? ` ${marks.length}` : ''}
                   </button>
                 )}
+                {hubOk && hubOpenTargets(att).length > 0 && (
+                  <button type="button" className={`btn btn-small${openHub === att.id ? ' active' : ''}`} onClick={() => setOpenHub(openHub === att.id ? null : att.id)}
+                    aria-expanded={openHub === att.id} aria-label={`Open ${att.name} in another app`} title="Open in Chord Sheet Maker Pro, Chord Sheet Maker or Tab Translator Pro" data-testid="hub-toggle">↗</button>
+                )}
                 <span className="attach-size">{fmtBytes(att.size)}</span>
                 <button className="btn btn-small" style={{ color: 'var(--error)', borderColor: 'var(--error)', padding: '0 .3rem' }} onClick={() => remove(att)} title="Remove attachment">✕</button>
               </div>
+              {hubOk && openHub === att.id && <OpenInApps song={song} att={att} />}
               {isPdf && open && (
                 <div className="attach-marks" data-testid="attach-marks">
                   <div className="attach-marks-hint">Named jump points into this chart — tap one in Stage Mode to jump straight to that page.</div>
@@ -2711,16 +2810,72 @@
             <button className="btn btn-small" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>{busy ? 'Saving…' : '📎 Attach chart / lead sheet'}</button>
             <span className="attach-hint">PDF, image, ChordPro, ABC, MusicXML, Guitar Pro · embedded offline{usage ? ` · ${usage} stored` : ''}</span>
           </div>
+          {hubOk && String(song.title || '').trim() && <OpenInApps song={song} start className="hub-open-start" />}
           {err && <div className="media-clip-err" role="alert">{err}</div>}
           {notice && <div className="media-clip-err" role="status" data-testid="attach-session-only" style={{ color: 'var(--warning)' }}>{notice}</div>}
         </div>
       );
     }
 
+    // An installed home-screen app (iOS standalone) keeps its own storage apart from Safari's tabs,
+    // so a hand-off from it must stay in the same window; a browser tab opens the other app in a new tab
+    // and keeps BandLeaderHQ (and any unsaved form) where it is.
+    function isStandaloneApp() {
+      try {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      } catch (e) { return false; }
+    }
+
+    // The buttons that hand a song's attachment (or a new chart from its details, `start`) to a family
+    // app. Pure decisions live in hubOpenTargets / buildHubHandoff; this only reads the bytes, writes
+    // the envelope the vendored FamilyContract built, and navigates.
+    function OpenInApps({ song, att, start, className }) {
+      const [err, setErr] = React.useState('');
+      const [busy, setBusy] = React.useState('');
+      const targets = start
+        ? [{ id: 'start', app: 'chord-sheet-maker-pro', channel: 'chart', label: 'Start a chart in Chord Sheet Maker Pro' }]
+        : hubOpenTargets(att);
+      if (!targets.length) return null;
+      const go = async (t) => {
+        setErr(''); setBusy(t.id);
+        // Open the tab synchronously: iOS blocks window.open() after an await.
+        const win = isStandaloneApp() ? null : window.open('', '_blank');
+        try {
+          let payload = { start: true };
+          if (!start) {
+            const blob = await attStore.get(att.id);
+            payload = { bytes: blob ? new Uint8Array(await blob.arrayBuffer()) : null };
+          }
+          const hub = song && song.id ? hubRefFor(LS.get(LS_KEYS.active), song.id) : null;
+          const r = buildHubHandoff(t, song, att, payload, { hub, origin: window.location.origin });
+          if (!r.ok) throw new Error(r.reason);
+          try { localStorage.setItem(r.key, r.json); } catch (e) {
+            throw new Error('Browser storage is full, so this can\u2019t be handed over. Free some space (\ud83d\udcbe Backup, then remove large attachments) and try again.');
+          }
+          if (win) win.location.href = r.url; else window.location.assign(r.url);
+        } catch (e) {
+          if (win) win.close();
+          setErr((e && e.message) || String(e));
+        }
+        setBusy('');
+      };
+      return (
+        <div className={`hub-open${className ? ' ' + className : ''}`} data-testid={start ? 'hub-start-chart' : 'hub-open'}>
+          {targets.map(t => (
+            <button key={t.id} type="button" className="btn btn-small" onClick={() => go(t)} disabled={!!busy} data-testid={`hub-open-${t.id}`}>
+              {busy === t.id ? 'Opening\u2026' : `${t.label} \u2197`}
+            </button>
+          ))}
+          {err && <div className="hub-open-err" role="alert">{err}</div>}
+        </div>
+      );
+    }
+
     // Player-facing attachment row (Advance/rehearsal view): lazily pulls the blob from IDB on
     // click and opens it — a drummer taps the drum chart and reads it, offline.
-    function AttachmentRow({ att }) {
+    function AttachmentRow({ att, song }) {
       const [url, setUrl] = React.useState(null);
+      const [hubOpen, setHubOpen] = React.useState(false);
       const [loading, setLoading] = React.useState(false);
       React.useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
       const [missing, setMissing] = React.useState(false);
@@ -2740,7 +2895,9 @@
         setLoading(false);
       };
       const isImg = att.mime && att.mime.startsWith('image/');
+      const canHub = hubOpenTargets(att).length > 0;
       return (
+        <span className="attach-open-wrap">
         <button className="attach-open" onClick={open} title={`Open ${att.name}`} data-testid="attach-open">
           <span className="attach-ic">{isImg ? '🖼' : '📄'}</span>
           <span className="attach-open-name">{att.name}</span>
@@ -2748,6 +2905,12 @@
           {loading && <span className="attach-open-kind">…</span>}
           {missing && <span className="attach-open-kind" style={{ color: 'var(--error)' }} title="The file isn't stored on this device (private browsing, or added on another device). Re-attach it or restore a Backup.">not on this device</span>}
         </button>
+        {canHub && (
+          <button type="button" className={`btn btn-small${hubOpen ? ' active' : ''}`} onClick={() => setHubOpen(!hubOpen)}
+            aria-expanded={hubOpen} aria-label={`Open ${att.name} in another app`} title="Open in Chord Sheet Maker Pro, Chord Sheet Maker or Tab Translator Pro" data-testid="hub-toggle">↗</button>
+        )}
+        {canHub && hubOpen && <OpenInApps song={song} att={att} className="hub-open-start" />}
+        </span>
       );
     }
 
@@ -10232,7 +10395,8 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     // pair, with its own local reference-clip draft state. Reused by the library
     // inline editor AND the in-setlist SongEditModal so both edit surfaces stay in
     // lockstep — do NOT re-hardcode these fields anywhere else.
-    function SongEditFields({ value, onChange }) {
+    // songId: the saved song being edited (the form itself carries no id) — names it in hand-offs.
+    function SongEditFields({ value, onChange, songId }) {
       const form = value;
       const setForm = onChange;
       const [clip, setClip] = useState({ url: '', ts: '', te: '', label: '' });
@@ -10353,7 +10517,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             </div>
             {clipErr && <div className="media-clip-err" role="alert">{clipErr}</div>}
           </div>
-          <SongAttachments attachments={form.attachments} onChange={a => setForm({ ...form, attachments: a })} />
+          <SongAttachments attachments={form.attachments} onChange={a => setForm({ ...form, attachments: a })} song={songId ? { ...form, id: songId } : form} />
           <WorkshopPlaylistCard editable />
           <MidiPresetFields midi={form.midi} onChange={m => setForm({ ...form, midi: m })} />
         </div>
@@ -10417,7 +10581,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
               Changes save to your library and update this setlist (and any other set this song is in) in place.
               <span style={{ opacity: .8 }}> ⌘/Ctrl+Enter to save · Esc to cancel.</span>
             </div>
-            <SongEditFields value={form} onChange={setForm} />
+            <SongEditFields value={form} onChange={setForm} songId={song && song.id} />
             <div className="toolbar" style={{ justifyContent: 'flex-end', gap: '.4rem', marginTop: '.6rem' }}>
               <button className="btn btn-small btn-primary" onClick={save} disabled={!canSave} title={canSave ? 'Save changes' : 'Title, Artist and Duration are required'}>Save changes</button>
               <button className="btn btn-small" onClick={onClose}>Cancel</button>
@@ -10661,7 +10825,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             {clipErr && <div className="media-clip-err" role="alert">{clipErr}</div>}
           </div>
 
-          <SongAttachments attachments={form.attachments} onChange={a => setForm({ ...form, attachments: a })} />
+          <SongAttachments attachments={form.attachments} onChange={a => setForm({ ...form, attachments: a })} song={form} />
           <WorkshopPlaylistCard editable />
           <MidiPresetFields midi={form.midi} onChange={m => setForm({ ...form, midi: m })} />
 
@@ -10728,7 +10892,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                 <div key={song.id} className="song-item">
                   {editingId === song.id ? (
                     <div style={{ width: '100%' }}>
-                      <SongEditFields value={editForm} onChange={setEditForm} />
+                      <SongEditFields value={editForm} onChange={setEditForm} songId={song.id} />
                       <div className="toolbar" style={{ justifyContent: 'flex-end', gap: '.3rem' }}>
                         <button className="btn btn-small" onClick={saveEdit} style={{ borderColor: 'var(--success)', color: 'var(--success)' }}>Save</button>
                         <button className="btn btn-small" onClick={cancelEdit}>Cancel</button>
@@ -11875,7 +12039,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                   <div className="arrangement-notes-row">
                     <div className="arrangement-label">Charts</div>
                     <div className="arrangement-notes-content" style={{ padding: '.3rem 0', display: 'flex', flexWrap: 'wrap', gap: '.35rem' }}>
-                      {song.attachments.map(att => <AttachmentRow key={att.id} att={att} />)}
+                      {song.attachments.map(att => <AttachmentRow key={att.id} att={att} song={song} />)}
                     </div>
                   </div>
                 )}
