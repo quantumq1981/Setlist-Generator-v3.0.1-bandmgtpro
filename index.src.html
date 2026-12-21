@@ -2837,9 +2837,17 @@
         : hubOpenTargets(att);
       if (!targets.length) return null;
       const go = async (t) => {
-        setErr(''); setBusy(t.id);
-        // Open the tab synchronously: iOS blocks window.open() after an await.
-        const win = isStandaloneApp() ? null : window.open('', '_blank');
+        setErr('');
+        // Open the tab synchronously: iOS blocks window.open() after an await. Only an installed
+        // app navigates its own window; a browser tab whose pop-up was blocked must NOT fall back
+        // to leaving the page (that would drop an unsaved song form).
+        const sameTab = isStandaloneApp();
+        const win = sameTab ? null : window.open('', '_blank');
+        if (!sameTab && !win) {
+          setErr('Your browser blocked the new tab. Allow pop-ups for this site, then try again.');
+          return;
+        }
+        setBusy(t.id);
         try {
           let payload = { start: true };
           if (!start) {

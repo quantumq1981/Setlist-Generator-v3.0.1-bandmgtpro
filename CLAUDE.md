@@ -2757,7 +2757,9 @@ to Pro / CSM, 4 move this app's library off `localStorage`, 5 one family backup.
   navigates. Every envelope carries `hub: { app:'bandleaderhq', bandId, songId }` (no `returnTo` until
   the hub's inbox exists). **New tab** in a browser tab (keeps an unsaved song form; the tab is opened
   synchronously because iOS blocks `window.open` after an await); **same tab** in an installed
-  home-screen app (`isStandaloneApp()` — standalone storage is not shared with Safari tabs). The
+  home-screen app (`isStandaloneApp()` — standalone storage is not shared with Safari tabs). A browser
+  tab whose pop-up was blocked shows "Allow pop-ups…" and does **not** fall back to leaving the page
+  (Codex P2 on #182: that would drop an unsaved song form). The
   editor's hand-offs are hidden when standalone (leaving would drop the unsaved form); the Advance
   view's are always there.
 - **UI:** a `↗` toggle on each attachment row that a family app can take (song editor and Advance view
@@ -2771,7 +2773,8 @@ to Pro / CSM, 4 move this app's library off `localStorage`, 5 one family backup.
   `localStorage` quota (this app's library + other apps' envelopes) is Phase 2/4 work.
 
 Verification: `npm test` 357/357 (+15: `family-contract`, `hub-open`); `npm run build` clean; headless
-Playwright drive of the built app (ui-audit harness) 19/19 — attach a `.cho` + `.gp5` in the song editor,
+Playwright drive of the built app (ui-audit harness) 17/17 + a blocked-pop-up drive 4/4 (stays on the page,
+shows the error, writes nothing) — attach a `.cho` + `.gp5` in the song editor,
 ↗ → Open in Pro opens `/chord-sheet-maker-pro/?import=handoff` in a new tab with the ChordPro text and
 the hub ref in `csm:handoff:v1`, the editor stays open, Start a chart writes a CSMPN header, GP offers
 Edit + Decode only and writes the bytes to `csm:edit:v1`, Save → Advance view ↗ → Open in Pro works;
