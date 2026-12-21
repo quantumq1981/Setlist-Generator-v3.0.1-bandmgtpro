@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * Build: index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx) -> index.html.
+ * Build: index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx, vendor/family-contract.js) -> index.html.
  *
  * The source runs Babel Standalone in the browser on every page load (~6.8 s to first render,
  * measured in CLAUDE.md §12 #9). This script performs the SAME transform once, ahead of time:
@@ -24,6 +24,9 @@ const ROOT = path.join(__dirname, '..');
 const SRC = 'index.src.html';
 const OUT = 'index.html';
 const COMPANIONS = ['featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx'];
+// Plain-JS companions inlined VERBATIM (no Babel): vendored files whose bytes are pinned by their own
+// stamp (vendor/family-contract.js — test/family-contract.test.js re-hashes it).
+const PLAIN_COMPANIONS = ['vendor/family-contract.js'];
 const STAMP_RE = /<meta name="bandleaderhq-build" content="src-sha256=([0-9a-f]{64}); out-sha256=([0-9a-f]{64}|PENDING)">/;
 const BANNER = '<!-- GENERATED FILE: built by scripts/build.js from index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx).\n     Do not edit. Change the sources and run `npm run build`. -->';
 
@@ -39,7 +42,7 @@ const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 /** Hash of every input, in a fixed order. Shared with test/build-fresh.test.js. */
 function sourceHash(root = ROOT) {
-  return sha256([SRC, ...COMPANIONS].map(f => `\0${f}\n` + fs.readFileSync(path.join(root, f), 'utf8')).join(''));
+  return sha256([SRC, ...COMPANIONS, ...PLAIN_COMPANIONS].map(f => `\0${f}\n` + fs.readFileSync(path.join(root, f), 'utf8')).join(''));
 }
 /** Hash of the generated page with its own out-hash blanked. Shared with the test. */
 function outputHash(html) {
@@ -63,6 +66,13 @@ function build() {
     const code = compile(fs.readFileSync(path.join(ROOT, f), 'utf8'), f);
     html = html.replace(tag, () => `<script>/* ${f} — compiled */\n${code}\n</script>`);
   }
+  for (const f of PLAIN_COMPANIONS) {
+    const tag = `<script src="./${f}"></script>`;
+    if (!html.includes(tag)) throw new Error(`${SRC}: missing ${tag}`);
+    const code = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    if (code.includes('<!--') || /<\/script/i.test(code)) throw new Error(`${f}: contains "<!--" or "</script"`);
+    html = html.replace(tag, () => `<script>/* ${f} — vendored, verbatim */\n${code}\n</script>`);
+  }
   const blocks = html.match(/<script type="text\/babel">[\s\S]*?<\/script>/g) || [];
   if (blocks.length !== 1) throw new Error(`${SRC}: expected exactly one inline text/babel block, found ${blocks.length}`);
   html = html.replace(/<script type="text\/babel">([\s\S]*?)<\/script>/, (m, code) => `<script>\n${compile(code, SRC)}\n</script>`);
@@ -80,7 +90,7 @@ function build() {
   return html;
 }
 
-module.exports = { sourceHash, outputHash, STAMP_RE, SRC, OUT, COMPANIONS };
+module.exports = { sourceHash, outputHash, STAMP_RE, SRC, OUT, COMPANIONS, PLAIN_COMPANIONS };
 
 if (require.main === module) {
   const t0 = Date.now();

@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -13,6 +13,8 @@ A **single-file React app**. The source is `index.src.html` (~20k lines) plus th
 companion files loaded as `text/babel`: `featureHelp.js`, `InfoModal.jsx`, `InfoTrigger.jsx`.
 **`index.html` — the page that ships — is generated from them** (§9bh).
 
+- **Vendored family contract:** `vendor/family-contract.js` (generated in chord-sheet-maker, sha-stamped)
+  is inlined verbatim by the build — never edit it here (§9bk).
 - **One build step, no bundler.** `npm run build` (`scripts/build.js`, the only
   devDependency is `@babel/standalone@7.29.7`) runs the exact transform Babel Standalone used
   to run in every visitor's browser (react + env presets, same plugins), once, inlines the
@@ -2722,6 +2724,62 @@ doing, none started:
   look the tag up (`git ls-remote --tags https://github.com/actions/<name>`; use the `^{}`
   line for an annotated tag) and replace the SHA and comment together. Nothing in the workflow
   deploys — Pages still serves the committed repo.
+
+---
+
+## 9bk. Change log — 2026-12 BandLeaderHQ becomes the family hub (Phase 0 + 1)
+
+Owner decision (2026-12-21): **BandLeaderHQ is the central hub** of the Chord Sheet Maker family
+(Tab-Translator-Pro → recognize, chord-sheet-maker → write, chord-sheet-maker-pro → finish). All four
+apps are served from `quantumq1981.github.io`, so they share `localStorage`/IndexedDB; the family's
+same-origin hand-off channels are specified in **`chord-sheet-maker/docs/HANDOFF-CONTRACT.md`**.
+Plan: BandLeaderHQ owns the *song* (identity, band, setlists, gigs); the other apps own *artifacts*
+(charts, tabs, recognitions) and keep working without the hub. Phases: 0 typed contract, 1 hub → apps
+(this PR), 2 apps → hub (`blhq:inbox:v1`, `?import=hub`, shared IDB inbox for big files), 3 setlist push
+to Pro / CSM, 4 move this app's library off `localStorage`, 5 one family backup.
+
+- **Vendored contract `vendor/family-contract.js`** (`window.FamilyContract`): a GENERATED, sha-stamped
+  plain-JS copy of chord-sheet-maker `src/family/familyContract.ts` (channels, envelope types, readers
+  that never throw, builders with the size budget, `HubRef`, `csmpnHeader`). **Never edit it here**:
+  change the TS there, run `node scripts/build-family-contract.mjs`, copy the file and
+  `src/family/fixtures/*.json` → `test/fixtures/family-contract/`. `scripts/build.js` inlines it
+  **verbatim** (`PLAIN_COMPANIONS`, part of the source hash) before the app script; `index.src.html`
+  loads it with a plain `<script src>`. `test/family-contract.test.js` re-hashes its body against its
+  stamp, runs the golden fixtures and checks `index.html` carries it byte-for-byte.
+- **Pure hub → apps core** (module scope, after `isRenderableChart`; whitelisted in
+  `test/extract-algorithm.js`, which now passes the vendored contract into the sandbox):
+  `hubOpenTargets(att)` (ChordPro → Pro; MusicXML text → Pro / Edit / Decode; `.mxl` and Guitar Pro →
+  Edit / Decode; Power Tab → Decode; MIDI → Edit; PDF → Decode tab / Scan page; image → Scan; ABC and
+  audio → none), `hubRefFor(bandId, songId)`, `hubStartChartCsmpn(song)` (a CSMPN header from the
+  song's details + `- Chart`; metadata can't inject lines) and `buildHubHandoff(target, song, att,
+  payload, opts)` → `{ ok, key, url, json }` | `{ ok:false, reason }`. `test/hub-open.test.js`.
+- **Glue `OpenInApps`** (near `AttachmentRow`): reads the bytes from `attStore`, writes the envelope,
+  navigates. Every envelope carries `hub: { app:'bandleaderhq', bandId, songId }` (no `returnTo` until
+  the hub's inbox exists). **New tab** in a browser tab (keeps an unsaved song form; the tab is opened
+  synchronously because iOS blocks `window.open` after an await); **same tab** in an installed
+  home-screen app (`isStandaloneApp()` — standalone storage is not shared with Safari tabs). A browser
+  tab whose pop-up was blocked shows "Allow pop-ups…" and does **not** fall back to leaving the page
+  (Codex P2 on #182: that would drop an unsaved song form). The
+  editor's hand-offs are hidden when standalone (leaving would drop the unsaved form); the Advance
+  view's are always there.
+- **UI:** a `↗` toggle on each attachment row that a family app can take (song editor and Advance view
+  "Charts"), opening a row of "Open in Chord Sheet Maker Pro ↗" / "Edit in Chord Sheet Maker ↗" / "Read
+  the chords in Tab Translator Pro ↗" buttons; "Start a chart in Chord Sheet Maker Pro ↗" under a titled
+  song's attachments. `SongEditFields` takes `songId` (the edit form carries no id).
+- `sw.js` `SHELL_VERSION` → `2026-12-21.1`.
+- **Open decisions:** `DEPLOY.md`'s plan to give `bandleaderhq.com` to this repo alone would put it on
+  a different origin and break every hand-off; put the custom domain on the user site
+  (`quantumq1981.github.io` repo) instead so all four apps stay together under it. The shared ~5 MB
+  `localStorage` quota (this app's library + other apps' envelopes) is Phase 2/4 work.
+
+Verification: `npm test` 357/357 (+15: `family-contract`, `hub-open`); `npm run build` clean; headless
+Playwright drive of the built app (ui-audit harness) 17/17 + a blocked-pop-up drive 4/4 (stays on the page,
+shows the error, writes nothing) — attach a `.cho` + `.gp5` in the song editor,
+↗ → Open in Pro opens `/chord-sheet-maker-pro/?import=handoff` in a new tab with the ChordPro text and
+the hub ref in `csm:handoff:v1`, the editor stays open, Start a chart writes a CSMPN header, GP offers
+Edit + Decode only and writes the bytes to `csm:edit:v1`, Save → Advance view ↗ → Open in Pro works;
+0 page errors. Not checked: the receivers on the deployed site (needs the shared origin) and a real
+iPhone/iPad (popup + standalone behaviour).
 
 ---
 
