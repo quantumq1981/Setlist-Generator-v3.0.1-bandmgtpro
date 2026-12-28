@@ -125,7 +125,7 @@ export async function startBridge({ origin, dirs = {}, port = 8173 }) {
     jobs.push({ id, code, settle: ({ v, e }) => { clearTimeout(timer); if (e !== undefined) reject(new Error('in the page: ' + e)); else resolve(v); } });
     give();
   });
-  return { url: `http://localhost:${port}`, state, ask, close: () => { server.closeAllConnections(); server.close(); } };
+  return { url: `http://localhost:${server.address().port}`, state, ask, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 /** What the checks use. `phone` = { open(url), shot(file) }. */
@@ -144,7 +144,8 @@ export function openPage(phone, bridge) {
           if (!loaded()) { console.log(`RESULT note Safari has not opened the page yet (${why})`); if (Date.now() > end) throw new Error('Safari never opened the page: ' + why); }
         }
       } else {
-        await bridge.ask(`void setTimeout(function () { location.href = ${JSON.stringify(url)}; }, 50)`, 30000);
+        // On a slow Mac the page is gone before its answer gets out. It went where it was sent; that is no crash.
+        await bridge.ask(`void setTimeout(function () { location.href = ${JSON.stringify(url)}; }, 50)`, 30000).catch((e) => { if (!/the page went away/.test(e.message)) throw e; });
         for (const end = Date.now() + 90000; !loaded(); await sleep(100)) if (Date.now() > end) throw new Error(`${url} did not load`);
       }
       await page.until('the page to load', () => document.readyState === 'complete', 90000);
