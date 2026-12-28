@@ -19,17 +19,21 @@ concurrency:
 jobs:
   safari:
     runs-on: macos-15
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [offlineFiles, linkedRecording, writerViews, keyControl, proFiles]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Let safaridriver run
         run: sudo safaridriver --enable
       - name: Check the live apps
-        run: node tools/iphone-check/run.mjs
+        run: node tools/iphone-check/run.mjs ${{ matrix.check }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: iphone-shots
+          name: iphone-shots-${{ matrix.check }}
           path: iphone-shots
           if-no-files-found: ignore
           retention-days: 7

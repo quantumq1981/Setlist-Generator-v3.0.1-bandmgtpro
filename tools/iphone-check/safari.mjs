@@ -34,8 +34,17 @@ async function call(method, path, body, timeout = 60000) {
 }
 
 export async function openSafari(phone) {
-  const driver = spawn('safaridriver', ['-p', String(PORT), '--diagnose'], { stdio: 'inherit' });
-  await sleep(1500);
+  const driver = spawn('safaridriver', ['-p', String(PORT)], { stdio: 'inherit' });
+  let gone = null;
+  driver.on('error', (e) => { gone = e.message; });
+  driver.on('exit', (code) => { gone = `safaridriver ended with ${code}`; });
+  // A busy Mac takes its time to start it; it is ready when it answers.
+  for (let ready = false, end = Date.now() + 90000; !ready; ) {
+    ready = await call('GET', '/status', undefined, 5000).then(() => true, () => false);
+    if (ready) break;
+    if (gone || Date.now() > end) throw new Error(gone || 'safaridriver did not answer within 90 s');
+    await sleep(500);
+  }
   const made = await call('POST', '/session', {
     capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': phone.udid } },
   }, 240000);

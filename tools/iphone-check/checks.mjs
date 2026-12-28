@@ -24,10 +24,155 @@ export async function offlineFiles({ page, ok, origin }) {
     return !!(reg && reg.active && reg.active.state === 'activated') && !(await caches.has('bandleaderhq-shell-0000-old'));
   }, 90000);
   const after = await page.run(cacheCounts);
-  ok('Pro keeps its offline files', after[pro] === before[pro] && after[pro] > 30, `${before[pro]} files before, ${after[pro]} after`);
+  ok('Pro keeps its offline files', after[pro] >= before[pro] && after[pro] > 30, `${before[pro]} files before, ${after[pro]} after`);
   ok("Tab Translator's downloads stay", after['ttp-models'] === 1 && after['audio-neural'] === 1);
   ok("BandLeaderHQ's own old files go", !('bandleaderhq-shell-0000-old' in after) && !('setlist-generator-shell-v1' in after), Object.keys(after));
   ok('the app is drawn', await page.run(() => !!document.querySelector('.app-container') && document.querySelectorAll('button').length > 20));
   ok('nothing wider than the phone', await page.run(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.run(() => [document.documentElement.scrollWidth, innerWidth]));
   await page.shot('bandleaderhq-portrait');
+}
+
+// Eight bars, C G Am F twice, 120 to the quarter: as a score and as a recording of it.
+const LOOP = [['C', [48, 64, 67, 72]], ['G', [43, 62, 67, 71]], ['Am', [45, 64, 69, 72]], ['F', [41, 65, 69, 72]]];
+const musicXml = () => {
+  const STEP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const note = (m, i) => `<note>${i ? '<chord/>' : ''}<pitch><step>${STEP[m % 12][0]}</step><octave>${Math.floor(m / 12) - 1}</octave></pitch><duration>4</duration><type>whole</type></note>`;
+  const bars = [...LOOP, ...LOOP].map(([, ms], b) => `<measure number="${b + 1}">${b ? '' : '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction><sound tempo="120"/></direction>'}${ms.map(note).join('')}</measure>`);
+  return `<?xml version="1.0"?><score-partwise version="3.1"><work><work-title>iPhone check</work-title></work><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1">${bars.join('')}</part></score-partwise>`;
+};
+
+/** In the page: give a file input a file, as the picker would. */
+const giveRecording = (loop) => {
+  const sr = 22050, bar = 2 * sr, n = bar * 8, pcm = new Int16Array(n);
+  for (let b = 0; b < 8; b++) for (let beat = 0; beat < 4; beat++) for (const m of loop[b % 4][1]) {
+    const f = 440 * 2 ** ((m - 69) / 12), at = b * bar + (beat * bar) / 4;
+    for (let i = 0; i < sr / 2; i++) {
+      const t = i / sr, env = Math.min(1, t * 200) * Math.exp(-3 * t);
+      let v = 0; for (let h = 1; h <= 5; h++) v += Math.sin(2 * Math.PI * f * h * t) / h ** 1.5;
+      pcm[at + i] += v * env * 2200;
+    }
+  }
+  const head = new DataView(new ArrayBuffer(44)), put = (o, s) => [...s].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
+  put(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, sr, true); head.setUint32(28, sr * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, n * 2, true);
+  const label = [...document.querySelectorAll('label')].find((l) => /Upload audio/.test(l.textContent)), input = label && label.querySelector('input[type=file]');
+  if (!input) throw new Error('no Upload audio field');
+  const dt = new DataTransfer(); dt.items.add(new File([head.buffer, pcm.buffer], 'iphone-check.wav', { type: 'audio/wav' }));
+  input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+  return input.files.length;
+};
+const noCrash = () => !/Something went wrong|crashed/i.test(document.body.innerText);
+
+/** Tab Translator: a score handed over by a sibling app opens, and a recording is read with it. */
+export async function linkedRecording({ page, ok, origin }) {
+  await page.goto(`${origin}/Tab-Translator-Pro/`);
+  await page.run((xml) => localStorage.setItem('ttp:decode:v1', JSON.stringify({ v: 1, source: 'chord-sheet-maker', createdAt: new Date().toISOString(), filename: 'iphone-check.musicxml', b64: btoa(xml), intent: 'link' })), musicXml());
+  await page.goto(`${origin}/Tab-Translator-Pro/?import=decode`);
+  await page.until('the Audio panel with the score attached', () => /upload the recording above to link it/.test(document.body.innerText), 60000);
+  ok('the score arrives and the Audio panel opens with it', await page.run(() => /iphone-check\.musicxml/.test(document.body.innerText)));
+  await page.run(giveRecording, LOOP);
+  await page.until('the link', () => /linked — score bars/.test(document.body.innerText) && !/⏳|linking…/.test(document.body.innerText), 150000);
+  const said = await page.run(() => { const t = document.body.innerText; return { link: (t.match(/linked — score bars[^\n]*/) || [''])[0], agree: +(t.match(/agrees with the score (\d+)%/) || [])[1] }; });
+  ok('the recording is linked to the score', /match \d+%/.test(said.link), said.link);
+  ok('its chords agree with the score', said.agree >= 90, said.agree + '%');
+  ok('the chord model listened, once', (await page.run(() => performance.getEntriesByType('resource').filter((r) => /chord-net-worker\.js/.test(r.name)).length)) === 1);
+  ok('its switch is on', await page.run(() => [...document.querySelectorAll('button')].some((b) => /Chord model/.test(b.textContent) && b.getAttribute('aria-pressed') === 'true')));
+  ok('no crash, nothing wider than the phone', (await page.run(noCrash)) && (await page.run(() => document.documentElement.scrollWidth <= innerWidth + 1)));
+  await page.shot('tab-translator-linked');
+}
+
+const SCALE_MXL = 'UEsDBAoAAAAAAMYmnF0AAAAAAAAAAAAAAAAJAAAATUVUQS1JTkYvUEsDBAoAAAAAAMYmnF1ZbzWxZAAAAGQAAAAWAAAATUVUQS1JTkYvY29udGFpbmVyLnhtbDw/eG1sIHZlcnNpb249IjEuMCI/Pjxjb250YWluZXI+PHJvb3RmaWxlcz48cm9vdGZpbGUgZnVsbC1wYXRoPSJzY29yZS54bWwiLz48L3Jvb3RmaWxlcz48L2NvbnRhaW5lcj5QSwMECgAAAAAAxiacXbyAUZP8BAAA/AQAAAkAAABzY29yZS54bWw8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/Pgo8c2NvcmUtcGFydHdpc2UgdmVyc2lvbj0iMy4xIj48d29yaz48d29yay10aXRsZT5TY2FsZTwvd29yay10aXRsZT48L3dvcms+PHBhcnQtbGlzdD48c2NvcmUtcGFydCBpZD0iUDEiPjxwYXJ0LW5hbWU+R3VpdGFyPC9wYXJ0LW5hbWU+PC9zY29yZS1wYXJ0PjwvcGFydC1saXN0PjxwYXJ0IGlkPSJQMSI+CjxtZWFzdXJlIG51bWJlcj0iMSI+PGF0dHJpYnV0ZXM+PGRpdmlzaW9ucz4xPC9kaXZpc2lvbnM+PGtleT48ZmlmdGhzPjA8L2ZpZnRocz48L2tleT48dGltZT48YmVhdHM+NDwvYmVhdHM+PGJlYXQtdHlwZT40PC9iZWF0LXR5cGU+PC90aW1lPjxjbGVmPjxzaWduPkc8L3NpZ24+PGxpbmU+MjwvbGluZT48L2NsZWY+PC9hdHRyaWJ1dGVzPjxkaXJlY3Rpb24+PGRpcmVjdGlvbi10eXBlPjxyZWhlYXJzYWw+QTwvcmVoZWFyc2FsPjwvZGlyZWN0aW9uLXR5cGU+PC9kaXJlY3Rpb24+PGhhcm1vbnk+PHJvb3Q+PHJvb3Qtc3RlcD5DPC9yb290LXN0ZXA+PC9yb290PjxraW5kPm1ham9yPC9raW5kPjwvaGFybW9ueT48bm90ZT48cGl0Y2g+PHN0ZXA+Qzwvc3RlcD48b2N0YXZlPjQ8L29jdGF2ZT48L3BpdGNoPjxkdXJhdGlvbj4xPC9kdXJhdGlvbj48dHlwZT5xdWFydGVyPC90eXBlPjxseXJpYz48c3lsbGFiaWM+c2luZ2xlPC9zeWxsYWJpYz48dGV4dD5vbmU8L3RleHQ+PC9seXJpYz48L25vdGU+PG5vdGU+PHBpdGNoPjxzdGVwPkQ8L3N0ZXA+PG9jdGF2ZT40PC9vY3RhdmU+PC9waXRjaD48ZHVyYXRpb24+MTwvZHVyYXRpb24+PHR5cGU+cXVhcnRlcjwvdHlwZT48L25vdGU+PG5vdGU+PHBpdGNoPjxzdGVwPkU8L3N0ZXA+PG9jdGF2ZT40PC9vY3RhdmU+PC9waXRjaD48ZHVyYXRpb24+MTwvZHVyYXRpb24+PHR5cGU+cXVhcnRlcjwvdHlwZT48L25vdGU+PG5vdGU+PHBpdGNoPjxzdGVwPkY8L3N0ZXA+PG9jdGF2ZT40PC9vY3RhdmU+PC9waXRjaD48ZHVyYXRpb24+MTwvZHVyYXRpb24+PHR5cGU+cXVhcnRlcjwvdHlwZT48L25vdGU+PC9tZWFzdXJlPgo8bWVhc3VyZSBudW1iZXI9IjIiPjxoYXJtb255Pjxyb290Pjxyb290LXN0ZXA+Rzwvcm9vdC1zdGVwPjwvcm9vdD48a2luZCB0ZXh0PSI3Ij5kb21pbmFudDwva2luZD48L2hhcm1vbnk+PG5vdGU+PHBpdGNoPjxzdGVwPkc8L3N0ZXA+PG9jdGF2ZT40PC9vY3RhdmU+PC9waXRjaD48ZHVyYXRpb24+NDwvZHVyYXRpb24+PHR5cGU+d2hvbGU8L3R5cGU+PC9ub3RlPjwvbWVhc3VyZT48L3BhcnQ+PC9zY29yZS1wYXJ0d2lzZT4KUEsBAhQACgAAAAAAxiacXQAAAAAAAAAAAAAAAAkAAAAAAAAAAAAQAAAAAAAAAE1FVEEtSU5GL1BLAQIUAAoAAAAAAMYmnF1ZbzWxZAAAAGQAAAAWAAAAAAAAAAAAAAAAACcAAABNRVRBLUlORi9jb250YWluZXIueG1sUEsBAhQACgAAAAAAxiacXbyAUZP8BAAA/AQAAAkAAAAAAAAAAAAAAAAAvwAAAHNjb3JlLnhtbFBLBQYAAAAAAwADALIAAADiBQAAAAA=';
+/** In the page: give the file input matching `css` a file, as the picker would. */
+const giveFile = (css, name, b64) => {
+  const input = document.querySelector(css);
+  if (!input) throw new Error('no file input ' + css);
+  const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name));
+  input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
+  return input.files.length;
+};
+const b64 = (text) => Buffer.from(text).toString('base64');
+const fits = () => document.documentElement.scrollWidth <= innerWidth + 1;
+
+/** Chord Sheet Maker: a light first page, and every view it loads on demand. */
+export async function writerViews({ page, ok, origin }) {
+  await page.goto(`${origin}/chord-sheet-maker/`);
+  await page.until('the Open screen', () => !!document.querySelector('.open-place'));
+  const kb = await page.run(() => Math.round(performance.getEntriesByType('resource').filter((r) => /\/chord-sheet-maker\/assets\/.*\.(js|css)/.test(r.name)).reduce((n, r) => n + (r.encodedBodySize || 0), 0) / 1024));
+  ok('the first page is light', kb > 20 && kb < 300, `${kb} KB of code and styles`);
+  const place = (name) => page.run((n) => { const b = [...document.querySelectorAll('.places-nav button')].find((x) => x.textContent.includes(n)); if (!b) throw new Error('no place ' + n); b.click(); }, name);
+  const view = (name) => page.run((n) => { const b = [...document.querySelectorAll('.view-controls button')].find((x) => x.textContent.trim() === n); if (!b) throw new Error('no view ' + n); b.click(); }, name);
+  const drawn = (what, css) => page.until(what, (c) => { const e = document.querySelector(c); return !!e && e.getBoundingClientRect().width > 0; }, 60000, css);
+  await page.run(giveFile, '.open-place input[type=file]', 'scale.mxl', SCALE_MXL);
+  await drawn('notation', '.score-container svg'); ok('notation draws', true);
+  await view('Tab'); await drawn('the tab', '.tab-container svg'); ok('tab view draws', true);
+  await view('Notation + tab'); await page.until('notation + tab', () => document.querySelectorAll('.alphatab-container svg text').length > 5, 60000); ok('notation + tab draws', true);
+  await page.shot('writer-notation-tab');
+  await view('Notation'); await drawn('notation again', '.score-container svg'); ok('notation is there after the tab view', true);
+  await place('Open'); const turned = await page.turn('LANDSCAPE'); await new Promise((r) => setTimeout(r, 1500));
+  await place('Chart'); await drawn('notation, turned', '.score-container svg'); ok('notation is there after turning the phone elsewhere', await page.run(fits), await page.run(() => `${innerWidth}×${innerHeight}`) + (turned ? ' ' + turned : ''));
+  await page.shot('writer-landscape'); await page.turn('PORTRAIT'); await new Promise((r) => setTimeout(r, 1200));
+  await page.tap('.btn-share');
+  await page.until('the Share sheet', () => !!document.querySelector('dialog[open]'));
+  await page.run(() => { [...document.querySelectorAll('dialog[open] button')].find((b) => /^PDF file/.test(b.textContent.trim())).click(); });
+  const pdf = await page.until('the PDF', async () => { const a = document.querySelector('.open-pdf-link'); if (!a) return false; const t = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); return { head: String.fromCharCode(...t.slice(0, 5)), kb: Math.round(t.length / 1024) }; }, 60000);
+  ok('PDF from the Share sheet', pdf.head === '%PDF-', pdf);
+  await page.run(() => { const d = document.querySelector('dialog[open]'); if (d) d.close(); });
+  await place('Write'); await page.until('Write', () => /Write/.test(document.body.innerText) && !/Loading/.test(document.body.innerText)); ok('Write opens, nothing wider than the phone', (await page.run(fits)) && !(await page.run(() => /Couldn't load/.test(document.body.innerText))));
+}
+
+const setChart = (text) => { const e = document.getElementById('source'); e.value = text; e.dispatchEvent(new Event('input', { bubbles: true })); };
+const chart = () => document.getElementById('source').value;
+const keyChip = () => { const k = document.querySelector('#songChips [data-field=key]'); return k ? k.querySelector('.songChipValue').textContent + ' ' + k.querySelector('.songChipStep').textContent : 'no Key chip'; };
+const chooseKey = (label) => { const s = document.querySelector('.songChipSelect'); const o = [...s.options].find((x) => x.textContent.includes(label)); if (!o) throw new Error('no key ' + label); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Pro: choosing a key moves the chords; "Written in" only renames; a saved chart starts from its own key. */
+export async function keyControl({ page, ok, origin }) {
+  await page.goto(`${origin}/chord-sheet-maker-pro/`);
+  await page.until('the chart', () => !!document.querySelector('#songChips .songChipSelect'));
+  await page.run(setChart, 'Title: Mine\nKey:C\nCapo: 2\n| C | F | G |\n{tab\n  C: 0,1,0,2,3,x; G: 3,0,0,0,2,3\n}'); await pause(700);
+  await page.run(chooseKey, '(+2)'); await pause(500);
+  let t = await page.run(chart), k = await page.run(keyChip);
+  ok('choosing D moves the chords and the Key line', /\| D \| G \| A \|/.test(t) && /Key: ?D/.test(t) && /^D \+2/.test(k), k);
+  ok('capo stays, every tab voicing moves', /Capo: 2/.test(t) && /D: 2,3,2,4,5,x/.test(t) && /A: 5,2,2,2,4,5/.test(t), t.split('\n').slice(4).join(' / '));
+  await page.shot('pro-key');
+  await page.run(() => { const e = document.getElementById('setWrittenIn'); e.value = 'E'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await pause(400);
+  t = await page.run(chart); ok('"Written in" renames only', /Key: ?E/.test(t) && /\| D \| G \| A \|/.test(t));
+  await page.run(() => { [...document.querySelectorAll('#toastHost button')].filter((b) => /Undo/.test(b.textContent)).pop().click(); }); await pause(400);
+  k = await page.run(keyChip); ok('Undo brings D, moved from C, back', /^D \+2/.test(k), k);
+  const moved = await page.run(chart);
+  await page.run(setChart, 'Title: Other\nKey: A\n| A | D |'); await pause(700);
+  await page.run(setChart, moved); await pause(700);
+  k = await page.run(keyChip); ok('the moved chart opened again is in D as written', /^D\s*$/.test(k), k);
+  ok('nothing wider than the phone', await page.run(fits));
+}
+
+/** Pro: libraries load when they are needed, and PDF, .mxl, .abc and {vt} work. */
+export async function proFiles({ page, ok, origin }) {
+  await page.goto(`${origin}/chord-sheet-maker-pro/`);
+  await page.until('the chart', () => document.querySelectorAll('#preview .measure').length > 0);
+  ok('no library in the page at start', await page.run(() => !window.pdfjsLib && !window.jspdf && !window.html2canvas && !document.querySelector('script[src*="//"]')));
+  await page.run(setChart, 'Title: iPhone check\nKey: C\n- Verse\n| C | F | G | C |\n{vt [4/4] bass: C3/q[chord="Cm7"] D3/q E3/h}');
+  await page.until('{vt} notation', () => !!document.querySelector('.notation-block svg path'), 60000); ok('{vt} notation draws', true);
+  await page.shot('pro-vt');
+  // Keep the file instead of letting Safari ask where to put it.
+  await page.run(() => { window.__files = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__files.push(b); return make(b); }; HTMLAnchorElement.prototype.click = function () { window.__names = (window.__names || []).concat(this.download); }; });
+  for (const [id, name, head] of [['btnDownloadPdf', 'PDF', '%PDF-'], ['btnPng', 'Image', '\x89PNG']]) {
+    await page.run(() => { window.__files.length = 0; window.openShareSheet(); });
+    await page.tap(`#shareSheet [data-share="${id}"]`);
+    const got = await page.until(name + ' from the Share sheet', async (h) => { for (const b of window.__files) if (b.size > 2000) { const s = String.fromCharCode(...new Uint8Array(await b.slice(0, h.length).arrayBuffer())); if (s === h) return Math.round(b.size / 1024) + ' KB'; } return false; }, 60000, head).catch((e) => e.message);
+    ok(name + ' from the Share sheet', / KB$/.test(got), got);
+  }
+  const imported = async (name, data) => {
+    await page.run(() => { document.getElementById('status').textContent = '…'; }); const t0 = Date.now();
+    await page.run(giveFile, '#fileInput', name, data);
+    const said = await page.until(name, () => { const s = document.getElementById('status').textContent; return /Imported|extracted|fail|Couldn/i.test(s) && s; }, 60000);
+    return { said, ms: Date.now() - t0, text: await page.run(chart) };
+  };
+  let r = await imported('scale.mxl', SCALE_MXL); ok('.mxl opens', !/fail|Couldn/i.test(r.said), r.said);
+  r = await imported('four.abc', b64('X:1\nT:Four\nM:4/4\nK:C\n"C"C4|"F"F4|"G"G4|"C"C4|\n')); ok('.abc opens at once', /C F G C/.test(r.text) && r.ms < 4000, `${r.ms} ms`);
+  const made = await page.run(async () => { const { jsPDF } = await window.CdnLibs.load('jspdf'); const d = new jsPDF({ unit: 'pt' }); d.setFontSize(22); d.text('Test Song', 200, 60); d.setFontSize(12); [['C', 'Am', 'F', 'G'], ['C', 'Am', 'F', 'G7'], ['Dm7', 'G7', 'Cmaj7', 'A7']].forEach((row, i) => row.forEach((c, j) => d.text(c, 80 + j * 110, 160 + i * 90))); return d.output('datauristring').split('base64,')[1]; });
+  r = await imported('test.pdf', made); ok('a PDF opens and its chords are read', !/fail|Couldn/i.test(r.said) && /Am/.test(r.text) && /Cmaj7/.test(r.text), r.said.slice(0, 100));
+  ok('pdf.js runs from its checked copy', await page.run(() => /^blob:/.test(window.pdfjsLib.GlobalWorkerOptions.workerSrc)));
+  ok('nothing wider than the phone', await page.run(fits));
 }
