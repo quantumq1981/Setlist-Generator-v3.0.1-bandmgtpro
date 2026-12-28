@@ -65,7 +65,7 @@ test('every file the worker stores for offline use exists, the header logo among
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const list = [...sw.match(/const SHELL_ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map((m) => m[1]).filter(Boolean);
   assert.ok(list.length > 4);
-  for (const f of list) assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in sw.js but missing`); // one missing file fails the whole install
+  for (const f of list) assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in sw.js but missing`); // the install skips a missing file without a word
   const logo = fs.readFileSync(path.join(root, 'index.src.html'), 'utf8').match(/className="brand-logo" src="([^"]+)" alt="([^"]+)"/);
   assert.ok(list.includes(logo[1]), `${logo[1]} is not stored for offline use`);
   assert.equal(logo[2], 'Band Maverick Pro');

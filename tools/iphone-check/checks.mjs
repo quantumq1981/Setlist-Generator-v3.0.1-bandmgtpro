@@ -6,7 +6,7 @@ const cacheCounts = async () => {
   return out;
 };
 
-/** A BandLeaderHQ release removes its own old offline files and nobody else's (§9bl). */
+/** A Band Maverick Pro release removes its own old offline files and nobody else's (§9bl). */
 export async function offlineFiles({ page, ok, origin }) {
   await page.goto(`${origin}/chord-sheet-maker-pro/`);
   const pro = await page.until('Pro to keep its files offline', async () => {
@@ -19,19 +19,53 @@ export async function offlineFiles({ page, ok, origin }) {
   });
   const before = await page.run(cacheCounts);
   await page.goto(`${origin}/Setlist-Generator-v3.0.1-bandmgtpro/`);
-  await page.until('BandLeaderHQ to install and clear its old files', async () => {
+  await page.until('Band Maverick Pro to install and clear its old files', async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     return !!(reg && reg.active && reg.active.state === 'activated') && !(await caches.has('bandleaderhq-shell-0000-old'));
   }, 90000);
   const after = await page.run(cacheCounts);
   ok('Pro keeps its offline files', after[pro] >= before[pro] && after[pro] > 30, `${before[pro]} files before, ${after[pro]} after`);
   ok("Tab Translator's downloads stay", after['ttp-models'] === 1 && after['audio-neural'] === 1);
-  ok("BandLeaderHQ's own old files go", !('bandleaderhq-shell-0000-old' in after) && !('setlist-generator-shell-v1' in after), Object.keys(after));
+  ok("Band Maverick Pro's own old files go", !('bandleaderhq-shell-0000-old' in after) && !('setlist-generator-shell-v1' in after), Object.keys(after));
   ok('the app is drawn', await page.run(() => !!document.querySelector('.app-container') && document.querySelectorAll('button').length > 20));
   const logo = await page.run(() => { const i = document.querySelector('.brand-logo'); return i ? [i.alt, i.naturalWidth] : null; });
   ok('the header shows its logo', !!logo && logo[1] > 0, logo);
   ok('nothing wider than the phone', await page.run(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.run(() => [document.documentElement.scrollWidth, innerWidth]));
-  await page.shot('bandleaderhq-portrait');
+  await page.shot('band-maverick-portrait');
+}
+
+/** Band Maverick Pro: in Stage Mode with a chart open, the song's title is readable and Exit can be tapped (§9bm). */
+export async function stageExit({ page, ok, origin }) {
+  const app = `${origin}/Setlist-Generator-v3.0.1-bandmgtpro/`;
+  await page.goto(app); await page.until('the app', () => !!document.querySelector('.app-container'));
+  await page.run(async () => {
+    const chart = { id: 'iphone-check-chart', name: 'chords.cho', mime: 'text/plain', size: 60, kind: 'lead_sheet' };
+    const song = { id: 's1', status: 'active', title: 'Since I’ve Been Loving You / The Lemon Song', artist: 'Led Zeppelin', duration: 7, style: 'slow blues', key: 'Cm', bpm: '112', attachments: [chart] };
+    localStorage.setItem('setlist_bands_v3', JSON.stringify([{ id: 'b1', name: 'iPhone check' }]));
+    localStorage.setItem('setlist_activeBandId_v3', '"b1"');
+    localStorage.setItem('setlist_band_songs_v3_b1', JSON.stringify([song]));
+    localStorage.setItem('setlist_band_settings_v3_b1', JSON.stringify({ numSets: 1, setDuration: 15, setDurations: [15], setLengthMode: 'library' }));
+    await new Promise((done, no) => {
+      const q = indexedDB.open('bandleaderhq', 2);
+      q.onupgradeneeded = () => { for (const n of ['attachments', 'annotations']) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); };
+      q.onerror = () => no(q.error);
+      q.onsuccess = () => { const t = q.result.transaction('attachments', 'readwrite'); t.objectStore('attachments').put({ __att: 1, type: chart.mime, bytes: new TextEncoder().encode('{title: Lemon}\n[Cm]Working from [Fm]seven\n').buffer }, chart.id); t.oncomplete = () => { q.result.close(); done(); }; t.onerror = () => no(t.error); };
+    });
+  });
+  await page.goto(app); await page.until('the seeded song', () => /Lemon Song/.test(document.body.innerText));
+  await page.run(() => { [...document.querySelectorAll('button')].find((b) => /Generate Setlists/.test(b.textContent)).click(); });
+  await page.until('a setlist', () => !!document.querySelector('.stage-mode-btn'));
+  await page.run(() => document.querySelector('.stage-mode-btn').click());
+  await page.until('the chart on stage', () => /Working from/.test((document.querySelector('[data-testid="stage-chart"]') || document.body).innerText) && !!document.querySelector('.stage-chart-bar'));
+  const bar = await page.run(() => {
+    const el = document.querySelector('.stage-chart-bar'), off = [...el.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0 || !(top && (top === b || b.contains(top))); }).map((b) => b.textContent.trim());
+    return { off, title: Math.round(el.querySelector('.stage-chart-title').getBoundingClientRect().width), exit: [...el.querySelectorAll('button')].some((b) => /Exit/.test(b.textContent)) };
+  });
+  await page.shot('band-maverick-stage');
+  ok('every Stage Mode button is on the screen, Exit too', bar.exit && !bar.off.length, bar);
+  ok('the song title is readable', bar.title >= 110, bar.title + ' px');
+  await page.run(() => { [...document.querySelectorAll('.stage-chart-bar button')].find((b) => /Exit/.test(b.textContent)).click(); });
+  await page.until('Stage Mode to close', () => !document.querySelector('[data-testid="stage-chart"]'), 5000); ok('Exit leaves Stage Mode', true);
 }
 
 // Eight bars, C G Am F twice, 120 to the quarter: as a score and as a recording of it.

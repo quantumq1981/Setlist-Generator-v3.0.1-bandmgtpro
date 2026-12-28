@@ -2799,14 +2799,15 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
   cache prefixes, the backup's `app`, channel names, the URL path. `test/brand.test.js` holds both halves.
 - **Logo:** `assets/band-maverick-pro-logo.webp` (the owner's second, orange version; clear background, so `.brand-logo` lost its
   radial mask). `icon-512.png` / `icon-64.png` = its treble clef; `og-image.jpg` = the full artwork. The old logo and monogram files
-  are gone, from `sw.js` `SHELL_ASSETS` too; a test fails if a listed offline file is missing (one missing file makes the
-  whole worker install fail). An icon already on a home screen keeps its old picture and name until it is added again, and on an
+  are gone, from `sw.js` `SHELL_ASSETS` too; a test fails if a listed offline file is missing (the worker
+  skips it without a word, so it would only show up offline). An icon already on a home screen keeps its old picture and name until it is added again, and on an
   iPhone **removing that icon removes the data saved in it: Backup first**.
 - **`tools/iphone-check/` + `.github/workflows/iphone-check.yml`**: opens the live family apps in Safari on a simulated iPhone
   (GitHub's Intel Mac; the Apple-silicon ones are often all taken). `run.mjs <check…>` boots the phone, `bridge.mjs` passes the live
   site through a local address with a small script in the page that runs the steps (Apple's own driver wouldn't start there), and
-  `checks.mjs` holds one check per area: offlineFiles, linkedRecording, writerViews, keyControl, proFiles. Pick them on the
-  workflow's `CHECKS:` line. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
+  `checks.mjs` holds one check per area: offlineFiles, stageExit, linkedRecording, writerViews, keyControl, proFiles. Start it by hand
+  with the ones you want (`gh api -X POST …/workflows/iphone-check.yml/dispatches -f ref=main -f 'inputs[checks]=…'`); GitHub cancels a
+  run that has waited 15 minutes for a Mac, so ask again. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
   policy is off during a check.
 
 ---
@@ -2825,6 +2826,9 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 - Dead code: `gmailThreadHasReply` (its tests now ask `gmailClassifyThread(...).replied`), `SET_LENGTH_MODES`, the
   replace-mode state, unused counters, 6 CSS classes. `midiControlChange` is unused too but has a test; left.
 - Tests: `test/retired-stores.test.js`.
+- **Stage Mode's top bar on phones.** With a chart open the title had no room at all and ✕ Exit was off the screen (at 390 px with an image, PDF
+  or chord sheet), with no Escape key to leave by. Under 700 px the title and key now have the first line and the buttons the second.
+  `tools/ui-audit/stage-bar.js` (`npm run stage-bar`) opens real charts at 320, 390, 430 and 820 px and fails if any button is unreachable.
 
 ---
 

@@ -682,6 +682,15 @@
     .stage-chart-sub { font-size: .78rem; opacity: .62; display: flex; gap: .5rem; flex-shrink: 0; align-items: center; }
     .stage-chart-sub .sc-key { color: #8ab4ff; font-weight: 700; opacity: 1; }
     .stage-chart-spacer { flex: 1; min-width: .3rem; }
+    /* Phones: the title and key on the first line, the buttons under them. On one line there was no room for the title
+       and ✕ Exit was off the screen, with no Escape key to leave by (tools/ui-audit/stage-bar.js). */
+    @media (max-width: 700px) {
+      .stage-chart-bar { flex-wrap: wrap; gap: .35rem .25rem; padding: .4rem .5rem; }
+      .stage-chart-title { order: -3; flex: 1 1 0; }
+      .stage-chart-sub { order: -2; }
+      .stage-chart-spacer { order: -1; flex: 0 0 100%; min-width: 0; }
+      .stage-exit { margin-left: auto; }
+    }
     .stage-ctrl {
       background: rgba(128,128,128,.14); border: 1px solid rgba(128,128,128,.24);
       color: var(--sc-fg); border-radius: 7px; padding: .34rem .62rem; font-size: .82rem;
@@ -14082,7 +14091,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             )}
             <button className="stage-ctrl" onClick={() => setFit(f => f === 'width' ? 'page' : 'width')} title="Fit width / whole page (F)" data-testid="stage-fit">{fit === 'width' ? '↔ Width' : '⤢ Page'}</button>
             <button className="stage-ctrl" onClick={() => setContrast(c => STAGE_CONTRASTS[(STAGE_CONTRASTS.indexOf(c) + 1) % STAGE_CONTRASTS.length])} title="Contrast (dark / amber / light)" data-testid="stage-contrast">{STAGE_CONTRAST_ICON[contrast]}</button>
-            <button className="stage-ctrl" onClick={onClose} title="Exit Stage Mode (Esc)">✕ Exit</button>
+            <button className="stage-ctrl stage-exit" onClick={onClose} title="Exit Stage Mode (Esc)">✕ Exit</button>
           </div>
 
           {err && <div className="stage-err-toast" role="alert" onClick={() => setErr('')}>{err}</div>}
