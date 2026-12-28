@@ -59,3 +59,14 @@ test('a new release clears BandLeaderHQ\'s own old shells, under every name it h
   assert.ok(w.store.has(w.current.shell) && w.store.has(w.current.cdn), 'the current two stay');
   for (const k of OTHERS) assert.ok(w.store.has(k), `${k} belongs to another app`);
 });
+
+test('every file the worker stores for offline use exists, the header logo among them', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const list = [...sw.match(/const SHELL_ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map((m) => m[1]).filter(Boolean);
+  assert.ok(list.length > 4);
+  for (const f of list) assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in sw.js but missing`); // one missing file fails the whole install
+  const logo = fs.readFileSync(path.join(root, 'index.src.html'), 'utf8').match(/className="brand-logo" src="([^"]+)" alt="([^"]+)"/);
+  assert.ok(list.includes(logo[1]), `${logo[1]} is not stored for offline use`);
+  assert.equal(logo[2], 'Band Maverick Pro');
+});

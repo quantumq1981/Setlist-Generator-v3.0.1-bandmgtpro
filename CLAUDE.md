@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-28 (**new name, Band Maverick Pro: header logo swapped, the rest of the rename pending** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2792,6 +2792,21 @@ iPhone/iPad (popup + standalone behaviour).
 Chromium before the fix. Now only caches whose name starts with one of `OWN_CACHE_PREFIXES` go
 (`bandleaderhq-`, and the older `setlist-generator-shell-`); **a rename of the app adds a prefix and
 never removes one**. `test/service-worker.test.js` runs the real `sw.js` against fake caches.
+
+## 9bo. Change log — 2026-12 Band Maverick Pro logo + iPhone checks on GitHub's Macs
+
+- **The app's new name is "Band Maverick Pro"** (owner, 2026-12-28; domain not bought yet). Only the header logo and its
+  alt text changed: `assets/band-maverick-pro-logo.webp` (clear background, so `.brand-logo` lost its radial mask);
+  `bandleaderhq-logo.jpg` is gone, from `sw.js` `SHELL_ASSETS` too. A new test fails if a listed offline file is missing (one
+  missing file makes the whole worker install fail). **Still "BandLeaderHQ", pending the owner's answer on how far the name
+  goes:** page title, manifest, icons, social card, in-app text, the other apps' buttons (`APP_NAMES` in the family
+  contract). Never rename storage keys, cache prefixes, channel names or the URL path with it.
+- **`tools/iphone-check/` + `.github/workflows/iphone-check.yml`**: opens the live family apps in Safari on a simulated iPhone
+  (GitHub's Intel Mac; the Apple-silicon ones are often all taken). `run.mjs <check…>` boots the phone, `bridge.mjs` passes the live
+  site through a local address with a small script in the page that runs the steps (Apple's own driver wouldn't start there), and
+  `checks.mjs` holds one check per area: offlineFiles, linkedRecording, writerViews, keyControl, proFiles. Pick them on the
+  workflow's `CHECKS:` line. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
+  policy is off during a check.
 
 ---
 

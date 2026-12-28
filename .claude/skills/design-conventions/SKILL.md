@@ -124,9 +124,9 @@ recoloring a genre means updating all three (badge slug = `style.replace(/\s+/g,
   hero **as heavily blurred, dimmed atmosphere** on `.ide-background::before`
   (`assets/bandleaderhq-hero.jpg`, 131 KB, `blur(26px) brightness(0.5) opacity(0.55)`),
   so no legible wordmark competes with the crisp header logo; content panels keep their
-  opaque `--secondary` surfaces on top. The crisp 3D-chrome hero belongs to the header
-  logo (`assets/bandleaderhq-logo.jpg`, a cropped wordmark feathered with a radial CSS
-  mask), splash, and OG image — **never sharp and full-bleed behind data**. If you touch
+  opaque `--secondary` surfaces on top. The crisp header logo is the owner's **Band Maverick
+  Pro** mark (`assets/band-maverick-pro-logo.webp`, clear background, no CSS mask). A sharp hero
+  belongs to a splash or the OG image — **never sharp and full-bleed behind data**. If you touch
   the backdrop, keep the blur/dim heavy; do not drop a sharp photo behind the app.
 - **Icons:** `assets/icon.svg` (scalable favicon), `assets/icon-square.svg` (full-bleed
   raster source), `assets/icon-512.png` (PWA/Apple), `assets/og-image.png` (social).
