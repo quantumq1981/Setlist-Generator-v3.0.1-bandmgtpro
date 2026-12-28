@@ -1,10 +1,14 @@
 # Opens the live family apps in Safari on a simulated iPhone and checks them (tools/iphone-check).
-# GitHub's Macs come with the simulators. Run it from the Actions tab, or by changing the checks on
+# GitHub's Macs come with the simulators. Run it from the Actions tab (Run workflow), or by changing it on
 # a claude/ branch. It only reads the public sites: it deploys nothing and has no secrets.
 name: iPhone check
 
 on:
   workflow_dispatch:
+    inputs:
+      checks:
+        description: 'Checks to run: offlineFiles linkedRecording writerViews keyControl proFiles'
+        default: offlineFiles linkedRecording writerViews keyControl proFiles
   push:
     branches: ['claude/**']
     paths: ['tools/iphone-check/**', '.github/workflows/iphone-check.yml']
@@ -21,8 +25,8 @@ jobs:
     # Intel: GitHub's Apple-silicon Macs are often all taken, and it cancels a job after 15 minutes' wait.
     runs-on: macos-15-intel
     env:
-      # The checks to run: those whose changes are live.
-      CHECKS: linkedRecording
+      # Started by hand: the checks asked for. On a push: these.
+      CHECKS: ${{ inputs.checks || 'linkedRecording' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

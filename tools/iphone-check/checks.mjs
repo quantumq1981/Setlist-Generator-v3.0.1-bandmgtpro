@@ -28,6 +28,8 @@ export async function offlineFiles({ page, ok, origin }) {
   ok("Tab Translator's downloads stay", after['ttp-models'] === 1 && after['audio-neural'] === 1);
   ok("BandLeaderHQ's own old files go", !('bandleaderhq-shell-0000-old' in after) && !('setlist-generator-shell-v1' in after), Object.keys(after));
   ok('the app is drawn', await page.run(() => !!document.querySelector('.app-container') && document.querySelectorAll('button').length > 20));
+  const logo = await page.run(() => { const i = document.querySelector('.brand-logo'); return i ? [i.alt, i.naturalWidth] : null; });
+  ok('the header shows its logo', !!logo && logo[1] > 0, logo);
   ok('nothing wider than the phone', await page.run(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.run(() => [document.documentElement.scrollWidth, innerWidth]));
   await page.shot('bandleaderhq-portrait');
 }
