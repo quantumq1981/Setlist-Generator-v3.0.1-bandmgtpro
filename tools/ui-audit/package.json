@@ -8,6 +8,7 @@
     "regress": "node regress.js out",
     "stage-bar": "node stage-bar.js out",
     "contrast": "node contrast.js",
+    "hub-inbox": "node hub-inbox.js",
     "loadtime": "node loadtime.js '{\"current\":\"../..\"}' '[1,4]' 5"
   },
   "dependencies": {
