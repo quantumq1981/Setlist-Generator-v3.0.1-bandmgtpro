@@ -11,7 +11,7 @@ const { algorithm } = require('./helpers.js');
 const {
   GMAIL_REPLY_CHECK_COOLDOWN_MS,
   gmailB64Utf8, gmailBase64Url, gmailEncodeHeader, gmailBuildRfc2822,
-  gmailThreadHasReply, gmailReplyCheckCandidates,
+  gmailClassifyThread, gmailReplyCheckCandidates,
 } = algorithm;
 
 const b64decodeUtf8 = (b64) => Buffer.from(b64, 'base64').toString('utf8');
@@ -61,21 +61,21 @@ const mkThread = (froms) => ({
   messages: froms.map((f) => ({ payload: { headers: [{ name: 'From', value: f }] } })),
 });
 
-test('gmailThreadHasReply: false while only the connected user has written', () => {
+test('gmailClassifyThread reply: false while only the connected user has written', () => {
   const t = mkThread(['Chris Zemba <me@gmail.com>', 'me@gmail.com']);
-  assert.equal(gmailThreadHasReply(t, 'me@gmail.com'), false);
+  assert.equal(gmailClassifyThread(t, 'me@gmail.com').replied, false);
 });
 
-test('gmailThreadHasReply: true when a foreign From appears (display-name form, any case)', () => {
+test('gmailClassifyThread reply: true when a foreign From appears (display-name form, any case)', () => {
   const t = mkThread(['me@gmail.com', 'Booker Sue <SUE@venue.com>']);
-  assert.equal(gmailThreadHasReply(t, 'Me@Gmail.com'), true);
+  assert.equal(gmailClassifyThread(t, 'Me@Gmail.com').replied, true);
 });
 
-test('gmailThreadHasReply: safe on malformed input', () => {
-  assert.equal(gmailThreadHasReply(null, 'me@gmail.com'), false);
-  assert.equal(gmailThreadHasReply({}, 'me@gmail.com'), false);
-  assert.equal(gmailThreadHasReply(mkThread(['x@y.com']), ''), false);
-  assert.equal(gmailThreadHasReply({ messages: [{}, { payload: {} }] }, 'me@gmail.com'), false);
+test('gmailClassifyThread reply: safe on malformed input', () => {
+  assert.equal(gmailClassifyThread(null, 'me@gmail.com').replied, false);
+  assert.equal(gmailClassifyThread({}, 'me@gmail.com').replied, false);
+  assert.equal(gmailClassifyThread(mkThread(['x@y.com']), '').replied, false);
+  assert.equal(gmailClassifyThread({ messages: [{}, { payload: {} }] }, 'me@gmail.com').replied, false);
 });
 
 test('gmailReplyCheckCandidates picks only contacted venues with a Gmail threadId, honoring the cooldown', () => {

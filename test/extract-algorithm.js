@@ -142,7 +142,7 @@ for (const g of [
   'gmailB64Utf8', 'gmailBase64Url', 'gmailEncodeHeader', 'gmailBuildRfc2822',
   'GMAIL_REPLY_HEADERS', 'GMAIL_BOUNCE_LOCAL_RE', 'GMAIL_BOUNCE_SUBJECT_RE', 'GMAIL_AUTO_LOCAL_RE', 'GMAIL_AUTO_SUBJECT_RE',
   'gmailMessageKind', 'gmailClassifyThread',
-  'gmailThreadHasReply', 'gmailReplyCheckCandidates',
+  'gmailReplyCheckCandidates',
 ]) pieces.push(extractDecl(g));
 
 // Arrangement-notes round-trip (footnote export/import). Consts before the functions
@@ -244,7 +244,7 @@ for (const f of [
   // Attachment backup helpers — base64 <-> bytes/blob round-trip + byte formatter.
   'bytesToB64', 'b64ToBytes', 'blobToB64', 'b64ToBlob', 'fmtBytes', 'attRecordFromBytes', 'attRecordToBlob', 'attStorageErrorMessage',
   'backupReferencedAttachmentIds', 'planBackupRestore', 'replaceStoresAtomically',
-  'LS_CROSS_TAB_IGNORE_RE', 'crossTabChangeMakesStale', 'WATERMARK_MAX_SIDE', 'WATERMARK_MAX_CHARS', 'fitWatermarkDims',
+  'LS_CROSS_TAB_IGNORE_RE', 'crossTabChangeMakesStale', 'RETIRED_STORE_RE', 'isRetiredStoreKey', 'clearRetiredStores', 'mapSetlistSongs', 'addAttachmentsToSong', 'WATERMARK_MAX_SIDE', 'WATERMARK_MAX_CHARS', 'fitWatermarkDims',
   'SNAPSHOT_GAP_MS', 'SNAPSHOT_RECOVER_MIN_AGE_MS', 'SNAPSHOT_MAX', 'nextSnapshotRing', 'pickRecoverySnapshot',
   'safeImageDataUrl', 'EPK_HTML_CSP',
   // Stage chart viewer — pure navigation core (renderer key, queue, page clamp, nav step).
@@ -269,7 +269,7 @@ for (const f of [
   'calculateSetlistQualityScore', 'generateTonalDiagnostics_TG',
   'simulatedAnnealingOptimize',
   // Set-length modes (time vs whole library) — before the core generator that uses them.
-  'SET_LENGTH_MODES', 'LIBRARY_FILL_UNDERSHOOT', 'libraryDistributedDurations', 'resolveSetDurations',
+  'LIBRARY_FILL_UNDERSHOOT', 'libraryDistributedDurations', 'resolveSetDurations',
   'distributeLeftoverSongs',
   'generateSetlistsCore', 'generateSetlistsCore_WithTonalGravity',
   'validateGenerationConstraints',
@@ -281,7 +281,7 @@ const EXPORTS = [
   'getYTVideoId', 'tsToSeconds', 'ytStartFromUrl', 'ytUrlIssue', 'getYTEmbedUrl',
   'bytesToB64', 'b64ToBytes', 'blobToB64', 'b64ToBlob', 'fmtBytes', 'attRecordFromBytes', 'attRecordToBlob', 'attStorageErrorMessage',
   'backupReferencedAttachmentIds', 'planBackupRestore', 'replaceStoresAtomically',
-  'LS_CROSS_TAB_IGNORE_RE', 'crossTabChangeMakesStale', 'WATERMARK_MAX_SIDE', 'WATERMARK_MAX_CHARS', 'fitWatermarkDims',
+  'LS_CROSS_TAB_IGNORE_RE', 'crossTabChangeMakesStale', 'RETIRED_STORE_RE', 'isRetiredStoreKey', 'clearRetiredStores', 'mapSetlistSongs', 'addAttachmentsToSong', 'WATERMARK_MAX_SIDE', 'WATERMARK_MAX_CHARS', 'fitWatermarkDims',
   'SNAPSHOT_GAP_MS', 'SNAPSHOT_RECOVER_MIN_AGE_MS', 'SNAPSHOT_MAX', 'nextSnapshotRing', 'pickRecoverySnapshot',
   'safeImageDataUrl', 'EPK_HTML_CSP',
   'resolveChartKind', 'buildChartQueue', 'clampChartPage', 'stageNavStep',
@@ -294,9 +294,9 @@ const EXPORTS = [
   'normalizeKey_TG', 'circleDistance_TG', 'determineAnchorKey_TG', 'calculateTonalTransitionScore_TG',
   'calculateSetlistQualityScore', 'generateTonalDiagnostics_TG', 'simulatedAnnealingOptimize',
   'generateSetlistsCore', 'generateSetlistsCore_WithTonalGravity', 'validateGenerationConstraints',
-  'SET_LENGTH_MODES', 'libraryDistributedDurations', 'resolveSetDurations', 'distributeLeftoverSongs',
+  'libraryDistributedDurations', 'resolveSetDurations', 'distributeLeftoverSongs',
   'GMAIL_REPLY_CHECK_COOLDOWN_MS', 'gmailB64Utf8', 'gmailBase64Url', 'gmailEncodeHeader',
-  'gmailBuildRfc2822', 'gmailThreadHasReply', 'gmailReplyCheckCandidates', 'gmailMessageKind', 'gmailClassifyThread',
+  'gmailBuildRfc2822', 'gmailReplyCheckCandidates', 'gmailMessageKind', 'gmailClassifyThread',
   'venueEmailBounced', 'applyVenuePatch',
   'venueNeedsEmail', 'googleEmailSearchUrl', 'CALL_OUTCOMES', 'applyCallOutcome', 'buildCallScript',
   'DAILY_OUTREACH_CAP', 'MAX_SEQUENCE_SENDS', 'SEQUENCE_STEP_DAYS', 'addDaysISO', 'sendsToday', 'nextActionFor',

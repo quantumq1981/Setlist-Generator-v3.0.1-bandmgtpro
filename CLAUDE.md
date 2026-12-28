@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2013,7 +2013,7 @@ stays the default.
 - **Setting (additive):** `settings.setLengthMode` = `'time'` (default; absent ⇒ time) |
   `'library'`. Persisted with the per-band settings — no new localStorage key.
 - **Pure helpers** (module scope, just above `generateSetlistsCore`; whitelisted in
-  `extract-algorithm.js`): `SET_LENGTH_MODES`, `LIBRARY_FILL_UNDERSHOOT` (0.9),
+  `extract-algorithm.js`): `LIBRARY_FILL_UNDERSHOOT` (0.9),
   `libraryDistributedDurations(songs, n)` (even split of total minutes; blank durations count
   as 4), `resolveSetDurations(settings, songs)` (per-set targets for either mode — the single
   source for `generate()`, `recomputeSetlistScores` and the UI), and
@@ -2766,7 +2766,7 @@ to Pro / CSM, 4 move this app's library off `localStorage`, 5 one family backup.
   the chords in Tab Translator Pro ↗" buttons; "Start a chart in Chord Sheet Maker Pro ↗" under a titled
   song's attachments. `SongEditFields` takes `songId` (the edit form carries no id).
 - `sw.js` `SHELL_VERSION` → `2026-12-21.1`.
-- **Open decisions:** `DEPLOY.md`'s plan to give `bandleaderhq.com` to this repo alone would put it on
+- **Decided (§9bm, `DEPLOY.md` §2):** giving `bandleaderhq.com` to this repo alone would put it on
   a different origin and break every hand-off; put the custom domain on the user site
   (`quantumq1981.github.io` repo) instead so all four apps stay together under it. The shared ~5 MB
   `localStorage` quota (this app's library + other apps' envelopes) is Phase 2/4 work.
@@ -2799,15 +2799,36 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
   cache prefixes, the backup's `app`, channel names, the URL path. `test/brand.test.js` holds both halves.
 - **Logo:** `assets/band-maverick-pro-logo.webp` (the owner's second, orange version; clear background, so `.brand-logo` lost its
   radial mask). `icon-512.png` / `icon-64.png` = its treble clef; `og-image.jpg` = the full artwork. The old logo and monogram files
-  are gone, from `sw.js` `SHELL_ASSETS` too; a test fails if a listed offline file is missing (one missing file makes the
-  whole worker install fail). An icon already on a home screen keeps its old picture and name until it is added again, and on an
+  are gone, from `sw.js` `SHELL_ASSETS` too; a test fails if a listed offline file is missing (the worker
+  skips it without a word, so it would only show up offline). An icon already on a home screen keeps its old picture and name until it is added again, and on an
   iPhone **removing that icon removes the data saved in it: Backup first**.
 - **`tools/iphone-check/` + `.github/workflows/iphone-check.yml`**: opens the live family apps in Safari on a simulated iPhone
   (GitHub's Intel Mac; the Apple-silicon ones are often all taken). `run.mjs <check…>` boots the phone, `bridge.mjs` passes the live
   site through a local address with a small script in the page that runs the steps (Apple's own driver wouldn't start there), and
-  `checks.mjs` holds one check per area: offlineFiles, linkedRecording, writerViews, keyControl, proFiles. Pick them on the
-  workflow's `CHECKS:` line. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
+  `checks.mjs` holds one check per area: offlineFiles, stageExit, linkedRecording, writerViews, keyControl, proFiles. Start it by hand
+  with the ones you want (`gh api -X POST …/workflows/iphone-check.yml/dispatches -f ref=main -f 'inputs[checks]=…'`); GitHub cancels a
+  run that has waited 15 minutes for a Mac, so ask again. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
   policy is off during a check.
+
+---
+
+## 9bm. Change log — 2026-12 storage, one path to the setlists, the domain guide
+
+- **History store gone.** Every Generate wrote up to 50 whole setlists per band to
+  `setlist_band_history_v3_<band>` and nothing read them (~0.5 M characters at 40 songs, ~1.5 M in whole-library
+  mode, of the ~5 M all family apps share). It is no longer written; `clearRetiredStores` removes what is there on
+  load; backups leave it out and old backups restore without it. **Never reuse a name in `RETIRED_STORE_RE`.**
+- **`mapSetlistSongs(setlists, fn)` is the one way a song change reaches the generated setlists** (`updateSong`,
+  `attachChartsToSongs`): it keeps the array's readouts and returns the same array when nothing changed. Match Charts
+  used to update the library only, so Stage Mode missed new charts until the next Generate.
+- **Domain:** a custom domain on this repo alone would cut every hand-off (`DEPLOY.md` §2): it goes on a
+  `quantumq1981.github.io` repo that serves all four apps. `404.html` goes to the app's own path (it went to `/`, a 404).
+- Dead code: `gmailThreadHasReply` (its tests now ask `gmailClassifyThread(...).replied`), `SET_LENGTH_MODES`, the
+  replace-mode state, unused counters, 6 CSS classes. `midiControlChange` is unused too but has a test; left.
+- Tests: `test/retired-stores.test.js`.
+- **Stage Mode's top bar on phones.** With a chart open the title had no room at all and ✕ Exit was off the screen (at 390 px with an image, PDF
+  or chord sheet), with no Escape key to leave by. Under 700 px the title and key now have the first line and the buttons the second.
+  `tools/ui-audit/stage-bar.js` (`npm run stage-bar`) opens real charts at 320, 390, 430 and 820 px and fails if any button is unreachable.
 
 ---
 
