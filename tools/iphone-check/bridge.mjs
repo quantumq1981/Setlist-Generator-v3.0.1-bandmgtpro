@@ -52,13 +52,25 @@ const AGENT = `(function () {
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg' };
 
+/** One file from the live site. GitHub's Macs drop a request now and then; that must not read as a broken app. */
+export async function fetchLive(url, { get = fetch, tries = 5, waitMs = 1000 } = {}) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    if (i) await sleep(waitMs * i);
+    try {
+      const res = await get(url, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+      return { status: res.status, type: res.headers.get('content-type') || 'application/octet-stream', location: res.headers.get('location'), body: Buffer.from(await res.arrayBuffer()) };
+    } catch (e) { last = e; }
+  }
+  throw new Error(`${url} could not be fetched in ${tries} tries: ${last.message}`);
+}
+
 /** One file of a site: from the live origin, or from a folder on this machine (`dirs`: first path part → folder). */
 async function read(url, origin, dirs) {
   const [, first, rest] = url.pathname.match(/^\/([^/]*)\/?(.*)$/);
   const dir = dirs[decodeURIComponent(first)];
   if (!dir) {
-    const res = await fetch(origin + url.pathname + url.search, { redirect: 'manual' });
-    return { status: res.status, type: res.headers.get('content-type') || 'application/octet-stream', location: res.headers.get('location'), body: Buffer.from(await res.arrayBuffer()) };
+    return fetchLive(origin + url.pathname + url.search);
   }
   const file = path.resolve(dir, decodeURIComponent(rest) || 'index.html');
   if (!file.startsWith(path.resolve(dir) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return { status: 404, type: 'text/plain', body: Buffer.from('not found') };
