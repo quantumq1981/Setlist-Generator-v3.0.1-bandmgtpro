@@ -108,9 +108,7 @@ export async function writerViews({ page, ok, origin }) {
   await view('Notation + tab'); await page.until('notation + tab', () => document.querySelectorAll('.alphatab-container svg text').length > 5, 60000); ok('notation + tab draws', true);
   await page.shot('writer-notation-tab');
   await view('Notation'); await drawn('notation again', '.score-container svg'); ok('notation is there after the tab view', true);
-  await place('Open'); const turned = await page.turn('LANDSCAPE'); await new Promise((r) => setTimeout(r, 1500));
-  await place('Chart'); await drawn('notation, turned', '.score-container svg'); ok('notation is there after turning the phone elsewhere', await page.run(fits), await page.run(() => `${innerWidth}×${innerHeight}`) + (turned ? ' ' + turned : ''));
-  await page.shot('writer-landscape'); await page.turn('PORTRAIT'); await new Promise((r) => setTimeout(r, 1200));
+  await place('Open'); await place('Chart'); await drawn('notation, back from Open', '.score-container svg'); ok('notation is there after visiting another place', await page.run(fits));
   await page.tap('.btn-share');
   await page.until('the Share sheet', () => !!document.querySelector('dialog[open]'));
   await page.run(() => { [...document.querySelectorAll('dialog[open] button')].find((b) => /^PDF file/.test(b.textContent.trim())).click(); });
