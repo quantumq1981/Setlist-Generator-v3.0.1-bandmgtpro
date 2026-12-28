@@ -2841,8 +2841,9 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
   bands too → a guess → none), `hubInboxFiles`, `hubSongChange`, `hubWritePlan`, `applyHubChange`, `hubNewSong`, `latestHubItems`.
 - **UI:** `useHubInbox` + `HubInboxSheet`. The sheet opens when an app has just saved (another tab, or `?import=hub`); at any other
   start there is only the "chart is waiting" line. Never over Stage Mode. `Later` keeps it, `Don't add` asks first.
-- **Rules.** The bytes are stored first (`attStore.save`, which throws instead of falling back to memory), then the song, and the inbox
-  copy goes last, so a full device loses nothing. Blank key / tempo are filled; different ones are shown, never applied.
+- **Rules.** The files are stored first, all or none (`attStore.saveAll`, which throws instead of falling back to memory and returns a
+  function that puts the old versions back), then the song, which is read back whole because `LS.set` says nothing when there is no room;
+  the inbox copy goes last, so a full device loses nothing. Blank key / tempo are filled; different ones are shown, never applied.
 - **Saving again replaces that app's earlier copy** (`attachment.from = { app, name }`) under the **same attachment id**, so its
   kind, page marks, ink and saved gigs follow it; `rev` goes up so open viewers reload. A file of yours with that name, or a
   copy with ink, defaults to Keep both.
@@ -2853,7 +2854,7 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 - **`.csmpn`** is a chart format: opens back in Pro, never shown in Stage Mode (its PDF is).
 - **Loading a saved gig shows the charts its songs have now** (`setlistsWithLibraryCharts`): a gig keeps copies of its songs, so a chart
   added later was missing from the music stand.
-- `tools/ui-audit/hub-inbox.js` (`npm run hub-inbox`): 25 checks per width, 390 / 820 / 1366. No app sends yet; the senders come next.
+- `tools/ui-audit/hub-inbox.js` (`npm run hub-inbox`): 28 checks per width, 390 / 820 / 1366. No app sends yet; the senders come next.
 - **All four apps together:** `tools/ui-audit/hub-e2e.js` serves this repo and the other apps' built sites under one address and drives song →
   app → Save → sheet → Stage Mode for each (15 checks at 390, 820 and 1366 px, all passing). Run it before changing the contract, the
   inbox or any sender.

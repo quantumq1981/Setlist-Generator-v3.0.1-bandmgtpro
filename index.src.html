@@ -2032,7 +2032,9 @@
     };
     const _idbTxOnce = (store, mode, fn) => attOpen().then(db => new Promise((resolve, reject) => {
       const tx = db.transaction(store, mode);   // throws InvalidStateError on a dead handle
-      const req = fn(tx.objectStore(store));
+      let req;
+      // A throw half-way must not leave the first half behind: what was already asked for would be stored.
+      try { req = fn(tx.objectStore(store)); } catch (err) { try { tx.abort(); } catch (e) { /* already over */ } throw err; }
       tx.oncomplete = () => resolve(req ? req.result : undefined);
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -2064,11 +2066,22 @@
     // says plainly that it won't survive the tab closing. Never silently lost.
     const _attMem = new Map();
     const attStore = {
-      // Store it on this device or throw — for a chart whose only other copy is about to be cleared.
-      save: async (id, blob) => {
-        const rec = attRecordFromBytes(await blob.arrayBuffer(), blob.type);
-        await attTx('readwrite', s => s.put(rec, id));
-        _attMem.delete(id);
+      // Store these files on this device, all of them or none (one transaction), or throw — for charts
+      // whose only other copy is about to be cleared. Resolves a function that puts back what was there
+      // before: the versions they replaced return, new files go.
+      saveAll: async (files) => {
+        const recs = await Promise.all(files.map(async ({ id, blob }) => [id, attRecordFromBytes(await blob.arrayBuffer(), blob.type)]));
+        const before = new Map();
+        const swap = (list, seen) => attTx('readwrite', s => {
+          list.forEach(([id, rec]) => {
+            if (seen) { const was = s.get(id); was.onsuccess = () => seen.set(id, was.result); }
+            if (rec) s.put(rec, id); else s.delete(id);
+          });
+        });
+        await swap(recs, before);
+        const mem = recs.filter(([id]) => _attMem.has(id)).map(([id]) => [id, _attMem.get(id)]);
+        mem.forEach(([id]) => _attMem.delete(id));
+        return async () => { await swap(recs.map(([id]) => [id, before.get(id)])); mem.forEach(([id, rec]) => _attMem.set(id, rec)); };
       },
       // Resolves { persisted: true } or { persisted: false, reason } (memory fallback).
       put: async (id, blob) => {
@@ -18740,21 +18753,21 @@ ${headerHtml}
         if (LS_WRITE_LOCK.locked) return { ok: false, reason: `Band Maverick Pro is open in another tab. Reload this one, then add it. ${waiting}` };
         const listOf = () => (bandId === activeBandId ? songsRef.current : (LS.get(LS_KEYS.bandSongs(bandId)) || []));
         if (!isNew && !listOf().some(s => s.id === song.id)) return { ok: false, reason: `${song.title} is no longer in the library. Pick another song.` };
-        const fresh = [];
-        const undo = () => fresh.forEach(id => { attStore.del(id).catch(() => {}); });
+        let putBack;
         try {
-          for (const w of writes) {
-            await attStore.save(w.id, new Blob([w.file.bytes], { type: w.file.mime }));
-            if (w.isNew) fresh.push(w.id);
-          }
-        } catch (e) { undo(); return { ok: false, reason: `${attStorageErrorMessage(e)} ${waiting}` }; }
+          putBack = await attStore.saveAll(writes.map(w => ({ id: w.id, blob: new Blob([w.file.bytes], { type: w.file.mime }) })));
+        } catch (e) { return { ok: false, reason: `${attStorageErrorMessage(e)} ${waiting}` }; }
         const change = s => (s.id === song.id ? applyHubChange(s, edit) : s);
         const into = list => (isNew ? (list.some(s => s.id === song.id) ? list : [...list, applyHubChange(song, edit)]) : list.map(change));
-        const key = LS_KEYS.bandSongs(bandId);
-        LS.set(key, into(listOf()));
-        const kept = (LS.get(key) || []).find(s => s.id === song.id);
-        const has = new Set(((kept && kept.attachments) || []).map(a => a.id));
-        if (!writes.every(w => has.has(w.id))) { undo(); return { ok: false, reason: `This device’s storage for the app is full, so the song could not be saved. ${waiting}` }; }
+        const key = LS_KEYS.bandSongs(bandId), wanted = into(listOf());
+        // LS.set keeps quiet when there is no room, so the song is read back: all of it, because a
+        // replaced chart keeps its id and only its version, size, key or tempo tell the two apart.
+        const stored = list => JSON.stringify((list || []).find(s => s.id === song.id));
+        LS.set(key, wanted);
+        if (stored(LS.get(key)) !== stored(wanted)) {
+          await putBack().catch(() => {});
+          return { ok: false, reason: `This device’s storage for the app is full, so the song could not be saved. ${waiting}` };
+        }
         if (bandId === activeBandId) {
           setSongs(into);
           setSetlists(prev => {

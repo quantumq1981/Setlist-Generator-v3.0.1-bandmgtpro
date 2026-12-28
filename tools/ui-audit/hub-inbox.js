@@ -46,12 +46,12 @@ async function run(width) {
   await h.context.route('**/other-app', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>other app</title>' }));
   await app.goto(h.url.replace(/\/[^/]*$/, '/') + 'other-app');
   for (const f of ['family-contract.js', 'family-inbox.js']) await app.addScriptTag({ content: fs.readFileSync(path.join(VENDOR, f), 'utf8') });
-  const send = (song, hub, words = 'Mustang Sally', name = 'Mustang Sally') => app.evaluate(([song, hub, bytes, name, source]) => FamilyInbox.sendToHub({
+  const send = (song, hub, words = 'Mustang Sally', name = 'Mustang Sally') => app.evaluate(([song, hub, bytes, name, source, words]) => FamilyInbox.sendToHub({
     song, artifacts: [
-      { kind: 'chart', format: 'csmpn', name: name + '.csmpn', text: `Title: ${name}\n| C7 | F7 |` },
+      { kind: 'chart', format: 'csmpn', name: name + '.csmpn', text: `Title: ${name}\n; ${words}\n| C7 | F7 |` },
       { kind: 'chart', format: 'pdf', name: name + '.pdf', type: 'application/pdf', bytes: Uint8Array.from(bytes), role: 'stage' },
     ],
-  }, { source, hub }), [song, hub, [...pdf(words)], name, PRO]);
+  }, { source, hub }), [song, hub, [...pdf(words)], name, PRO, words]);
   const ref = (songId, bandId = 'b1') => ({ app: 'bandleaderhq', bandId, songId });
   const sheet = page.locator('[data-testid="hub-inbox"]');
   const add = async () => { await page.click('[data-testid="hub-inbox-add"]'); await sheet.waitFor({ state: 'detached', timeout: 8000 }); };
@@ -113,6 +113,20 @@ async function run(width) {
   ok(at('the other band is named'), (await page.inputValue('[data-testid="hub-inbox-band"]')) === 'b2' && (await page.inputValue('[data-testid="hub-inbox-song"]')) === 'x1');
   await add();
   ok(at('added in its own band, without switching'), (await songNow('x1', 'b2')).attachments.length === 2 && (await stored()).length === 3 && (await page.locator('.setlist').count()) === sets && sets > 0);
+
+  // 6b. A new version of both files, and no room for it: both keep their old version, and the new one keeps waiting.
+  const thrill = (await songNow('s3')).attachments, old = await Promise.all(thrill.map(a => bytesOf(a.id)));
+  const untouched = async () => JSON.stringify((await songNow('s3')).attachments) === JSON.stringify(thrill) && JSON.stringify(await Promise.all(thrill.map(a => bytesOf(a.id)))) === JSON.stringify(old) && (await waiting()) === 1;
+  await send({ title: 'The Thrill Is Gone' }, ref('s3'), 'Thrill, second version', 'The Thrill Is Gone'); await sheet.waitFor({ timeout: 5000 });
+  await page.evaluate(() => { const put = IDBObjectStore.prototype.put; window.__put = put; let n = 0; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'attachments' && ++n % 2 === 0) throw new DOMException('full', 'QuotaExceededError'); return put.apply(this, a); }; });
+  await page.click('[data-testid="hub-inbox-add"]'); await page.waitForSelector('.hub-inbox-err'); await page.waitForTimeout(200);
+  ok(at('the second file does not fit: the first keeps its old version too'), await untouched());
+  await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; const set = Storage.prototype.setItem; window.__set = set; Storage.prototype.setItem = function (k, v) { if (/band_songs/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await page.click('[data-testid="hub-inbox-add"]'); const told = await page.waitForFunction(() => /could not be saved/.test((document.querySelector('.hub-inbox-err') || {}).textContent || ''), null, { timeout: 4000 }).then(() => true, () => false); await page.waitForTimeout(300);
+  ok(at('a full library is not taken for a saved one'), told && await untouched());
+  await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+  if (await sheet.count()) await add();
+  ok(at('with room again, both are the new version'), (await songNow('s3')).attachments.every((a, i) => a.id === thrill[i].id && a.rev === 1) && (await waiting()) === 0);
 
   // 7. No room: nothing is half-saved and the chart keeps waiting.
   await page.evaluate(() => { const put = IDBObjectStore.prototype.put; window.__put = put; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'attachments') throw new DOMException('full', 'QuotaExceededError'); return put.apply(this, a); }; });
