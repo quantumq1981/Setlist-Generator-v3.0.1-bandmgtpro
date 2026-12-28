@@ -1,5 +1,5 @@
 /*
- * BandLeaderHQ service worker (audit §12 #1).
+ * Band Maverick Pro service worker (audit §12 #1).
  *
  * The previous worker served index.html cache-first under a cache name that never changed,
  * so after a deploy returning users kept the old build forever, and it never cached the CDN
@@ -20,7 +20,7 @@
  * Network-first means a forgotten bump no longer strands users — it only leaves an old
  * fallback copy around until the next successful fetch replaces it.
  */
-const SHELL_VERSION = '2026-12-28.1';
+const SHELL_VERSION = '2026-12-28.2';
 const SHELL_CACHE = `bandleaderhq-shell-${SHELL_VERSION}`;
 const CDN_CACHE = 'bandleaderhq-cdn-v1';            // immutable, version-pinned URLs only
 const NETWORK_TIMEOUT_MS = 6000;
@@ -31,9 +31,9 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/icon.svg',
+  './assets/icon-64.png',
   './assets/icon-512.png',
-  './assets/bandleaderhq-logo.jpg',
+  './assets/band-maverick-pro-logo.webp',
   './assets/bandleaderhq-hero.jpg',
   './assets/workshop-playlist-qr.png',
 ];

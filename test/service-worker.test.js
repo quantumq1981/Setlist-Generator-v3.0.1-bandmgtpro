@@ -1,6 +1,6 @@
 /*
  * The service worker shares its origin (and so its Cache Storage) with the rest of the app
- * family. Runs the real sw.js against fake caches: a release may clear BandLeaderHQ's own
+ * family. Runs the real sw.js against fake caches: a release may clear Band Maverick Pro's own
  * old caches and nobody else's.
  */
 const test = require('node:test');
@@ -50,7 +50,7 @@ test('a new release leaves every other app\'s caches alone', async () => {
   assert.deepEqual([...w.store].sort(), [...OTHERS].sort());
 });
 
-test('a new release clears BandLeaderHQ\'s own old shells, under every name it has used', async () => {
+test('a new release clears Band Maverick Pro\'s own old shells, under every name it has used', async () => {
   const old = ['bandleaderhq-shell-2026-11-22.1', 'bandleaderhq-shell-v1', 'setlist-generator-shell-v1', 'bandleaderhq-cdn-v0'];
   const w = worker([...old, ...OTHERS]);
   w.store.add(w.current.shell).add(w.current.cdn);
@@ -58,4 +58,15 @@ test('a new release clears BandLeaderHQ\'s own old shells, under every name it h
   for (const k of old) assert.ok(!w.store.has(k), `${k} should be gone`);
   assert.ok(w.store.has(w.current.shell) && w.store.has(w.current.cdn), 'the current two stay');
   for (const k of OTHERS) assert.ok(w.store.has(k), `${k} belongs to another app`);
+});
+
+test('every file the worker stores for offline use exists, the header logo among them', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const list = [...sw.match(/const SHELL_ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map((m) => m[1]).filter(Boolean);
+  assert.ok(list.length > 4);
+  for (const f of list) assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in sw.js but missing`); // one missing file fails the whole install
+  const logo = fs.readFileSync(path.join(root, 'index.src.html'), 'utf8').match(/className="brand-logo" src="([^"]+)" alt="([^"]+)"/);
+  assert.ok(list.includes(logo[1]), `${logo[1]} is not stored for offline use`);
+  assert.equal(logo[2], 'Band Maverick Pro');
 });

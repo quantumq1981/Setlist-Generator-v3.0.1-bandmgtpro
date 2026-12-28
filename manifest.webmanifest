@@ -1,6 +1,6 @@
 {
-  "name": "BandLeaderHQ",
-  "short_name": "BandLeaderHQ",
+  "name": "Band Maverick Pro",
+  "short_name": "Band Maverick",
   "start_url": "./",
   "display": "standalone",
   "description": "Setlists, venue outreach, bookings and a press kit — one command center for working bands.",
@@ -15,8 +15,9 @@
       "purpose": "any"
     },
     {
-      "src": "./assets/icon.svg",
-      "type": "image/svg+xml",
+      "src": "./assets/icon-64.png",
+      "sizes": "64x64",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -113,12 +113,10 @@ Feature branch: whichever `claude/*` branch the session assigns (historically
 `claude/skill-point-usability-qqdkbn`). Open PRs against `main`.
 When a PR merges, restart the branch from `origin/main` for the next change.
 
-**The app is being rebranded to "BandLeaderHQ" and taken public (GitHub Pages +
-custom domain).** This is a phased effort — see §9t for PR 1 (rebrand + public
-shell + hosting) and the remaining phases (design system, IA/usability,
-genericizing the Zemba seed data for a public product). `DEPLOY.md` is the hosting
-runbook. Project design/engineering conventions now also live in
-`.claude/skills/design-conventions/SKILL.md`.
+**The app's name is "Band Maverick Pro"** (since 2026-12-28, §9bo; before that "BandLeaderHQ", and "Setlist Generator
+Pro" first). Older sections below keep the name of their time. **`bandleaderhq` in lower case is an id, not the
+name** (IndexedDB, cache prefixes, the backup's `app`, the hand-off contract): never rename it. `DEPLOY.md` is the
+hosting runbook. Design and engineering conventions also live in `.claude/skills/design-conventions/SKILL.md`.
 
 ---
 
@@ -2792,6 +2790,24 @@ iPhone/iPad (popup + standalone behaviour).
 Chromium before the fix. Now only caches whose name starts with one of `OWN_CACHE_PREFIXES` go
 (`bandleaderhq-`, and the older `setlist-generator-shell-`); **a rename of the app adds a prefix and
 never removes one**. `test/service-worker.test.js` runs the real `sw.js` against fake caches.
+
+## 9bo. Change log — 2026-12 the app is Band Maverick Pro + iPhone checks on GitHub's Macs
+
+- **New name everywhere people read it** (owner, 2026-12-28; domain not bought yet): page title, social tags, manifest
+  (`short_name` "Band Maverick", which fits under an icon), in-app text, 404 page, live docs. The other apps' wording comes
+  with their next PRs (`APP_NAMES` in the family contract). **Unchanged ids:** storage keys, the `bandleaderhq` IndexedDB and
+  cache prefixes, the backup's `app`, channel names, the URL path. `test/brand.test.js` holds both halves.
+- **Logo:** `assets/band-maverick-pro-logo.webp` (the owner's second, orange version; clear background, so `.brand-logo` lost its
+  radial mask). `icon-512.png` / `icon-64.png` = its treble clef; `og-image.jpg` = the full artwork. The old logo and monogram files
+  are gone, from `sw.js` `SHELL_ASSETS` too; a test fails if a listed offline file is missing (one missing file makes the
+  whole worker install fail). An icon already on a home screen keeps its old picture and name until it is added again, and on an
+  iPhone **removing that icon removes the data saved in it: Backup first**.
+- **`tools/iphone-check/` + `.github/workflows/iphone-check.yml`**: opens the live family apps in Safari on a simulated iPhone
+  (GitHub's Intel Mac; the Apple-silicon ones are often all taken). `run.mjs <check…>` boots the phone, `bridge.mjs` passes the live
+  site through a local address with a small script in the page that runs the steps (Apple's own driver wouldn't start there), and
+  `checks.mjs` holds one check per area: offlineFiles, linkedRecording, writerViews, keyControl, proFiles. Pick them on the
+  workflow's `CHECKS:` line. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
+  policy is off during a check.
 
 ---
 
