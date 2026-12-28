@@ -14,14 +14,18 @@
  *     precached on install so the second visit works offline, not just the third.
  *   - Everything else (Gmail API, Google sign-in, Overpass, YouTube, ...): not touched.
  *
- * SHELL_VERSION is bumped per release; activate deletes every other bandleaderhq cache.
+ * SHELL_VERSION is bumped per release; activate deletes this app's own older caches and
+ * nothing else. Cache Storage belongs to the whole origin, and the other apps in the family
+ * (Chord Sheet Maker Pro's offline files, Tab Translator Pro's model weights) live on it too.
  * Network-first means a forgotten bump no longer strands users — it only leaves an old
  * fallback copy around until the next successful fetch replaces it.
  */
-const SHELL_VERSION = '2026-12-21.1';
+const SHELL_VERSION = '2026-12-28.1';
 const SHELL_CACHE = `bandleaderhq-shell-${SHELL_VERSION}`;
 const CDN_CACHE = 'bandleaderhq-cdn-v1';            // immutable, version-pinned URLs only
 const NETWORK_TIMEOUT_MS = 6000;
+// Every prefix this app has ever named a cache with. Renaming the app adds one; none is removed.
+const OWN_CACHE_PREFIXES = ['bandleaderhq-', 'setlist-generator-shell-'];
 
 const SHELL_ASSETS = [
   './',
@@ -77,7 +81,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keep = new Set([SHELL_CACHE, CDN_CACHE]);
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)));
+    const stale = keys.filter((k) => !keep.has(k) && OWN_CACHE_PREFIXES.some((p) => k.startsWith(p)));
+    await Promise.all(stale.map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
