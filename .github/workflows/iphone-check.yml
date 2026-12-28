@@ -1,0 +1,35 @@
+# Opens the live family apps in Safari on a simulated iPhone and checks them (tools/iphone-check).
+# GitHub's Macs come with the simulators. Run it from the Actions tab, or by changing the checks on
+# a claude/ branch. It only reads the public sites: it deploys nothing and has no secrets.
+name: iPhone check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/iphone-check/**', '.github/workflows/iphone-check.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Let safaridriver run
+        run: sudo safaridriver --enable
+      - name: Check the live apps
+        run: node tools/iphone-check/run.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: iphone-shots
+          path: iphone-shots
+          if-no-files-found: ignore
+          retention-days: 7
