@@ -2796,7 +2796,7 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 ## 9bo. Change log — 2026-12 Band Maverick Pro logo + iPhone checks on GitHub's Macs
 
 - **The app's new name is "Band Maverick Pro"** (owner, 2026-12-28; domain not bought yet). Only the header logo and its
-  alt text changed: `assets/band-maverick-pro-logo.webp` (clear background, so `.brand-logo` lost its radial mask);
+  alt text changed: `assets/band-maverick-pro-logo.webp` (the owner's second, orange version; clear background, so `.brand-logo` lost its radial mask);
   `bandleaderhq-logo.jpg` is gone, from `sw.js` `SHELL_ASSETS` too. A new test fails if a listed offline file is missing (one
   missing file makes the whole worker install fail). **Still "BandLeaderHQ", pending the owner's answer on how far the name
   goes:** page title, manifest, icons, social card, in-app text, the other apps' buttons (`APP_NAMES` in the family

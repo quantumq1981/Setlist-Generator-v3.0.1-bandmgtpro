@@ -8,9 +8,10 @@ Brand assets for BandLeaderHQ. All are lightweight (no multi-MB images ship).
   corners, so iOS/Android home-screen masks crop cleanly).
 - `icon-512.png` — 512×512 raster of `icon-square.svg`; the PWA manifest icon and
   the Apple touch icon (the OS downscales it).
-- `band-maverick-pro-logo.webp` — the header logo (1056×501, clear background). Made from the owner's 2694×1836 PNG on
-  black: cropped to the artwork, and the black turned into transparency by brightness (6 → clear, 78 → solid), so the
-  metal stays solid and the edges have no dark rim. The dark "PRO" letters show the page through the plate.
+- `band-maverick-pro-logo.webp` — the header logo (880×446, clear background). Made from the owner's second, orange
+  2694×1836 PNG on black (2026-12-28): cropped to the lettering, the black turned into transparency by brightness
+  (30 → clear, 78 → solid), and the paint splatter faded out over a soft oval so no picture edge shows. The dark
+  "PRO" letters and the cracks show the page through. There is a white version of the same art; it is not in the repo.
 - `og-image.png` — 1200×630 social share card (`og:image` / `twitter:image`).
 
 Regenerating the rasters (no ImageMagick/rsvg in the sandbox — use headless
