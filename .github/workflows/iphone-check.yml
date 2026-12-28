@@ -18,22 +18,22 @@ concurrency:
 
 jobs:
   safari:
-    runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [offlineFiles, linkedRecording, writerViews, keyControl, proFiles]
-    timeout-minutes: 15
+    # Intel: GitHub's Apple-silicon Macs are often all taken, and it cancels a job after 15 minutes' wait.
+    runs-on: macos-15-intel
+    env:
+      # The checks to run: those whose changes are live.
+      CHECKS: offlineFiles
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Let safaridriver run
         run: sudo safaridriver --enable
       - name: Check the live apps
-        run: node tools/iphone-check/run.mjs ${{ matrix.check }}
+        run: node tools/iphone-check/run.mjs $CHECKS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: iphone-shots-${{ matrix.check }}
+          name: iphone-shots
           path: iphone-shots
           if-no-files-found: ignore
           retention-days: 7

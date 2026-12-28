@@ -17,7 +17,7 @@ export function bootPhone() {
   const phone = phones.find((d) => /^iPhone \d+$/.test(d.name)) || phones[0];
   if (!phone) throw new Error('No iPhone simulator on this machine');
   if (phone.state !== 'Booted') sh('xcrun', ['simctl', 'boot', phone.udid]);
-  sh('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { stdio: 'ignore', timeout: 300000 });
+  sh('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { stdio: 'ignore', timeout: 900000 });
   return phone;
 }
 
