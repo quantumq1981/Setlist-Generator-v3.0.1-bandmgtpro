@@ -9,10 +9,13 @@
     "stage-bar": "node stage-bar.js out",
     "contrast": "node contrast.js",
     "hub-inbox": "node hub-inbox.js",
+    "hub-e2e": "node hub-e2e.js",
     "loadtime": "node loadtime.js '{\"current\":\"../..\"}' '[1,4]' 5"
   },
   "dependencies": {
     "@babel/standalone": "7.29.7",
+    "@coderline/alphatab": "1.8.4",
+    "html2canvas": "1.4.1",
     "jspdf": "2.5.1",
     "mobile-drag-drop": "3.0.0-rc.0",
     "papaparse": "5.4.1",

@@ -6,7 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.jsx': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.jsx': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 
 // Resolve a request path to a file strictly inside `root`, or null. Decoding happens first, so
 // encoded traversal ("..%2f") is normalised by path.resolve and then rejected; the separator in
@@ -28,7 +28,8 @@ function resolveInRoot(root, urlPath) {
 function serve(root) {
   return new Promise(res => {
     const srv = http.createServer((req, rsp) => {
-      const f = resolveInRoot(root, req.url);
+      let f = resolveInRoot(root, req.url);
+      if (f && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); // several apps under one address
       if (!f || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); return rsp.end(); }
       rsp.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
       fs.createReadStream(f).pipe(rsp);
