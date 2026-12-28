@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -41,7 +41,8 @@ devDependency, and only `index.src.html` (the debug copy) still loads it from js
 Network-first for every same-origin request (cache is the offline / slow-network fallback),
 cache-first for the pinned CDN files (precached on install). **Bump `SHELL_VERSION` per
 release** — network-first means a missed bump no longer strands users, but the bump retires
-the old fallback copies. Registered with `updateViaCache: 'none'`.
+the old fallback copies. Registered with `updateViaCache: 'none'`. **`activate` may delete only
+caches named with `OWN_CACHE_PREFIXES`**: Cache Storage is shared with the other family apps (§9bl).
 
 **Lazy-loaded notation renderers** (§9ac): abcjs 6.7.0, OpenSheetMusicDisplay 2.1.2,
 `@coderline/alphatab` 1.8.4 — jsDelivr `npm` URLs in `NOTATION_LIBS`, injected on first
@@ -2780,6 +2781,17 @@ the hub ref in `csm:handoff:v1`, the editor stays open, Start a chart writes a C
 Edit + Decode only and writes the bytes to `csm:edit:v1`, Save → Advance view ↗ → Open in Pro works;
 0 page errors. Not checked: the receivers on the deployed site (needs the shared origin) and a real
 iPhone/iPad (popup + standalone behaviour).
+
+---
+
+## 9bl. Change log — 2026-12 a release no longer wipes the other apps' offline files
+
+`sw.js` `activate` deleted **every** cache on the origin except its own two. All family apps share
+`quantumq1981.github.io`, so each BandLeaderHQ release removed Chord Sheet Maker Pro's offline files
+(`csmp-v1`) and Tab Translator Pro's downloaded model weights (`ttp-models`, `audio-neural`). Reproduced in
+Chromium before the fix. Now only caches whose name starts with one of `OWN_CACHE_PREFIXES` go
+(`bandleaderhq-`, and the older `setlist-generator-shell-`); **a rename of the app adds a prefix and
+never removes one**. `test/service-worker.test.js` runs the real `sw.js` against fake caches.
 
 ---
 
