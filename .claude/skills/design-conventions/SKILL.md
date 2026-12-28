@@ -1,7 +1,7 @@
 ---
 name: design-conventions
 description: >-
-  Engineering + design conventions for the BandLeaderHQ single-file app
+  Engineering + design conventions for the Band Maverick Pro single-file app
   (index.html + featureHelp.js / InfoModal.jsx / InfoTrigger.jsx). Use this
   whenever you touch styling, theming, colors, fonts, layout, components,
   the header/band bar, PDF or EPK output styling, a rebrand, favicon/icons,
@@ -13,9 +13,9 @@ description: >-
   break the app, orphan saved data, or diverge one of the three color systems.
 ---
 
-# BandLeaderHQ — design & engineering conventions
+# Band Maverick Pro — design & engineering conventions
 
-BandLeaderHQ (formerly "Setlist Generator Pro") helps working bands build
+Band Maverick Pro (formerly "BandLeaderHQ" and "Setlist Generator Pro") helps working bands build
 optimized setlists, run venue outreach/bookings, and share a press kit. It is a
 **single-file React app**: you edit `index.src.html` (~20k lines) plus three
 `text/babel` companions (`featureHelp.js`, `InfoModal.jsx`, `InfoTrigger.jsx`);
@@ -108,7 +108,7 @@ A style/genre lives in **three** places that must stay in lockstep (see CLAUDE.m
 its `.style-slug` badge class, and the `STYLE_GROUPS` editor dropdown. Adding or
 recoloring a genre means updating all three (badge slug = `style.replace(/\s+/g,'-')`).
 
-## Design direction (BandLeaderHQ brand)
+## Design direction (Band Maverick Pro brand)
 
 - **Palette:** orange × blue complementary. **Blue is primary** (HQ/pro/trust);
   the legacy `#ff6b35` **orange is the secondary/energy accent** — demoted, not
@@ -128,10 +128,9 @@ recoloring a genre means updating all three (badge slug = `style.replace(/\s+/g,
   Pro** mark (`assets/band-maverick-pro-logo.webp`, clear background, no CSS mask). A sharp hero
   belongs to a splash or the OG image — **never sharp and full-bleed behind data**. If you touch
   the backdrop, keep the blur/dim heavy; do not drop a sharp photo behind the app.
-- **Icons:** `assets/icon.svg` (scalable favicon), `assets/icon-square.svg` (full-bleed
-  raster source), `assets/icon-512.png` (PWA/Apple), `assets/og-image.png` (social).
-  No multi-MB images ship. Regenerate rasters with headless Chromium (see
-  `assets/README.md`) — there is no ImageMagick/rsvg in the sandbox.
+- **Icons:** `assets/icon-512.png` (PWA/Apple: the logo's treble clef, full-bleed), `assets/icon-64.png` (browser
+  tab), `assets/og-image.jpg` (link previews). All cut from the owner's orange logo art (see `assets/README.md`). No
+  multi-MB images ship.
 
 ## Verify before you push (always)
 

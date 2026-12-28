@@ -1,5 +1,5 @@
 /*
- * BandLeaderHQ service worker (audit §12 #1).
+ * Band Maverick Pro service worker (audit §12 #1).
  *
  * The previous worker served index.html cache-first under a cache name that never changed,
  * so after a deploy returning users kept the old build forever, and it never cached the CDN
@@ -31,7 +31,7 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/icon.svg',
+  './assets/icon-64.png',
   './assets/icon-512.png',
   './assets/band-maverick-pro-logo.webp',
   './assets/bandleaderhq-hero.jpg',

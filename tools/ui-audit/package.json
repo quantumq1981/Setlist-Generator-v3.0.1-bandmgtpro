@@ -1,7 +1,7 @@
 {
   "name": "bandleaderhq-ui-audit",
   "private": true,
-  "description": "Headless responsive / accessibility / non-regression drives for BandLeaderHQ (docs/redesign). Not part of the app or of `npm test` at the repo root.",
+  "description": "Headless responsive / accessibility / non-regression drives for Band Maverick Pro (docs/redesign). Not part of the app or of `npm test` at the repo root.",
   "scripts": {
     "audit": "node audit.js out",
     "modals": "node modals.js out after 320,375,768,1024",

@@ -1,6 +1,6 @@
 /*
  * The service worker shares its origin (and so its Cache Storage) with the rest of the app
- * family. Runs the real sw.js against fake caches: a release may clear BandLeaderHQ's own
+ * family. Runs the real sw.js against fake caches: a release may clear Band Maverick Pro's own
  * old caches and nobody else's.
  */
 const test = require('node:test');
@@ -50,7 +50,7 @@ test('a new release leaves every other app\'s caches alone', async () => {
   assert.deepEqual([...w.store].sort(), [...OTHERS].sort());
 });
 
-test('a new release clears BandLeaderHQ\'s own old shells, under every name it has used', async () => {
+test('a new release clears Band Maverick Pro\'s own old shells, under every name it has used', async () => {
   const old = ['bandleaderhq-shell-2026-11-22.1', 'bandleaderhq-shell-v1', 'setlist-generator-shell-v1', 'bandleaderhq-cdn-v0'];
   const w = worker([...old, ...OTHERS]);
   w.store.add(w.current.shell).add(w.current.cdn);

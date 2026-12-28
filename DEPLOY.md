@@ -1,6 +1,6 @@
-# Deploying BandLeaderHQ (GitHub Pages + custom domain)
+# Deploying Band Maverick Pro (GitHub Pages + custom domain)
 
-BandLeaderHQ is a fully static app. `index.html` is **generated** from `index.src.html` by
+Band Maverick Pro is a fully static app. `index.html` is **generated** from `index.src.html` by
 `npm run build` (it precompiles the JSX once instead of in every visitor's browser, §9bh) and
 is **committed**, so Pages still serves the repo as-is — no Actions workflow, no Pages
 setting changes. Every path is relative, so it serves correctly from a project URL or a root

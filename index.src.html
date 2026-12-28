@@ -3,31 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BandLeaderHQ — Setlists, Venues &amp; EPK for Working Bands</title>
+  <title>Band Maverick Pro — Setlists, Venues &amp; EPK for Working Bands</title>
 
   <!-- SEO / social. NOTE: when the custom domain is live, swap the base URL
        https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro
        for https://<your-domain> in the canonical + og:url + og:image + twitter:image below. -->
-  <meta name="description" content="BandLeaderHQ is the command center for working bands — build optimized setlists, run venue outreach and bookings, and share a polished press kit. Works offline, no sign-up." />
+  <meta name="description" content="Band Maverick Pro is the command center for working bands — build optimized setlists, run venue outreach and bookings, and share a polished press kit. Works offline, no sign-up." />
   <link rel="canonical" href="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/" />
 
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./assets/icon-512.png" />
   <link rel="apple-touch-icon" href="./assets/icon-512.png" />
+  <meta name="apple-mobile-web-app-title" content="Band Maverick" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="BandLeaderHQ" />
-  <meta property="og:title" content="BandLeaderHQ — Setlists, Venues &amp; EPK for Working Bands" />
+  <meta property="og:site_name" content="Band Maverick Pro" />
+  <meta property="og:title" content="Band Maverick Pro — Setlists, Venues &amp; EPK for Working Bands" />
   <meta property="og:description" content="Build optimized setlists, run venue outreach and bookings, and share a polished press kit — one command center for working bands." />
   <meta property="og:url" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/" />
-  <meta property="og:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.png" />
+  <meta property="og:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BandLeaderHQ — Setlists, Venues &amp; EPK for Working Bands" />
+  <meta name="twitter:title" content="Band Maverick Pro — Setlists, Venues &amp; EPK for Working Bands" />
   <meta name="twitter:description" content="Build optimized setlists, run venue outreach and bookings, and share a polished press kit — one command center for working bands." />
-  <meta name="twitter:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.png" />
+  <meta name="twitter:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.jpg" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <!-- Supply chain (audit §12 #8): every CDN script is an exact version on jsDelivr's npm
@@ -71,7 +72,7 @@
 
   <style>
     :root {
-      /* BandLeaderHQ — blue leads, orange fires. Dark "command center" base. */
+      /* Band Maverick Pro — blue leads, orange fires. Dark "command center" base. */
       --primary: #0f1522;      /* recessed surface — inputs, song rows, pills */
       --secondary: #161d2b;    /* raised surface — panels, band bar */
       --accent: #3d7bff;       /* PRIMARY (blue) — nav, links, active, focus, primary buttons */
@@ -162,7 +163,7 @@
       min-height: 100vh; overflow-x: hidden;
     }
 
-    /* BandLeaderHQ ambient backdrop — the brand hero as blurred, dimmed *atmosphere*
+    /* Band Maverick Pro ambient backdrop — the brand hero as blurred, dimmed *atmosphere*
        (cosmic constellation + brand glow + metallic shimmer) rather than a sharp photo,
        so dense data screens stay readable (the calm-chrome rule) and the hero's own
        wordmark never competes with the crisp header logo. The blurred hero lives on a
@@ -2173,7 +2174,7 @@
     // Validate a parsed backup file and describe what restoring it will do. Pure.
     const planBackupRestore = (data) => {
       if (!data || data.kind !== 'full-backup' || !data.stores || typeof data.stores !== 'object' || Array.isArray(data.stores)) {
-        return { ok: false, error: 'Not a BandLeaderHQ backup file' };
+        return { ok: false, error: 'Not a Band Maverick Pro backup file' };
       }
       const storeKeys = Object.keys(data.stores).filter(k => k.startsWith('setlist_'));
       if (!storeKeys.length) return { ok: false, error: 'This backup contains no app data' };
@@ -2261,7 +2262,7 @@
     }
 
     /******** HUB → APPS — open a song's chart in a family app (pure, headless-tested) ********/
-    // BandLeaderHQ is the hub of the Chord Sheet Maker family (CLAUDE.md §9bk). The channels, envelope
+    // Band Maverick Pro is the hub of the Chord Sheet Maker family (CLAUDE.md §9bk). The channels, envelope
     // shapes and size limits are NOT defined here: they come from the vendored, sha-pinned
     // vendor/family-contract.js (window.FamilyContract; source of truth = chord-sheet-maker
     // src/family/familyContract.ts). These helpers only decide WHICH app can take a given attachment
@@ -2817,7 +2818,7 @@
 
     // An installed home-screen app (iOS standalone) keeps its own storage apart from Safari's tabs,
     // so a hand-off from it must stay in the same window; a browser tab opens the other app in a new tab
-    // and keeps BandLeaderHQ (and any unsaved form) where it is.
+    // and keeps Band Maverick Pro (and any unsaved form) where it is.
     function isStandaloneApp() {
       try {
         return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -16401,7 +16402,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     }
 
     const PDF_PALETTE = {
-      ACCENT: [40, 78, 150],     // BandLeaderHQ brand blue, deepened for print legibility on white
+      ACCENT: [40, 78, 150],     // Band Maverick Pro brand blue, deepened for print legibility on white
       ALT_ROW: [244, 247, 252],
       LINE: [212, 218, 228],
       TEXT: [22, 22, 22],
@@ -19914,7 +19915,7 @@ ${headerHtml}
               <div role="alertdialog" aria-modal="true" aria-labelledby="stale-tab-title" data-testid="stale-tab-lock"
                 style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(5,8,14,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
                 <div style={{ maxWidth: 440, background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: 12, padding: '1.5rem', textAlign: 'center' }}>
-                  <h2 id="stale-tab-title" style={{ margin: '0 0 .5rem', fontSize: '1.15rem' }}>BandLeaderHQ is open in another tab</h2>
+                  <h2 id="stale-tab-title" style={{ margin: '0 0 .5rem', fontSize: '1.15rem' }}>Band Maverick Pro is open in another tab</h2>
                   <p style={{ margin: '0 0 1rem', color: 'var(--text-muted)', fontSize: '.9rem', lineHeight: 1.45 }}>
                     Your data was changed there. This tab has stopped saving so it can't overwrite that work. Reload to pick up the latest.
                   </p>
@@ -20037,7 +20038,7 @@ ${headerHtml}
                   </svg>
                 </div>
                 <h2>Welcome to your HQ</h2>
-                <p className="lead">You don't have any songs yet. Load your library and BandLeaderHQ will build energy-optimized setlists — then you can work venues and share a press kit.</p>
+                <p className="lead">You don't have any songs yet. Load your library and Band Maverick Pro will build energy-optimized setlists — then you can work venues and share a press kit.</p>
                 <div className="onboard-actions">
                   <div className="onboard-card prime" onClick={() => setImportModal(true)} onKeyDown={activateOnKey(() => setImportModal(true))} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
