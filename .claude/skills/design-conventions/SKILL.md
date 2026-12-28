@@ -15,7 +15,7 @@ description: >-
 
 # Band Maverick Pro — design & engineering conventions
 
-Band Maverick Pro (formerly "BandLeaderHQ" and "Setlist Generator Pro") helps working bands build
+Band Maverick Pro (formerly "Band Maverick Pro" and "Setlist Generator Pro") helps working bands build
 optimized setlists, run venue outreach/bookings, and share a press kit. It is a
 **single-file React app**: you edit `index.src.html` (~20k lines) plus three
 `text/babel` companions (`featureHelp.js`, `InfoModal.jsx`, `InfoTrigger.jsx`);

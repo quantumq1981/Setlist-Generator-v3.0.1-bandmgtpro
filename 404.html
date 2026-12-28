@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Band Maverick Pro</title>
-  <!-- GitHub Pages serves this for any unknown path. The app is a single page,
-       so send visitors to the site root. On a custom domain "/" is the app;
-       on the interim project URL it lands on the Pages root. -->
-  <meta http-equiv="refresh" content="0; url=/" />
+  <!-- GitHub Pages serves this for any unknown path under this repo's address. The app is a single
+       page at /<repo>/, on the github.io address and on a shared custom domain alike (DEPLOY.md §2),
+       so visitors go to the first part of the path they asked for. "/" is not the app. -->
+  <script>location.replace('/' + location.pathname.split('/')[1] + '/');</script>
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png" />
   <style>
     html,body{height:100%;margin:0}
@@ -25,7 +25,7 @@
 <body>
   <div class="box">
     <h1>Band Maverick Pro</h1>
-    <p>Page not found — taking you <a href="/">back to the app</a>…</p>
+    <p>Page not found — taking you <a href="/Setlist-Generator-v3.0.1-bandmgtpro/">back to the app</a>…</p>
   </div>
 </body>
 </html>

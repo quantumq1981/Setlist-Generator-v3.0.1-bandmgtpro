@@ -411,7 +411,6 @@
     .setlist-song[draggable="true"] { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .setlist-song[draggable="true"]:active { cursor: grabbing; }
     .setlist-song.dragging { opacity: 0.4; border: 1px dashed var(--accent); pointer-events: none; }
-    .setlist-song.drag-over-top { border-top: 3px solid var(--accent); margin-top: -2px; }
     .setlist-song.drag-over-bottom { border-bottom: 3px solid var(--accent); margin-bottom: -2px; }
     .reorder-controls { display: flex; align-items: center; justify-content: center; }
     .drag-handle { cursor: grab; color: var(--text-muted); font-size: 1rem; user-select: none; -webkit-user-select: none; display: flex; align-items: center; touch-action: none; }
@@ -460,7 +459,6 @@
     }
 
     .alert { margin:.6rem 0; padding:.6rem .75rem; border-radius:8px; border:1px solid transparent; font-size:.9rem; display:flex; gap:.45rem; align-items:baseline; }
-    .alert-error{ border-color: var(--error); background: rgba(239,68,68,.12); color: var(--error); }
     .alert-success{ border-color: var(--success); background: rgba(74,222,128,.12); color: var(--success); }
     .alert-warning{ border-color: var(--warning); background: rgba(251,191,36,.12); color: var(--warning); }
 
@@ -579,12 +577,7 @@
       transition: background .15s, border-color .15s;
     }
     .stage-mode-btn:hover { background: rgba(167,139,250,.12); border-color: #a78bfa; }
-    /* Stage Mode full-screen overlay */
-    .stage-overlay {
-      position: fixed; inset: 0; background: #0d0d0f; z-index: 9999;
-      overflow-y: auto; -webkit-overflow-scrolling: touch;
-    }
-    .stage-overlay-inner { max-width: 680px; margin: 0 auto; padding: 1rem 1rem 5rem; }
+    /* Stage Mode: the setlist index over the chart */
     .stage-overlay-close {
       display: block; width: 100%; padding: .6rem; margin-bottom: 1.75rem;
       background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
@@ -611,7 +604,6 @@
       padding-left: .55rem;
       border-bottom-color: rgba(61,123,255,.30);
     }
-    .stage-overlay-song.stage-dimmed { opacity: .28; }
     .stage-current-badge {
       font-size: .55rem; font-weight: 900; letter-spacing: .09em;
       color: var(--accent-text); text-transform: uppercase;
@@ -811,10 +803,6 @@
     .arrangement-label {
       font-size: .65rem; font-weight: 700; letter-spacing: .05em;
       color: var(--success); margin-bottom: .25rem; text-transform: uppercase;
-    }
-    .setlist-song.advance-mode {
-      grid-template-columns: 20px 32px 1fr 54px 60px;
-      grid-auto-rows: auto;
     }
     /* Arrangement role grid — Add/Edit form */
     .arr-roles-section { margin-bottom: .4rem; }
@@ -1241,7 +1229,7 @@
     @media (pointer: coarse) {
       .reorder-controls { flex-direction: column; gap: .4rem; }
       .drag-handle { min-width: 46px; min-height: 52px; font-size: 1.7rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); justify-content: center; }
-      .drag-handle:active, .drag-handle.touch-active { background: var(--accent-strong); color: #fff; border-color: var(--accent); }
+      .drag-handle:active { background: var(--accent-strong); color: #fff; border-color: var(--accent); }
       .mobile-updown { display: inline-flex; flex-direction: column; gap: .35rem; }
       .setlist-song { grid-template-columns: 52px 26px 1fr 46px 50px; }
     }
@@ -1269,17 +1257,17 @@
        "+12m" label, a move-to-set select and three buttons, so at every width they were
        crushed to slivers and overlapped the title. Size them to content, and when the set
        card itself is narrow (phone, portrait tablet) move the actions onto their own line. */
-    .setlist-song, .setlist-song.advance-mode { grid-template-columns: 20px 32px minmax(0, 1fr) auto auto; }
+    .setlist-song { grid-template-columns: 20px 32px minmax(0, 1fr) auto auto; }
     .setlist-song .song-time { white-space: nowrap; }
     .song-actions { align-items: center; }
     .song-actions .action-btn { flex: none; }
     .song-actions .move-to-set-select, .song-item .move-to-set-select { width: auto; }
     .setlist { container-type: inline-size; }
     @media (pointer: coarse) {
-      .setlist-song, .setlist-song.advance-mode { grid-template-columns: auto 26px minmax(0, 1fr) auto auto; }
+      .setlist-song { grid-template-columns: auto 26px minmax(0, 1fr) auto auto; }
     }
     @container (max-width: 520px) {
-      .setlist-song, .setlist-song.advance-mode { grid-template-columns: auto 26px minmax(0, 1fr) auto; row-gap: .45rem; }
+      .setlist-song { grid-template-columns: auto 26px minmax(0, 1fr) auto; row-gap: .45rem; }
       .setlist-song > .song-actions { grid-column: 3 / -1; justify-content: flex-end; flex-wrap: wrap; }
       .setlist-song .arrangement-cue { max-width: 100%; }
       .setlist-song .arrangement-notes-row { padding-left: .6rem; }
@@ -2171,12 +2159,35 @@
       }
       return [...ids];
     };
+    // Apply a song change to every generated set that holds the song. `fn` returns the song, or the
+    // same object when it doesn't concern it. Unchanged sets (and an unchanged array) are returned
+    // as they are; the array's own readouts (qualityScores, anchorKey, stats) are kept. Pure.
+    const mapSetlistSongs = (setlists, fn) => {
+      if (!setlists || !setlists.length) return setlists;
+      let changed = false;
+      const next = setlists.map(set => {
+        if (!set || !set.songs) return set;
+        const songs = set.songs.map(fn);
+        if (songs.every((s, i) => s === set.songs[i])) return set;
+        changed = true;
+        return { ...set, songs, totalTime: songs.reduce((t, s) => t + (Number(s.duration) || 0), 0) };
+      });
+      if (!changed) return setlists;
+      Object.keys(setlists).forEach(k => { if (!/^\d+$/.test(k)) next[k] = setlists[k]; });
+      return next;
+    };
+    // A song with these chart entries added, each once. The same song when there is nothing new. Pure.
+    const addAttachmentsToSong = (song, atts) => {
+      const have = new Set((song.attachments || []).map(a => a.id));
+      const fresh = (atts || []).filter(a => !have.has(a.id));
+      return fresh.length ? { ...song, attachments: [...(song.attachments || []), ...fresh] } : song;
+    };
     // Validate a parsed backup file and describe what restoring it will do. Pure.
     const planBackupRestore = (data) => {
       if (!data || data.kind !== 'full-backup' || !data.stores || typeof data.stores !== 'object' || Array.isArray(data.stores)) {
         return { ok: false, error: 'Not a Band Maverick Pro backup file' };
       }
-      const storeKeys = Object.keys(data.stores).filter(k => k.startsWith('setlist_'));
+      const storeKeys = Object.keys(data.stores).filter(k => k.startsWith('setlist_') && !isRetiredStoreKey(k));
       if (!storeKeys.length) return { ok: false, error: 'This backup contains no app data' };
       const bad = storeKeys.filter(k => typeof data.stores[k] !== 'string');
       if (bad.length) return { ok: false, error: `This backup is damaged (${bad.length} unreadable store${bad.length > 1 ? 's' : ''})` };
@@ -2197,7 +2208,7 @@
         const k = storage.key(i);
         if (k && k.startsWith(prefix)) prev[k] = storage.getItem(k);
       }
-      const incoming = Object.entries(next || {}).filter(([k, v]) => k.startsWith(prefix) && typeof v === 'string');
+      const incoming = Object.entries(next || {}).filter(([k, v]) => k.startsWith(prefix) && typeof v === 'string' && !isRetiredStoreKey(k));
       try {
         for (const k of Object.keys(prev)) storage.removeItem(k);
         for (const [k, v] of incoming) storage.setItem(k, v);
@@ -5498,9 +5509,22 @@
     // tab's next save overwrote what the other tab did. When ANOTHER tab changes a data store,
     // this tab is stale: it stops writing (LS_WRITE_LOCK) and the App shows a blocking
     // "reload" screen. Housekeeping keys that don't make our data stale are ignored. Pure.
-    const LS_CROSS_TAB_IGNORE_RE = /^setlist_(last_backup_at|stage_prefs_v3|quarantine_|band_snapshots_v3_)/;
+    const LS_CROSS_TAB_IGNORE_RE = /^setlist_(last_backup_at|stage_prefs_v3|quarantine_|band_snapshots_v3_|band_history_v3_)/;
     const crossTabChangeMakesStale = (key) => key === null
       || (typeof key === 'string' && key.startsWith('setlist_') && !LS_CROSS_TAB_IGNORE_RE.test(key));
+    // Stores the app no longer uses. The per-band history kept up to 50 whole setlists that nothing
+    // ever read, out of the ~5 MB every app on this address shares. Never reuse the name: old
+    // backups still hold it. Pure.
+    const RETIRED_STORE_RE = /^setlist_band_history_v3_/;
+    const isRetiredStoreKey = (key) => typeof key === 'string' && RETIRED_STORE_RE.test(key);
+    const clearRetiredStores = (storage) => {
+      try {
+        const gone = [];
+        for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (isRetiredStoreKey(k)) gone.push(k); }
+        gone.forEach(k => storage.removeItem(k));
+        return gone.length;
+      } catch (e) { return 0; }   // storage blocked: nothing to clear
+    };
     const LS_WRITE_LOCK = { locked: false };
     // A store that no longer parses (a truncated write) used to read as "empty" and then be
     // overwritten by the next save. Keep the raw text under setlist_quarantine_<key> (which a
@@ -5566,7 +5590,6 @@
       active: 'setlist_activeBandId_v3',
       bandSongs: (id) => `setlist_band_songs_v3_${id}`,
       bandSettings: (id) => `setlist_band_settings_v3_${id}`,
-      bandHistory: (id) => `setlist_band_history_v3_${id}`,
       bandImports: (id) => `setlist_band_imports_v3_${id}`,
       bandGigs: (id) => `setlist_band_gigs_v3_${id}`,
       bandWatermark: (id) => `setlist_band_watermark_v3_${id}`,
@@ -5664,8 +5687,6 @@
       }
       return out;
     };
-    // True when a thread contains a HUMAN reply from anyone other than the connected account.
-    const gmailThreadHasReply = (thread, connectedEmail) => gmailClassifyThread(thread, connectedEmail).replied;
 
     // Venues due for a reply check: still sitting in Contacted, have at least one
     // Gmail-sent touch (threadId), and weren't checked within the cooldown window.
@@ -8967,7 +8988,6 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
 
         // Energy-aware swap check: penalize swaps that worsen energy curve adherence
         if (opts.useEnergyCurve) {
-          const setDur = opts.setDuration || 45;
           const posA = Math.min(i, j) / len;
           const posB = Math.max(i, j) / len;
           const targetA = targetEnergyCurve(posA, curveType, opts.setTemplate);
@@ -9532,7 +9552,6 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     // 'library' — ignore the minute targets: split the ENTIRE active library across
     //             numSets, every song placed exactly once, ordered by the same
     //             energy/tonal/diversity optimizer. Trim afterwards.
-    const SET_LENGTH_MODES = ['time', 'library'];
     // In library mode the greedy builder aims each set slightly under its fair share so
     // it never exhausts the pool mid-set (an exhausted set is dropped by the no-reuse
     // abort guard); the leftover sweep then places every remaining song.
@@ -11640,8 +11659,6 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     // Allows users to add them to a specific set (append) or swap them into a slot.
     function UnusedSongsPanel({ activeSongs, setlists, onAddToSet, onReplaceInSet, onEditSong }) {
       const [open, setOpen] = useState(true);
-      const [replaceMode, setReplaceMode] = useState(false); // if true, next click on a set-song replaces it
-      const [pendingReplace, setPendingReplace] = useState(null); // { song } awaiting slot selection
 
       const usedIds = new Set(setlists.flatMap(s => s.songs.map(x => x.id)));
       const unused = activeSongs.filter(s => !usedIds.has(s.id));
@@ -17294,6 +17311,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
     function App() {
       // Another tab changed our data → this tab is stale and must not write (audit §12 #6).
       const [staleFromOtherTab, setStaleFromOtherTab] = useState(false);
+      useEffect(() => { clearRetiredStores(localStorage); }, []);
       useEffect(() => {
         const onStorage = (e) => {
           if (e.storageArea && e.storageArea !== window.localStorage) return;
@@ -17686,7 +17704,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         const stores = {};
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith('setlist_')) stores[k] = localStorage.getItem(k);
+          if (k && k.startsWith('setlist_') && !isRetiredStoreKey(k)) stores[k] = localStorage.getItem(k);
         }
         // Embed attachment blobs (charts / lead sheets) as base64 so a restore is complete + offline.
         const { blobs, error: attError } = await attStore.all();
@@ -18216,10 +18234,6 @@ ${headerHtml}
         setSetlists(out);
         setLastGenerationStats(out.stats);
 
-        const history = LS.get(LS_KEYS.bandHistory(activeBandId)) || [];
-        const newEntry = { ts: Date.now(), settings, setlists: out };
-        LS.set(LS_KEYS.bandHistory(activeBandId), [newEntry, ...history].slice(0, 50));
-
         // Surface hard constraint conflicts (e.g. a song assigned to two sets) so a
         // user who generates past the live panel still gets a heads-up.
         let constraintErrors = [];
@@ -18323,24 +18337,10 @@ ${headerHtml}
         // (qualityScores / anchorKey / diagnostics / stats) attached to the setlists
         // array so a mid-session edit never blanks the quality readouts or PDF summary.
         setSetlists(prev => {
-          if (!prev || !prev.length) return prev;
-          let changed = false;
-          const next = prev.map(set => {
-            if (!set || !set.songs) return set;
-            let songChanged = false;
-            const songs = set.songs.map(s => {
-              if (s.id === id) { songChanged = true; return { ...s, ...updates }; }
-              return s;
-            });
-            if (!songChanged) return set;
-            changed = true;
-            return { ...set, songs, totalTime: songs.reduce((t, s) => t + (Number(s.duration) || 0), 0) };
-          });
-          if (!changed) return prev;
-          Object.keys(prev).forEach(k => { if (!/^\d+$/.test(k) && k !== 'length') next[k] = prev[k]; });
+          const next = mapSetlistSongs(prev, s => s.id === id ? { ...s, ...updates } : s);
           // A song edit can change energy / duration, so refresh the optimizer scores
           // for the new content (falls back to the carried-over scores if it throws).
-          return recomputeSetlistScores(next);
+          return next === prev ? prev : recomputeSetlistScores(next);
         });
         showToast('Song updated', 'success');
       };
@@ -18350,7 +18350,10 @@ ${headerHtml}
       // attachments on at once (metadata rides the existing `attachments` spread, §9x).
       const attachChartsToSongs = (bySong) => {
         if (!bySong || !Object.keys(bySong).length) return;
-        setSongs(prev => prev.map(s => bySong[s.id] ? { ...s, attachments: [...(s.attachments || []), ...bySong[s.id]] } : s));
+        const add = s => addAttachmentsToSong(s, bySong[s.id]);
+        setSongs(prev => prev.map(add));
+        // Stage Mode reads the generated setlists, so they get the charts too.
+        setSetlists(prev => mapSetlistSongs(prev, add));
       };
 
       const deleteSong = (id) => {
@@ -18552,7 +18555,6 @@ ${headerHtml}
 
         // Collect all parsed songs across all files, scrubbing duplicates as we go.
         const allImported = [];
-        let crossFileDupes = 0;
         let crossLibraryDupes = 0;
         const fileNames = [];
         let pdfErrors = 0;
@@ -19501,7 +19503,6 @@ ${headerHtml}
             setBands(next);
             LS.remove(LS_KEYS.bandSongs(band.id));
             LS.remove(LS_KEYS.bandSettings(band.id));
-            LS.remove(LS_KEYS.bandHistory(band.id));
             LS.remove(LS_KEYS.bandImports(band.id));
             LS.remove(LS_KEYS.bandGigs(band.id));
             LS.remove(LS_KEYS.bandRoster(band.id));

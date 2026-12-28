@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { algorithm } = require('./helpers.js');
-const { gmailMessageKind, gmailClassifyThread, gmailThreadHasReply, gmailBuildRfc2822,
+const { gmailMessageKind, gmailClassifyThread, gmailBuildRfc2822,
   applyVenuePatch, venueNeedsEmail, venueEmailBounced, nextActionFor } = algorithm;
 
 const ME = 'me@band.com';
@@ -19,7 +19,7 @@ test('a mailer-daemon NDR in the thread is a bounce, not a reply', () => {
     msg({ From: 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', Subject: 'Delivery Status Notification (Failure)' }),
   ] };
   assert.deepEqual(gmailClassifyThread(thread, ME), { replied: false, bounced: true, autoReplied: false });
-  assert.equal(gmailThreadHasReply(thread, ME), false);
+  assert.equal(gmailClassifyThread(thread, ME).replied, false);
 });
 
 test('bounces are recognised by sender, DSN content type, or subject', () => {
