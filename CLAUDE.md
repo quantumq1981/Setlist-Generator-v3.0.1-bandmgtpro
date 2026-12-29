@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2805,7 +2805,7 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 - **`tools/iphone-check/` + `.github/workflows/iphone-check.yml`**: opens the live family apps in Safari on a simulated iPhone
   (GitHub's Intel Mac; the Apple-silicon ones are often all taken). `run.mjs <check…>` boots the phone, `bridge.mjs` passes the live
   site through a local address with a small script in the page that runs the steps (Apple's own driver wouldn't start there), and
-  `checks.mjs` holds one check per area: offlineFiles, stageExit, linkedRecording, writerViews, keyControl, proFiles. Start it by hand
+  `checks.mjs` holds one check per area: offlineFiles, stageExit, linkedRecording, writerViews, keyControl, proFiles, saveFromPro, saveFromTab, saveFromWriter. Start it by hand
   with the ones you want (`gh api -X POST …/workflows/iphone-check.yml/dispatches -f ref=main -f 'inputs[checks]=…'`); GitHub cancels a
   run that has waited 15 minutes for a Mac, so ask again. It can't rotate the phone, play sound, or show a Home Screen app, and the page's own content
   policy is off during a check.
@@ -2829,6 +2829,35 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 - **Stage Mode's top bar on phones.** With a chart open the title had no room at all and ✕ Exit was off the screen (at 390 px with an image, PDF
   or chord sheet), with no Escape key to leave by. Under 700 px the title and key now have the first line and the buttons the second.
   `tools/ui-audit/stage-bar.js` (`npm run stage-bar`) opens real charts at 320, 390, 430 and 820 px and fails if any button is unreachable.
+
+---
+
+## 9bn. Change log — 2026-12 charts come back from the other apps (hub Phase 2, receiver)
+
+"Save to Band Maverick Pro" in Chord Sheet Maker Pro, Chord Sheet Maker or Tab Translator Pro puts an item in the shared inbox
+(IndexedDB `family-inbox`); this app reads it and asks **"Add this chart?"**. The transport is `vendor/family-inbox.js`
+(`window.FamilyInbox`), generated in chord-sheet-maker with `family-contract.js` 1.1.0; never edit either here (§9bk).
+- **Pure core** (after `buildHubHandoff`; `test/hub-inbox.test.js`): `planHubInbox` (song it was opened from → title + artist, other
+  bands too → a guess → none), `hubInboxFiles`, `hubSongChange`, `hubWritePlan`, `applyHubChange`, `hubNewSong`, `latestHubItems`.
+- **UI:** `useHubInbox` + `HubInboxSheet`. The sheet opens when an app has just saved (another tab, or `?import=hub`); at any other
+  start there is only the "chart is waiting" line. Never over Stage Mode. `Later` keeps it, `Don't add` asks first.
+- **Rules.** The files are stored first, all or none (`attStore.saveAll`, which throws instead of falling back to memory and returns a
+  function that puts the old versions back), then the song, which is read back whole because `LS.set` says nothing when there is no room;
+  the inbox copy goes last, so a full device loses nothing. Blank key / tempo are filled; different ones are shown, never applied.
+- **Saving again replaces that app's earlier copy** (`attachment.from = { app, name }`) under the **same attachment id**, so its
+  kind, page marks, ink and saved gigs follow it; `rev` goes up so open viewers reload. A file of yours with that name, or a
+  copy with ink, defaults to Keep both.
+- **A song in another band is changed in that band's own store, without switching**: switching clears the setlist on screen.
+- **Open edit forms take the chart too** (`announceAddedCharts` / `useAddedCharts`; Match Charts uses it as well). Saving a form writes
+  its own copy of the song back, so before this a chart added while the form was open was lost. `SongEditModal` closes on
+  Escape through `useDialogEscape` now, so Escape on a dialog above it no longer drops the edit.
+- **`.csmpn`** is a chart format: opens back in Pro, never shown in Stage Mode (its PDF is).
+- **Loading a saved gig shows the charts its songs have now** (`setlistsWithLibraryCharts`): a gig keeps copies of its songs, so a chart
+  added later was missing from the music stand.
+- `tools/ui-audit/hub-inbox.js` (`npm run hub-inbox`): 28 checks per width, 390 / 820 / 1366. No app sends yet; the senders come next.
+- **All four apps together:** `tools/ui-audit/hub-e2e.js` serves this repo and the other apps' built sites under one address and drives song →
+  app → Save → sheet → Stage Mode for each (15 checks at 390, 820 and 1366 px, all passing). Run it before changing the contract, the
+  inbox or any sender.
 
 ---
 

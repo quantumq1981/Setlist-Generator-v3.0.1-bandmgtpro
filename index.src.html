@@ -987,6 +987,26 @@
     .booking-cal-event.cancelled { background: var(--error); color: #fff; }
     .booking-cal-event.completed { background: #555; color: #ccc; }
     /* Next gig banner */
+    /* Charts that came back from the family apps (§9bn) */
+    .hub-waiting { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; margin-bottom: .65rem; padding: .42rem .75rem; text-align: left; font: inherit; font-size: .84rem; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+    .hub-waiting strong { color: var(--accent-text); white-space: nowrap; }
+    .hub-inbox-backdrop { z-index: 1550; }
+    .hub-inbox { max-height: 92vh; overflow-y: auto; }
+    .hub-inbox-count { color: var(--text-muted); font-size: .8rem; }
+    .hub-inbox-what { margin: 0 0 .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .hub-inbox-what span, .hub-inbox-files span { color: var(--text-muted); font-size: .82rem; }
+    .hub-inbox-field { display: block; margin: 0 0 .6rem; font-size: .8rem; color: var(--text-muted); text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+    /* 16px: iOS zooms the page into a smaller field. */
+    .hub-inbox-field select, .hub-inbox-field input { display: block; width: 100%; min-height: 44px; margin-top: .2rem; font-size: 16px; }
+    .hub-inbox-note { margin: 0 0 .6rem; font-size: .82rem; line-height: 1.4; color: var(--text-muted); }
+    .hub-inbox-field .hub-inbox-note { display: block; margin: .3rem 0 0; }
+    .hub-inbox-files { list-style: none; margin: .2rem 0 .7rem; padding: 0; border-top: 1px solid var(--border); }
+    .hub-inbox-files li { padding: .55rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .hub-inbox-files .hub-inbox-field { margin: .45rem 0 0; }
+    .hub-inbox-err { margin: 0 0 .6rem; color: var(--error); font-size: .85rem; line-height: 1.4; }
+    .hub-inbox-actions { justify-content: flex-end; flex-wrap: wrap; }
+    .hub-inbox-actions .btn { min-height: 44px; }
+    .hub-inbox-discard { margin-right: auto; }
     .next-gig-banner {
       display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
       background: var(--surface); border: 1px solid var(--border);
@@ -1360,6 +1380,7 @@
   <div id="root"></div>
 
   <script src="./vendor/family-contract.js"></script>
+  <script src="./vendor/family-inbox.js"></script>
   <script type="text/babel" src="./featureHelp.js"></script>
   <script type="text/babel" src="./InfoModal.jsx"></script>
   <script type="text/babel" src="./InfoTrigger.jsx"></script>
@@ -2011,7 +2032,9 @@
     };
     const _idbTxOnce = (store, mode, fn) => attOpen().then(db => new Promise((resolve, reject) => {
       const tx = db.transaction(store, mode);   // throws InvalidStateError on a dead handle
-      const req = fn(tx.objectStore(store));
+      let req;
+      // A throw half-way must not leave the first half behind: what was already asked for would be stored.
+      try { req = fn(tx.objectStore(store)); } catch (err) { try { tx.abort(); } catch (e) { /* already over */ } throw err; }
       tx.oncomplete = () => resolve(req ? req.result : undefined);
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
@@ -2043,6 +2066,23 @@
     // says plainly that it won't survive the tab closing. Never silently lost.
     const _attMem = new Map();
     const attStore = {
+      // Store these files on this device, all of them or none (one transaction), or throw — for charts
+      // whose only other copy is about to be cleared. Resolves a function that puts back what was there
+      // before: the versions they replaced return, new files go.
+      saveAll: async (files) => {
+        const recs = await Promise.all(files.map(async ({ id, blob }) => [id, attRecordFromBytes(await blob.arrayBuffer(), blob.type)]));
+        const before = new Map();
+        const swap = (list, seen) => attTx('readwrite', s => {
+          list.forEach(([id, rec]) => {
+            if (seen) { const was = s.get(id); was.onsuccess = () => seen.set(id, was.result); }
+            if (rec) s.put(rec, id); else s.delete(id);
+          });
+        });
+        await swap(recs, before);
+        const mem = recs.filter(([id]) => _attMem.has(id)).map(([id]) => [id, _attMem.get(id)]);
+        mem.forEach(([id]) => _attMem.delete(id));
+        return async () => { await swap(recs.map(([id]) => [id, before.get(id)])); mem.forEach(([id, rec]) => _attMem.set(id, rec)); };
+      },
       // Resolves { persisted: true } or { persisted: false, reason } (memory fallback).
       put: async (id, blob) => {
         const bytes = await blob.arrayBuffer();               // read once, before any await on IDB
@@ -2254,6 +2294,7 @@
       png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', bmp: 'image', svg: 'image', heic: 'image',
       cho: 'chordpro', chopro: 'chordpro', chord: 'chordpro', chordpro: 'chordpro', crd: 'chordpro', pro: 'chordpro', txt: 'chordpro',
       abc: 'abc',
+      csmpn: 'csmpn',
       xml: 'musicxml', musicxml: 'musicxml', mxl: 'musicxml',
       gp: 'guitarpro', gp3: 'guitarpro', gp4: 'guitarpro', gp5: 'guitarpro', gpx: 'guitarpro', gp7: 'guitarpro', gtp: 'guitarpro',
       ptb: 'powertab', ptbw: 'powertab',
@@ -2276,9 +2317,10 @@
       return 'unsupported';
     }
     // A chart the stage viewer draws as a page/notation — excludes backing-track audio
-    // (played through the transport, not rendered) and truly unknown files.
+    // (played through the transport, not rendered), an editable CSMPN chart (its PDF is what
+    // goes on the stand) and truly unknown files.
     function isRenderableChart(fmt) {
-      return fmt !== 'unsupported' && fmt !== 'audio';
+      return fmt !== 'unsupported' && fmt !== 'audio' && fmt !== 'csmpn';
     }
 
     /******** HUB → APPS — open a song's chart in a family app (pure, headless-tested) ********/
@@ -2291,7 +2333,7 @@
     const HUB_MIDI_EXTS = ['mid', 'midi'];
 
     // The song reference every outbound envelope carries, or null when the song has no id yet
-    // (the add form) or no band is known. returnTo is left out until the hub's inbox exists (Phase 2).
+    // (the add form) or no band is known.
     function hubRefFor(bandId, songId) {
       const ref = FamilyContract.readHubRef({ app: 'bandleaderhq', bandId, songId });
       return ref || null;
@@ -2308,14 +2350,14 @@
       const decode = { id: 'decode', app: 'tab-translator-pro', channel: 'decode', label: 'Read the chords in Tab Translator Pro' };
       const scan = { id: 'scan', app: 'tab-translator-pro', channel: 'decode', intent: 'scan', label: 'Read the chords on the page in Tab Translator Pro' };
       switch (fmt) {
-        case 'chordpro': return [pro];
+        case 'chordpro': case 'csmpn': return [pro];
         // A compressed .mxl is a zip: Pro's chart channel takes MusicXML TEXT only.
         case 'musicxml': return ext === 'mxl' ? [edit, decode] : [pro, edit, decode];
         case 'guitarpro': return [edit, decode];
         case 'powertab': return [decode];
         case 'midi': return [edit];
         case 'pdf': return [{ ...decode, label: 'Read the tab in Tab Translator Pro' }, scan];
-        case 'image': return [scan];
+        case 'image': return ext === 'svg' ? [] : [scan]; // a drawing one of our apps made, not a photo
         default: return []; // abc, audio, unknown: no family app takes them over a handoff yet
       }
     }
@@ -2351,7 +2393,7 @@
         if (target.channel === 'chart') {
           const text = decodeText(bytes);
           const fmt = resolveChartFormat(att);
-          const formats = fmt === 'musicxml' ? { musicxml: text } : { chordpro: text };
+          const formats = { [fmt === 'musicxml' || fmt === 'csmpn' ? fmt : 'chordpro']: text };
           res = FC.buildChartEnvelope({ title, formats }, sender);
         } else if (target.channel === 'edit') {
           res = FC.buildEditEnvelope({ title, filename: name, bytes, open: 'write' }, sender);
@@ -2363,6 +2405,168 @@
       }
       if (!res.ok) return res;
       return { ok: true, key: FC.CHANNELS[target.channel].key, url: FC.channelUrl(target.channel, o.origin), json: res.json };
+    }
+
+    /******** APPS → HUB — a chart that comes back (pure, headless-tested) ********/
+    // "Save to Band Maverick Pro" in Chord Sheet Maker Pro, Chord Sheet Maker or Tab Translator Pro puts an
+    // item in the shared inbox (vendor/family-inbox.js). These decide which song it belongs to and
+    // what adding it changes; HubInboxSheet asks, useHubInbox reads and clears the inbox.
+    // How each format is stored: the extensions that already say it (the first is added to a name
+    // that has none of them), its media type, and what it is for.
+    const HUB_FILE_FORMATS = {
+      csmpn: { exts: ['csmpn'], mime: 'text/plain', use: 'source' },
+      chordpro: { exts: ['cho', 'chopro', 'chordpro', 'crd', 'pro', 'chord'], mime: 'text/plain', use: 'stage' },
+      text: { exts: ['txt'], mime: 'text/plain', use: 'stage' },
+      musicxml: { exts: ['musicxml', 'xml'], mime: 'application/xml', use: 'stage' },
+      gp: { exts: ['gp', 'gp3', 'gp4', 'gp5', 'gpx', 'gp7'], mime: 'application/octet-stream', use: 'stage' },
+      pdf: { exts: ['pdf'], mime: 'application/pdf', use: 'stage' },
+      svg: { exts: ['svg'], mime: 'image/svg+xml', use: 'stage' },
+      // Not text/… or audio/…: resolveChartFormat would take them for a chord sheet and a backing track.
+      alphatex: { exts: ['alphatex'], mime: 'application/octet-stream', use: 'source' },
+      midi: { exts: ['mid', 'midi'], mime: 'application/octet-stream', use: 'source' },
+      wav: { exts: ['wav'], mime: 'audio/wav', use: 'audio' },
+      mp3: { exts: ['mp3'], mime: 'audio/mpeg', use: 'audio' },
+    };
+    const hubText = (v) => (v == null ? '' : String(v)).trim();
+    const hubSame = (a, b) => hubText(a).toLowerCase() === hubText(b).toLowerCase();
+
+    // The files an inbox item carries, ready to store: { name, savedAs, mime, size, kind, use, bytes }.
+    function hubInboxFiles(item) {
+      return item.envelope.artifacts.map(a => {
+        const f = HUB_FILE_FORMATS[a.format];
+        const base = String(a.name).split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || 'chart';
+        const name = f.exts.includes(chartExt(base)) ? base : `${base}.${f.exts[0]}`;
+        const bytes = a.text != null ? new TextEncoder().encode(a.text)
+          : a.b64 != null ? b64ToBytes(a.b64)
+          : new Uint8Array(item.files[a.file].bytes);
+        return { name, mime: f.mime, size: bytes.length, kind: f.use === 'audio' ? 'audio' : f.use === 'source' ? 'other' : 'leadsheet', use: f.use, bytes };
+      });
+    }
+
+    // Which song an item belongs to. `lib` = { bands, activeBandId, songsOf(bandId) }. Returns
+    // { app, appName, title, artist, bandId, songId|null, how, refLost }: `how` is 'ref' (the song it was
+    // opened from), 'title', 'guess' (worth a look) or 'none'; `refLost` = that song or band is gone.
+    // The user confirms or changes it either way.
+    function planHubInbox(item, lib) {
+      const env = item.envelope, title = hubText(env.song.title), artist = hubText(env.song.artist);
+      const bands = lib.bands || [], ref = env.hub || null;
+      const refBand = ref ? bands.find(b => b.id === ref.bandId) : null;
+      const home = refBand || bands.find(b => b.id === lib.activeBandId) || bands[0] || null;
+      const app = hubText(env.source);
+      const out = (bandId, song, how) => ({
+        app, appName: FamilyContract.APP_NAMES[app] || app || 'another app', title, artist,
+        bandId, songId: song ? song.id : null, how, refLost: !!ref && how !== 'ref',
+      });
+      if (!home) return out(null, null, 'none');
+      const songsOf = (id) => (lib.songsOf(id) || []).filter(s => s && s.id);
+      const own = refBand && songsOf(refBand.id).find(s => s.id === ref.songId);
+      if (own) return out(refBand.id, own, 'ref');
+      const key = masterTitleKey(title);
+      const sameTitle = (s) => key ? masterTitleKey(s.title) === key : hubSame(s.title, title);
+      const otherArtist = (s) => artist && hubText(s.artist) && masterTitleKey(s.artist) !== masterTitleKey(artist);
+      const order = [home, ...bands.filter(b => b !== home)];
+      for (const b of order) {
+        const hit = songsOf(b.id).find(s => sameTitle(s) && !otherArtist(s));
+        if (hit) return out(b.id, hit, 'title');
+      }
+      const homeSongs = songsOf(home.id);
+      const close = homeSongs.find(sameTitle) || (key ? (fuzzyMatchSong(title, homeSongs, 0.6) || {}).song : null);
+      return out(home.id, close || null, close ? 'guess' : 'none');
+    }
+
+    // What adding `item` to `song` would do. `inkIds` = ids of attachments with ink notes on them.
+    // files[i].earlier is the copy this one could take the place of: the same app's earlier save of it
+    // (found by the name it was sent with, even if it was renamed here), else a file with that name.
+    // Only the app's own save, without ink, is replaced by default.
+    function hubSongChange(item, song, inkIds) {
+      const app = hubText(item.envelope.source), meta = item.envelope.song;
+      const atts = (song && song.attachments) || [];
+      const taken = new Set();
+      const files = hubInboxFiles(item).map(file => {
+        const free = atts.filter(a => !taken.has(a.id));
+        const own = app ? free.filter(a => a.from && a.from.app === app && hubSame(a.from.name, file.name)).pop() : null;
+        const earlier = own || free.find(a => hubSame(a.name, file.name)) || null;
+        if (earlier) taken.add(earlier.id);
+        const hasInk = !!earlier && inkIds.has(earlier.id);
+        return { file, earlier, hasInk, choice: own && !hasInk ? 'replace' : 'both' };
+      });
+      const fill = {}, differs = [];
+      const plain = (v) => hubText(v).replace(/\u266d/g, 'b').replace(/\u266f/g, '#').toLowerCase();
+      for (const field of ['key', 'bpm']) {
+        const chart = hubText(meta[field]), yours = hubText(song && song[field]);
+        if (!chart) continue;
+        if (!yours) fill[field] = chart;
+        else if (plain(yours) !== plain(chart)) differs.push({ field, yours, chart });
+      }
+      return { files, fill, differs };
+    }
+
+    // The user's choices → what to store and how the song changes. `choices[i]` = 'replace' | 'both' for
+    // files[i]. A replaced chart keeps its attachment id, so its kind, page marks, ink and every
+    // saved gig that shows it follow the new version.
+    function hubWritePlan(change, song, choices, app, idFn) {
+      const names = new Set(((song && song.attachments) || []).map(a => hubText(a.name).toLowerCase()));
+      const writes = [], edit = { add: [], replace: [], fill: change.fill };
+      change.files.forEach(({ file, earlier }, i) => {
+        const from = { app, name: file.name };
+        if (earlier && choices[i] === 'replace') {
+          writes.push({ id: earlier.id, file, isNew: false });
+          edit.replace.push({ id: earlier.id, patch: { mime: file.mime, size: file.size, from, rev: (earlier.rev || 0) + 1 } });
+          return;
+        }
+        let name = file.name;
+        for (let n = 2; names.has(name.toLowerCase()); n++) name = file.name.replace(/(\.[^.]*)$/, ` (${n})$1`);
+        names.add(name.toLowerCase());
+        const id = idFn();
+        writes.push({ id, file: { ...file, name }, isNew: true });
+        edit.add.push({ id, name, mime: file.mime, size: file.size, kind: file.kind, from });
+      });
+      return { writes, edit };
+    }
+
+    // Apply that change to a song, or to an open edit form of it (both hold key, bpm and attachments).
+    // Applying it twice changes nothing more.
+    function applyHubChange(song, edit) {
+      const patch = new Map(edit.replace.map(r => [r.id, r.patch]));
+      const kept = (song.attachments || []).map(a => patch.has(a.id) ? { ...a, ...patch.get(a.id) } : a);
+      const next = addAttachmentsToSong({ ...song, attachments: kept }, edit.add);
+      for (const [field, v] of Object.entries(edit.fill)) if (!hubText(next[field])) next[field] = v;
+      return next;
+    }
+
+    // A library song for a chart whose song isn't there yet. Key and tempo come with the change.
+    function hubNewSong(item, names, idFn) {
+      return {
+        id: idFn(), status: 'active', title: hubText(names.title), artist: hubText(names.artist),
+        duration: DEFAULT_SONG_MINUTES, style: 'midtempo', key: '', bpm: '', energy: '', vocalist: '', arrangement: '',
+        mediaLinks: [], attachments: [], midi: { ch: 1, program: '' },
+      };
+    }
+
+    // Several saves of the same chart can wait (oldest first): offer the newest, and let the ones it
+    // replaces go with it. Same app, same song, same files = the same chart.
+    function latestHubItems(items) {
+      const by = new Map();
+      for (const item of items) {
+        const e = item.envelope;
+        const song = e.hub ? `${e.hub.bandId}/${e.hub.songId}` : `${hubText(e.song.title)}/${hubText(e.song.artist)}`.toLowerCase();
+        const key = JSON.stringify([e.source || '', song, e.artifacts.map(a => `${a.format}:${a.name}`).sort()]);
+        const before = by.get(key);
+        by.delete(key); // the newest save decides its place in the list
+        by.set(key, { item, older: before ? [...before.older, before.item.id] : [] });
+      }
+      return [...by.values()];
+    }
+
+    // A saved gig holds copies of its songs, so a chart added since is missing from it. Charts belong to
+    // the library song (their bytes are stored once), so a loaded gig shows the ones the song has now.
+    function setlistsWithLibraryCharts(setlists, songs) {
+      const now = new Map((songs || []).map(s => [s.id, s]));
+      return mapSetlistSongs(setlists, s => {
+        const lib = s && s.id ? now.get(s.id) : null;
+        if (!lib || JSON.stringify(lib.attachments || []) === JSON.stringify(s.attachments || [])) return s;
+        return { ...s, attachments: lib.attachments || [] };
+      });
     }
 
     /******** Audio / MIDI pure helpers (spec F6/F7, pragmatic subset — headless-tested) ********/
@@ -2906,6 +3110,7 @@
       const [loading, setLoading] = React.useState(false);
       React.useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
       const [missing, setMissing] = React.useState(false);
+      React.useEffect(() => { setUrl(null); setMissing(false); }, [att.id, att.rev]);
       const open = async () => {
         if (url) { window.open(url, '_blank', 'noopener'); return; }
         // iOS Safari blocks window.open() that happens after an await (the user gesture is
@@ -10588,13 +10793,14 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         if (open && song) setForm(songToEditForm(song));
         else if (!open) setForm(null);
       }, [open, song && song.id]);
+      useAddedCharts(open && song ? song.id : null, setForm);
       // Keyboard: Esc closes, Cmd/Ctrl+Enter saves — fast edits without the mouse.
       // A document-level listener catches the keys regardless of where focus sits.
+      useDialogEscape(open, onClose);
       useEffect(() => {
         if (!open) return undefined;
         const handler = (e) => {
-          if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-          else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             if (form && form.title && form.artist && form.duration) { onSave(song.id, form); onClose(); }
           }
@@ -10653,6 +10859,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const [form, setForm] = useState({ title: '', artist: '', duration: '', style: 'midtempo', key: '', bpm: '', energy: '', arrangement: '', mediaLinks: [], attachments: [], midi: { ch: 1, program: '' } });
       const [editingId, setEditingId] = useState(null);
       const [editForm, setEditForm] = useState({});
+      useAddedCharts(editingId, setEditForm);
       const [newClip, setNewClip] = useState({ url: '', ts: '', te: '', label: '' });
       const [clipErr, setClipErr] = useState('');
       // RD-M7: the add form is a native <details> (inputs stay mounted, so a half-typed
@@ -13891,7 +14098,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           setBlob(b); setState('ready');
         }).catch(() => { if (!cancelled) setState('missing'); });
         return () => { cancelled = true; };
-      }, [att && att.id, fmt]);
+      }, [att && att.id, att && att.rev, fmt]);
 
       if (!att) return <CueCard song={entry.song} />;
       if (fmt === 'powertab') return <PowerTabNote att={att} />;
@@ -16309,6 +16516,166 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       }, [active]);
     }
 
+    // ---- A chart that came back from a family app ------------------------------------
+    // Open edit forms hold their own copy of a song, and saving one writes that copy back. So a chart
+    // added while a form is open is announced, and the form takes it too.
+    const CHARTS_ADDED_EVENT = 'blhq:charts-added';
+    const announceAddedCharts = (songId, edit) => window.dispatchEvent(new CustomEvent(CHARTS_ADDED_EVENT, { detail: { songId, edit } }));
+    function useAddedCharts(songId, setForm) {
+      React.useEffect(() => {
+        if (!songId) return undefined;
+        const on = (e) => { if (e.detail.songId === songId) setForm(f => (f ? applyHubChange(f, e.detail.edit) : f)); };
+        window.addEventListener(CHARTS_ADDED_EVENT, on);
+        return () => window.removeEventListener(CHARTS_ADDED_EVENT, on);
+      }, [songId]);
+    }
+
+    // The shared inbox of the family apps, as state: { queue, refresh(), clear(entry) }. `queue` = the
+    // charts waiting (latestHubItems). `onArrival` runs when an app has just saved one: from another tab,
+    // or by coming here with ?import=hub.
+    function useHubInbox(onArrival) {
+      const [queue, setQueue] = React.useState([]);
+      const inbox = React.useRef(null);
+      const store = () => inbox.current || (inbox.current = FamilyInbox.idbInboxBackend());
+      const arrival = React.useRef(onArrival);
+      arrival.current = onArrival;
+      const refresh = async (arrived) => {
+        const r = await FamilyInbox.readInbox(store(), new Date());
+        const next = latestHubItems(r.items);
+        setQueue(next);
+        if (arrived) arrival.current(next.length, r.problem || (r.damaged[0] && r.damaged[0].reason) || '');
+      };
+      React.useEffect(() => {
+        let arrived = false;
+        try {
+          const url = new URL(window.location.href);
+          arrived = url.searchParams.get('import') === FamilyContract.CHANNELS.hubInbox.param;
+          if (arrived) { url.searchParams.delete('import'); window.history.replaceState(null, '', url.pathname + url.search + url.hash); }
+        } catch (e) { /* the address stays as it is */ }
+        refresh(arrived);
+        // A tab that stopped saving (another one changed the library) must not take work.
+        const talk = FamilyInbox.openTalk();
+        if (!talk) return undefined;
+        const stop = FamilyInbox.answerAsHub(talk, { canTakeWork: () => !LS_WRITE_LOCK.locked, onWork: () => refresh(true) });
+        return () => { stop(); talk.close(); };
+      }, []);
+      const clear = async (entry) => {
+        setQueue(q => q.filter(x => x.item.id !== entry.item.id));
+        for (const id of [entry.item.id, ...entry.older]) { try { await store().remove(id); } catch (e) { /* offered again next time */ } }
+      };
+      return { queue, clear };
+    }
+
+    const HUB_USE_LABELS = { stage: 'shows in Stage Mode', source: 'the copy you can edit', audio: 'plays in Stage Mode' };
+
+    // "Add this chart?": which song, what happens to an earlier copy, and what else changes.
+    // `lib` = { bands, activeBandId, songsOf }. onAdd({ bandId, song, isNew, plan }) resolves to
+    // { ok } or { ok: false, reason }. Mounted once per item (keyed by its id).
+    function HubInboxSheet({ entry, position, lib, onAdd, onLater, onDiscard }) {
+      const { item, older } = entry;
+      const [plan] = React.useState(() => planHubInbox(item, lib));
+      const [bandId, setBandId] = React.useState(plan.bandId);
+      const [songId, setSongId] = React.useState(plan.songId || '');
+      const [names, setNames] = React.useState({ title: plan.title, artist: plan.artist });
+      const [picked, setPicked] = React.useState({}); // file index → 'replace' | 'both'
+      const [inkIds, setInkIds] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      React.useEffect(() => {
+        let gone = false;
+        annoStore.all().catch(() => ({})).then(all => {
+          if (gone) return;
+          // Keys are annoKey(attachmentId, page).
+          setInkIds(new Set(Object.entries(all).filter(([, v]) => v && v.strokes && v.strokes.length).map(([k]) => k.slice(0, k.lastIndexOf(':')))));
+        });
+        return () => { gone = true; };
+      }, []);
+      useDialogEscape(true, () => { if (!busy) onLater(); });
+
+      const songs = [...lib.songsOf(bandId)].sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+      const song = songs.find(s => s.id === songId) || null;
+      const change = hubSongChange(item, song, inkIds || new Set());
+      const choiceOf = (i) => picked[i] || change.files[i].choice;
+      const choose = (id) => { setSongId(id); setPicked({}); setErr(''); };
+      const moveTo = (id) => {
+        const same = planHubInbox({ ...item, envelope: { ...item.envelope, hub: undefined } }, { ...lib, bands: lib.bands.filter(b => b.id === id), activeBandId: id });
+        setBandId(id); choose(same.songId || '');
+      };
+      const isNew = !song;
+      const canAdd = !busy && !!inkIds && !!bandId && (!isNew || !!names.title.trim());
+      const add = async () => {
+        if (!canAdd) return;
+        setBusy(true); setErr('');
+        const target = song || hubNewSong(item, names, genId);
+        const r = await onAdd({ bandId, song: target, isNew, plan: hubWritePlan(change, song, change.files.map((f, i) => choiceOf(i)), plan.app, genId) });
+        if (!r.ok) { setErr(r.reason); setBusy(false); } // added: this sheet is gone by now
+      };
+      const fills = Object.entries(change.fill).map(([f, v]) => (f === 'key' ? `key ${v}` : `tempo ${v}`));
+      return (
+        <div className="modal-backdrop hub-inbox-backdrop" onClick={() => { if (!busy) onLater(); }}>
+          <div role="dialog" aria-modal="true" aria-label="Add this chart?" className="modal hub-inbox" data-testid="hub-inbox" onClick={e => e.stopPropagation()}>
+            <div className="panel-header">
+              <h3 className="panel-title">Add this chart?</h3>
+              {position && <span className="hub-inbox-count">{position}</span>}
+            </div>
+            <p className="hub-inbox-what"><strong>{plan.title}</strong>{plan.artist ? ` · ${plan.artist}` : ''}<br />
+              <span>from {plan.appName}{older.length ? `, the newest of ${older.length + 1} saves` : ''}</span></p>
+
+            {lib.bands.length > 1 && (
+              <label className="hub-inbox-field">Band
+                <select value={bandId || ''} onChange={e => moveTo(e.target.value)} data-testid="hub-inbox-band">
+                  {lib.bands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="hub-inbox-field">Song
+              <select value={songId} onChange={e => choose(e.target.value)} data-testid="hub-inbox-song">
+                <option value="">＋ Make a new song</option>
+                {songs.map(s => <option key={s.id} value={s.id}>{s.title}{s.artist ? ` · ${s.artist}` : ''}{s.status === 'cold' ? ' (shelved)' : ''}</option>)}
+              </select>
+            </label>
+            {plan.refLost && <p className="hub-inbox-note">The song this was opened from isn’t in your library any more.</p>}
+            {plan.how === 'guess' && song && song.id === plan.songId && <p className="hub-inbox-note">Close, but not the same title and artist. Check it’s the right song.</p>}
+            {isNew && (
+              <div className="hub-inbox-new">
+                <label className="hub-inbox-field">Title<input value={names.title} onChange={e => setNames({ ...names, title: e.target.value })} /></label>
+                <label className="hub-inbox-field">Artist<input value={names.artist} onChange={e => setNames({ ...names, artist: e.target.value })} /></label>
+              </div>
+            )}
+
+            <ul className="hub-inbox-files">
+              {change.files.map(({ file, earlier, hasInk }, i) => (
+                <li key={i}>
+                  <div><strong>{file.name}</strong> <span>{HUB_USE_LABELS[file.use]} · {fmtBytes(file.size)}</span></div>
+                  {earlier && (
+                    <label className="hub-inbox-field">{`This song already has ${earlier.name}`}
+                      <select value={choiceOf(i)} onChange={e => setPicked({ ...picked, [i]: e.target.value })} data-testid={`hub-inbox-choice-${i}`}>
+                        <option value="replace">Replace it</option>
+                        <option value="both">Keep both</option>
+                      </select>
+                      {hasInk && <span className="hub-inbox-note">{choiceOf(i) === 'replace'
+                        ? 'Your ink notes stay on it and may no longer line up.'
+                        : 'It has your ink notes, so both are kept.'}</span>}
+                    </label>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {fills.length > 0 && <p className="hub-inbox-note">Also fills in {fills.join(' and ')}.</p>}
+            {change.differs.map(d => (
+              <p key={d.field} className="hub-inbox-note">{d.field === 'key' ? 'Key' : 'Tempo'}: your song says {d.yours}, this chart says {d.chart}. Your song keeps {d.yours}.</p>
+            ))}
+            {err && <p className="hub-inbox-err" role="alert">{err}</p>}
+            <div className="toolbar hub-inbox-actions">
+              <button type="button" className="btn hub-inbox-discard" onClick={onDiscard} disabled={busy}>Don’t add</button>
+              <button type="button" className="btn" onClick={onLater} disabled={busy} data-testid="hub-inbox-later">Later</button>
+              <button type="button" className="btn btn-primary" onClick={add} disabled={!canAdd} data-testid="hub-inbox-add">{busy ? 'Adding…' : isNew ? 'Add as a new song' : 'Add to song'}</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', secondaryLabel = '', secondaryAction = null, onConfirm, onCancel }) {
       useDialogEscape(open, () => onCancel());
       if (!open) return null;
@@ -17400,6 +17767,15 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const [venueInitialTab, setVenueInitialTab] = useState('venues');
       const openVenue = (tab = 'venues') => { setVenueInitialTab(tab); setVenueModal(true); };
       const [stageMode, setStageMode] = useState(false);
+      // Charts saved for this library in the other family apps (§9bn).
+      const [hubSheet, setHubSheet] = useState(false);
+      const [loadedBandId, setLoadedBandId] = useState(null); // whose songs are in state
+      const hub = useHubInbox((waiting, problem) => {
+        if (waiting) setHubSheet(true);
+        else if (problem) showToast(problem, 'warning');
+      });
+      const songsRef = React.useRef(songs);
+      songsRef.current = songs;
       const [venues, setVenues] = useState([]);
       const [bookings, setBookings] = useState([]);
       const [epkSettings, setEpkSettingsState] = useState(EPK_SETTINGS_DEFAULT);
@@ -17594,6 +17970,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         const storedRoster = LS.get(LS_KEYS.bandRoster(activeBandId)) || [];
 
         setSongs(normalizedSongs);
+        setLoadedBandId(activeBandId);
         setSettings(storedSettings);
         setImports(storedImports);
         setGigs(storedGigs);
@@ -18363,7 +18740,55 @@ ${headerHtml}
         setSongs(prev => prev.map(add));
         // Stage Mode reads the generated setlists, so they get the charts too.
         setSetlists(prev => mapSetlistSongs(prev, add));
+        Object.keys(bySong).forEach(id => announceAddedCharts(id, { add: bySong[id], replace: [], fill: {} }));
       };
+
+      // Add a chart from the family inbox. The bytes are stored first, then the song, and the inbox
+      // copy goes only once both are on this device: a full disk leaves everything as it was, with
+      // the chart still waiting. A song in another band is changed in that band's own store, without
+      // switching to it (switching clears the setlist on screen).
+      const addHubChart = async (entry, { bandId, song, isNew, plan }) => {
+        const { writes, edit } = plan;
+        const waiting = 'The chart is still waiting here.';
+        if (LS_WRITE_LOCK.locked) return { ok: false, reason: `Band Maverick Pro is open in another tab. Reload this one, then add it. ${waiting}` };
+        const listOf = () => (bandId === activeBandId ? songsRef.current : (LS.get(LS_KEYS.bandSongs(bandId)) || []));
+        if (!isNew && !listOf().some(s => s.id === song.id)) return { ok: false, reason: `${song.title} is no longer in the library. Pick another song.` };
+        let putBack;
+        try {
+          putBack = await attStore.saveAll(writes.map(w => ({ id: w.id, blob: new Blob([w.file.bytes], { type: w.file.mime }) })));
+        } catch (e) { return { ok: false, reason: `${attStorageErrorMessage(e)} ${waiting}` }; }
+        const change = s => (s.id === song.id ? applyHubChange(s, edit) : s);
+        const into = list => (isNew ? (list.some(s => s.id === song.id) ? list : [...list, applyHubChange(song, edit)]) : list.map(change));
+        const key = LS_KEYS.bandSongs(bandId), wanted = into(listOf());
+        // LS.set keeps quiet when there is no room, so the song is read back: all of it, because a
+        // replaced chart keeps its id and only its version, size, key or tempo tell the two apart.
+        const stored = list => JSON.stringify((list || []).find(s => s.id === song.id));
+        LS.set(key, wanted);
+        if (stored(LS.get(key)) !== stored(wanted)) {
+          await putBack().catch(() => {});
+          return { ok: false, reason: `This device’s storage for the app is full, so the song could not be saved. ${waiting}` };
+        }
+        if (bandId === activeBandId) {
+          setSongs(into);
+          setSetlists(prev => {
+            const next = mapSetlistSongs(prev, change);
+            return next === prev ? prev : recomputeSetlistScores(next);
+          });
+          announceAddedCharts(song.id, edit);
+        }
+        await hub.clear(entry);
+        const band = bandId === activeBandId ? '' : ` in ${(bands.find(b => b.id === bandId) || {}).name || 'the other band'}`;
+        showToast(isNew ? `Added ${song.title}${band}, with its chart` : `Chart added to ${song.title}${band}`, 'success');
+        return { ok: true };
+      };
+
+      const discardHubChart = (entry) => setConfirmDialog({
+        open: true,
+        title: `Don’t add ${entry.item.envelope.song.title}?`,
+        message: 'It leaves this list. The chart itself stays in the app you made it in.',
+        confirmLabel: 'Don’t add',
+        onConfirm: () => { setConfirmDialog(prev => ({ ...prev, open: false })); hub.clear(entry); },
+      });
 
       const deleteSong = (id) => {
         setConfirmDialog({
@@ -19861,7 +20286,7 @@ ${headerHtml}
       const loadSetlistsFromGig = (gigId) => {
         const gig = gigs.find(g => g.id === gigId);
         if (!gig || !gig.setlists) return showToast('No saved setlists for this gig', 'warning');
-        setSetlists(gig.setlists);
+        setSetlists(setlistsWithLibraryCharts(gig.setlists, songs));
         setLocked(new Set());
         setOriginalSetlists(null);
         setLastGenerationStats(null);
@@ -20016,6 +20441,13 @@ ${headerHtml}
                 <button className="btn btn-small btn-outline-violet" onClick={() => setRosterModal(true)}>🎸 Roster</button>
               </div>
             </nav>
+
+            {hub.queue.length > 0 && !hubSheet && (
+              <button type="button" className="hub-waiting" onClick={() => setHubSheet(true)} data-testid="hub-waiting">
+                <span>📥 {hub.queue.length === 1 ? `A chart for ${hub.queue[0].item.envelope.song.title} is waiting` : `${hub.queue.length} charts are waiting`}</span>
+                <strong>Review</strong>
+              </button>
+            )}
 
             {(() => {
               const today = new Date().toISOString().slice(0, 10);
@@ -20403,6 +20835,19 @@ ${headerHtml}
               setlists={setlists}
               bandName={activeBand?.name || 'Band'}
             />
+
+            {/* Never over the music stand: it opens once Stage Mode is closed. */}
+            {hubSheet && !stageMode && hub.queue.length > 0 && loadedBandId === activeBandId && (
+              <HubInboxSheet
+                key={hub.queue[0].item.id}
+                entry={hub.queue[0]}
+                position={hub.queue.length > 1 ? `1 of ${hub.queue.length}` : ''}
+                lib={{ bands, activeBandId, songsOf: (id) => (id === activeBandId ? songs : (LS.get(LS_KEYS.bandSongs(id)) || [])) }}
+                onAdd={(pick) => addHubChart(hub.queue[0], pick)}
+                onLater={() => setHubSheet(false)}
+                onDiscard={() => discardHubChart(hub.queue[0])}
+              />
+            )}
 
             <StageModeOverlay
               open={stageMode}

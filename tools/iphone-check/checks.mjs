@@ -1,4 +1,5 @@
 // One function per check; each drives the live sites and reports through ok(what, good, note).
+import { SCORE } from './tab-score.mjs';
 
 const cacheCounts = async () => {
   const out = {};
@@ -153,6 +154,55 @@ export async function writerViews({ page, ok, origin }) {
   await page.run(() => { const d = document.querySelector('dialog[open]'); if (d) d.close(); });
   await place('Write'); await page.until('Write', () => /Write/.test(document.body.innerText) && !/Loading/.test(document.body.innerText)); ok('Write opens, nothing wider than the phone', (await page.run(fits)) && !(await page.run(() => /Couldn't load/.test(document.body.innerText))));
 }
+
+// The way back: a song's chart opened in another app, saved there, and added to the song (contract: blhq:inbox:v1).
+const HUB = '/Setlist-Generator-v3.0.1-bandmgtpro/';
+const button = (re) => { const b = [...document.querySelectorAll('button')].find((x) => new RegExp(re).test(x.textContent.trim()) && x.getClientRects().length); if (!b) throw new Error('no button ' + re); b.click(); };
+async function saveBack({ page, ok, origin }, { app, arrive, there, share, files, stage }) {
+  await page.goto(origin + HUB); await page.until('the app', () => !!document.querySelector('.app-container'));
+  await page.run(() => {
+    const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    put('setlist_bands_v3', [{ id: 'b1', name: 'iPhone check' }]); put('setlist_activeBandId_v3', 'b1');
+    put('setlist_band_settings_v3_b1', { numSets: 1, setDuration: 15, setDurations: [15], setLengthMode: 'library' });
+    put('setlist_band_songs_v3_b1', [{ id: 's1', status: 'active', title: 'Mustang Sally (our key)', artist: 'Wilson Pickett', duration: 4, style: 'rock', key: '', bpm: '99' }]);
+  });
+  await page.goto(origin + HUB); await page.until('the seeded song', () => /our key/.test(document.body.innerText));
+  await page.run(arrive, SCORE);
+  await page.goto(origin + app); await page.until('the chart over there', there, 90000); await pause(1500);
+  await page.run(share); await page.until('Save to Band Maverick Pro in Share', () => [...document.querySelectorAll('button')].some((b) => /Save to Band Maverick Pro/.test(b.textContent) && b.getClientRects().length));
+  ok('Share fits the phone', await page.run(fits)); await page.shot('save-back-share');
+  await page.run(button, 'Save to Band Maverick Pro').catch((e) => { if (!/went away|no answer/.test(e.message)) throw e; }); // it leaves for the other app
+  await page.until('the sheet back at the song', () => !!document.querySelector('[data-testid="hub-inbox"]'), 60000);
+  ok('the sheet names the song', await page.run(() => /our key/.test(document.querySelector('[data-testid="hub-inbox"]').textContent + [...document.querySelectorAll('[data-testid="hub-inbox"] select')].map((s) => s.selectedOptions[0] && s.selectedOptions[0].text).join(' ')))); await page.shot('save-back-sheet');
+  await page.tap('[data-testid="hub-inbox-add"]'); await page.until('the sheet to close', () => !document.querySelector('[data-testid="hub-inbox"]'));
+  const song = await page.until('the song to be saved', () => { const s = JSON.parse(localStorage.getItem('setlist_band_songs_v3_b1'))[0]; return (s.attachments || []).length > 0 && s; });
+  ok('its files are on the song', files.every((re, i) => re.test((song.attachments[i] || {}).name)), song.attachments.map((a) => `${a.name} ${a.size}`));
+  ok('the blank key is filled, the typed title and tempo stay', song.key === 'G' && song.bpm === '99' && song.title === 'Mustang Sally (our key)', [song.key, song.bpm, song.title]);
+  await page.run(button, 'Generate Setlists'); await page.until('a setlist', () => !!document.querySelector('.stage-mode-btn')); await page.tap('.stage-mode-btn');
+  await page.until('the chart on stage', (css) => { const e = document.querySelector(`[data-testid="stage-chart"] ${css}`); return !!e && e.getBoundingClientRect().width > 0; }, 60000, stage); await pause(800);
+  ok('Stage Mode draws it', await page.run(() => !document.querySelector('.stage-err-toast'))); await page.shot('save-back-stage');
+}
+
+export const saveFromPro = (x) => saveBack(x, {
+  app: '/chord-sheet-maker-pro/?import=handoff', files: [/\.csmpn$/, /\.pdf$/], stage: 'canvas',
+  arrive: () => { const r = FamilyContract.buildChartEnvelope({ title: 'Mustang Sally', formats: { csmpn: 'Title: Mustang Sally\nComposer: Wilson Pickett\nKey: G\nTempo: 104\nTime: 4/4\n\n- Verse\n| G7 | % | C7 | G7 |\n| D7 | C7 | G7 | D7 ||\n' } }, { source: 'bandleaderhq', hub: { app: 'bandleaderhq', bandId: 'b1', songId: 's1' } }); if (!r.ok) throw new Error(r.reason); localStorage.setItem('csm:handoff:v1', r.json); },
+  there: () => /Verse/.test((document.getElementById('source') || {}).value || ''),
+  share: () => document.getElementById('btnShare').click(),
+});
+
+export const saveFromTab = (x) => saveBack(x, {
+  app: '/Tab-Translator-Pro/?import=decode', files: [/\.csmpn$/, /\.svg$/], stage: 'img[src^="blob:"]',
+  arrive: (xml) => { const r = FamilyContract.buildDecodeEnvelope({ filename: 'Mustang Sally.musicxml', bytes: new TextEncoder().encode(xml) }, { source: 'bandleaderhq', hub: { app: 'bandleaderhq', bandId: 'b1', songId: 's1' } }); if (!r.ok) throw new Error(r.reason); localStorage.setItem('ttp:decode:v1', r.json); },
+  there: () => /\d+ bars/.test(document.body.innerText) && !!document.querySelector('[role=toolbar]'),
+  share: () => [...document.querySelectorAll('[role=toolbar] button')].find((b) => /Share/.test(b.textContent)).click(),
+});
+
+export const saveFromWriter = (x) => saveBack(x, {
+  app: '/chord-sheet-maker/?import=edit', files: [/\.(gp|musicxml)$/], stage: 'svg text',
+  arrive: (xml) => { const r = FamilyContract.buildEditEnvelope({ title: 'Mustang Sally', filename: 'Mustang Sally.musicxml', bytes: new TextEncoder().encode(xml), open: 'chart' }, { source: 'bandleaderhq', hub: { app: 'bandleaderhq', bandId: 'b1', songId: 's1' } }); if (!r.ok) throw new Error(r.reason); localStorage.setItem('csm:edit:v1', r.json); },
+  there: () => !!document.querySelector('.btn-share') && document.querySelectorAll('.score-container svg text, .alphatab-container svg text').length > 5,
+  share: () => document.querySelector('.btn-share').click(),
+});
 
 const setChart = (text) => { const e = document.getElementById('source'); e.value = text; e.dispatchEvent(new Event('input', { bubbles: true })); };
 const chart = () => document.getElementById('source').value;

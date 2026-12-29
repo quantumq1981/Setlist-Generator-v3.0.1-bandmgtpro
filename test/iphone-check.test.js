@@ -25,3 +25,25 @@ test('a network that stays down says so', async () => {
   const { fetchLive } = await bridge();
   await assert.rejects(fetchLive('https://x/a', { get: async () => { throw new TypeError('fetch failed'); }, tries: 3, waitMs: 1 }), /https:\/\/x\/a.*3 tries.*fetch failed/);
 });
+
+test('a page that leaves before it could say so has still been sent on', async () => {
+  const { startBridge, openPage } = await bridge();
+  const b = await startBridge({ origin: 'https://x', dirs: {}, port: 0 });
+  try {
+    const post = (what, body) => fetch(`${b.url}/__iphone-check/${what}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json());
+    const who = (page) => ({ page, href: 'http://x/', ua: 'test' });
+    const answer = async (page) => { const job = await post('next', who(page)); if (job.code) await post('done', { id: job.id, v: true }); return job; };
+    const page = openPage({ open() {}, shot() {} }, b);
+    b.state.page = 'first'; b.state.pages = 1; // Safari is on a page already
+    const went = page.goto(`${b.url}/next/`);
+    const job = await post('next', who('first')); // the old page takes the order to leave…
+    assert.match(job.code, /location\.href/);
+    await answer('second');                       // …and is gone before it answers: the new page is the next to ask
+    await went;                                   // that is what was asked for, not a crash
+
+    const lost = assert.rejects(page.run(() => 1), /the page went away/); // any other step the page dies in is one
+    await post('next', who('second'));
+    await answer('third').catch(() => {});
+    await lost;
+  } finally { b.close(); }
+});

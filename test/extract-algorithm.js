@@ -258,6 +258,8 @@ for (const f of [
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
   // Hub → apps: which family app takes an attachment + its envelope (uses the vendored FamilyContract).
   'HUB_SOURCE', 'HUB_MIDI_EXTS', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
+  // Apps → hub: a chart that comes back (which song, what changes, what is stored).
+  'HUB_FILE_FORMATS', 'hubText', 'hubSame', 'hubInboxFiles', 'planHubInbox', 'hubSongChange', 'hubWritePlan', 'applyHubChange', 'hubNewSong', 'latestHubItems', 'setlistsWithLibraryCharts',
   // Annotation geometry (key + eraser hit-test).
   'annoKey', 'pointSegDist', 'strokeNearPoint',
   // Chart→song fuzzy matcher + OCR title heuristic (F1).
@@ -289,6 +291,7 @@ const EXPORTS = [
   'chartExt', 'resolveChartFormat', 'transposeNote', 'transposeChord', 'parseChordProLine', 'parseChordPro',
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
   'HUB_SOURCE', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
+  'hubInboxFiles', 'planHubInbox', 'hubSongChange', 'hubWritePlan', 'applyHubChange', 'hubNewSong', 'latestHubItems', 'setlistsWithLibraryCharts',
   'annoKey', 'pointSegDist', 'strokeNearPoint',
   'normalizeTitle', 'titleTokens', 'titleSimilarity', 'fuzzyMatchSong', 'ocrTitleGuess',
   'normalizeKey_TG', 'circleDistance_TG', 'determineAnchorKey_TG', 'calculateTonalTransitionScore_TG',
