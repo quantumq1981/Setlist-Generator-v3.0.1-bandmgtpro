@@ -18,6 +18,8 @@ Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 
   notes, key and tempo untouched, no errors. Ain't No Sunshine and Use Me had no notes before; Rack 'Em Up gains marks C and D.
 - To import: **Gig Profiles → 📋 Import Arrangement Notes**. Updates notes only (no key, BPM,
   style or new songs), in the library and saved gigs.
+- **Answered by the owner:** Pride & Joy / Little Wing is Em. Superstition's "10 AINT TO PROUD - MY GIRL (Set 1)" was a mistake: deleted
+  from the guide (page and embedded block), and the owner has the corrected PDF. Importing it over the first one clears the line (checked live).
 
 **The domain is live:** `https://bandmaverickpro.com` has the front page, `/app/`, `/tabs/`, `/write/`, `/charts/`, HTTPS enforced, `www` redirects. The old
 github.io addresses still work and offer the move (§9bt).
@@ -35,11 +37,9 @@ github.io addresses still work and offer the move (§9bt).
 **Open, ask the owner:**
 - Notes private (import the guide on each device) or in `MASTER_LIBRARY`? **That list ships to every visitor**, so whatever goes in it is public.
 - Should new visitors get a small sample library instead of the owner's 122 songs (§9ay reversed §9z on purpose; the site is public now)?
-- Pride & Joy / Little Wing key: Em (12/8) or E (9/11)? Em used.
 - Big tempo gaps (12/8 used): One Way Out 118/212, Whipping Post 100/132, Statesboro 108/125.
 - Dictation slips reworded: One Way Out's IV-chord cue, "rendition" (Do It Again), "last
   verse" (Superstition).
-- Superstition has a stray "10 AINT TO PROUD - MY GIRL (Set 1)". A segue? Kept.
 - Cold Shot says it segues into Red House, but the 12/8 list has them in different sets.
 - Rack 'Em Up was tagged swing; its notes say straight 8ths, so it is marked straight.
 - After import, What's Going On keeps its older short "Whole band" summary beside the new notes.
