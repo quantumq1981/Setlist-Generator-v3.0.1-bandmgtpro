@@ -14,6 +14,7 @@ import zlib from 'node:zlib';
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opts });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CALL = '/__iphone-check/';
+const LOAD_MS = 240000; // GitHub's Macs are sometimes this slow; a page that is broken still never loads
 
 /** The newest iPhone simulator on this Mac, booted. */
 export function bootPhone() {
@@ -148,9 +149,9 @@ export function openPage(phone, bridge) {
       } else {
         // On a slow Mac the page is gone before its answer gets out. It went where it was sent; that is no crash.
         await bridge.ask(`void setTimeout(function () { location.href = ${JSON.stringify(url)}; }, 50)`, 30000).catch((e) => { if (!/the page went away/.test(e.message)) throw e; });
-        for (const end = Date.now() + 90000; !loaded(); await sleep(100)) if (Date.now() > end) throw new Error(`${url} did not load`);
+        for (const end = Date.now() + LOAD_MS; !loaded(); await sleep(100)) if (Date.now() > end) throw new Error(`${url} did not load`);
       }
-      await page.until('the page to load', () => document.readyState === 'complete', 90000);
+      await page.until('the page to load', () => document.readyState === 'complete', LOAD_MS);
     },
     async until(what, fn, ms = 30000, ...args) {
       const end = Date.now() + ms;
