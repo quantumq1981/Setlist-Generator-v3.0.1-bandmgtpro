@@ -61,9 +61,10 @@ test('a message counts only from the right origin AND the right window, and neve
 });
 
 test('the writer refuses a database or store it doesn’t know', async () => {
-  const write = M.createWriter({ open() { throw new Error('must not open'); } });
-  await assert.rejects(write({ db: 'other', store: 'x', key: 1, value: 1 }), /recognise/);
-  await assert.rejects(write({ db: 'bandleaderhq', store: 'constructor', key: 1, value: 1 }), /recognise/);
+  const { stage } = M.createWriter({ open() { throw new Error('must not open'); } });
+  await assert.rejects(stage({ db: 'other', store: 'x', key: 1, value: 1 }), /recognise/);
+  await assert.rejects(stage({ db: 'bandleaderhq', store: 'constructor', key: 1, value: 1 }), /recognise/);
+  await assert.rejects(stage({ db: 'bandleaderhq', store: 'attachments', key: 1, value: null }), /recognise/);
 });
 
 test('the page ships with its script, offline too', () => {

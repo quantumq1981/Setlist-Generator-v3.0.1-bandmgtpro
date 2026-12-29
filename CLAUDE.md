@@ -2875,8 +2875,9 @@ both halves: at the old address it sends, at `/app/move.html` it receives (`side
 - **Everything from all four apps**: localStorage by app (`STORES`), four IndexedDB databases (`DATABASES`), Tab Translator's private files (sent as its
   IndexedDB fallback, which it also reads). **An app that adds a store or bumps a database version must update these lists.**
 - **Not moved:** hand-offs, crash marks, running splits, the retired history, and the Claude key (`csm:ai:v1`).
-- **The old address is only read.** Records are added as they arrive; localStorage goes in last, all or nothing, only for the apps that are
-  arriving, and only after the user agrees. A move cut short leaves the song list there as it was.
+- **The old address is only read. The new one changes only once everything has arrived:** records wait in the `band-maverick-move` database, go in
+  with each one's earlier version kept, and localStorage goes in last, all or nothing, only for the apps that are arriving. Any failure undoes all
+  of it; a page closed half-way is put back by `recover()` on the next visit. The user is warned by app about whatever would be replaced.
 - Each side accepts one exact origin AND one exact window, never sends to `"*"`, and shows the other page's text as text, never as HTML.
 - From a Home Screen icon it explains Backup and Restore instead: those have storage of their own.
 - **Nothing links to the page yet.** The notice at the old address comes once the domain is live.

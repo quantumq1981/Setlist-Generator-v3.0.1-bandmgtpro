@@ -82,10 +82,10 @@
     } else if (side.role === 'receive' && window.opener) {
       show({ text: ['Looking at what you’ve saved…'] });
       const confirm = (s, here) => new Promise((ok) => {
-        const taken = here.songs || here.sheets;
+        const taken = here.replaced.length, names = here.replaced.join(', ').replace(/, ([^,]*)$/, ' and $1');
         show({ title: 'Bring your songs here?', text: ['This will copy:'], list: words(s),
           buttons: [[taken ? 'Replace and copy' : 'Copy them here', () => { show({ title: 'Copying…', text: ['Keep both pages open.'] }); ok(true); }], ['Not now', () => ok(false), true]],
-          note: taken ? `This address already has ${[here.songs && n(here.songs, 'song'), here.sheets && n(here.sheets, 'Chord Sheet Maker Pro chart')].filter(Boolean).join(' and ')}. Your song list, set lists and settings here will be replaced by the ones being copied.` : '' });
+          note: taken ? `This address already has work saved in ${names}${here.songs ? `, including ${n(here.songs, 'song')}` : ''}. Song lists, set lists, drafts and settings there will be replaced by the ones being copied.` : '' });
       });
       MoveSongs.receiveAll({ ch: MoveSongs.channel({ self: window, peerWindow: window.opener, peer: side.peer }), storage: localStorage, idb: indexedDB, confirm, onStep: step })
         .then(() => show({ title: 'Your songs are here', text: ['Everything has been copied. You can close the other page.'], buttons: [['Open Band Maverick Pro', './']], note: 'If you use Ask in Chord Sheet Maker, type your Claude key in again. It’s the one thing that isn’t copied.' }))

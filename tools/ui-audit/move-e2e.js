@@ -81,11 +81,32 @@ async function seed({ dbs, big }) {
       const [again] = await Promise.all([c.waitForEvent('page'), p.click('text=Try again')]); n = again; await n.click('text=Replace and copy'); await n.waitForSelector('text=Your songs are here');
       const ls = await n0.evaluate(() => ({ ...localStorage })); ok('Replace swaps the song list and leaves other keys', !ls.setlist_band_songs_v3_z && !!ls.setlist_band_songs_v3_b1 && ls.unrelated === '1', Object.keys(ls)); await c.close();
     }
-    { // 3. the new page is closed half-way through: the old address says so, and the new one's songs are as they were
-      const { c, p } = await fresh(); await p.evaluate(seed, { dbs: DBS, big: 1000 }); const n = await open(c, p); await n.waitForSelector('text=Copy them here');
-      await n.evaluate(() => { const put = IDBObjectStore.prototype.put; let k = 0; IDBObjectStore.prototype.put = function (...a) { if (++k === 3) throw new Error('stop here'); return put.apply(this, a); }; });
-      await n.click('text=Copy them here'); await p.waitForSelector('text=That didn’t finish'); ok('a move cut short leaves no half song list', !(await n.evaluate(() => localStorage.length)) && /still at the old address/.test(await n.innerText('main')));
-      await n.close(); await c.close();
+    { // 3. a second move that fails, at every stage: charts and songs already there must come back exactly
+      const { c, p } = await fresh(); await p.evaluate(seed, { dbs: DBS, big: 1000 });
+      const n0 = await c.newPage(); await n0.goto(`${at(NEW)}/app/move.html`); await n0.evaluate(seed, { dbs: DBS, big: 60 });
+      await n0.evaluate(() => { for (const k of Object.keys(localStorage)) if (!/^csm:write|venues/.test(k)) localStorage.removeItem(k); localStorage.setItem('setlist_venues_v3', '[{"name":"The Dispensary"}]'); });
+      const look = async () => { const x = await n0.evaluate(snapshot, DBS); return JSON.stringify([x.ls, x.idb]); }, before = await look();
+      const breaks = {
+        'while files are arriving': () => { const put = IDBObjectStore.prototype.put; let k = 0; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'staged' && ++k === 3) throw new Error('stop here'); return put.apply(this, a); }; },
+        'while they are being put in place': () => { const put = IDBObjectStore.prototype.put; let k = 0; IDBObjectStore.prototype.put = function (...a) { if (!/staged|undo/.test(this.name) && ++k === 4) throw new Error('stop here'); return put.apply(this, a); }; },
+        'at the song lists, with no room left': () => { const set = Storage.prototype.setItem; let k = 0; Storage.prototype.setItem = function (...a) { if (++k === 2) throw new DOMException('full', 'QuotaExceededError'); return set.apply(this, a); }; },
+      };
+      let n = await open(c, p); await n.waitForSelector('text=Replace and copy');
+      ok('venues with no songs still get the warning', /already has work saved in Band Maverick Pro/.test(await n.innerText('main')), await n.innerText('main')); await shot(n, 'warn');
+      for (const [when, how] of Object.entries(breaks)) {
+        await n.evaluate(`(${how})()`); await n.click('text=Replace and copy'); await n.waitForSelector('text=That didn’t finish'); await p.waitForSelector('text=That didn’t finish');
+        ok(`fails ${when}: the new address is exactly as it was`, (await look()) === before); await n.close();
+        [n] = await Promise.all([c.waitForEvent('page'), p.click('text=Try again')]); n.setDefaultTimeout(15000); await n.waitForSelector('text=Replace and copy');
+      }
+      // The page dies while records are being put in place: the next visit puts them back.
+      await n.evaluate(() => { const put = IDBObjectStore.prototype.put; let k = 0; IDBObjectStore.prototype.put = function (...a) { if (!/staged|undo/.test(this.name) && ++k === 4) { document.title = 'stuck'; return { }; } return put.apply(this, a); }; const t = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { const tx = t.apply(this, a); if (k >= 3 && !/staged|undo/.test(String(a[0]))) Object.defineProperty(tx, 'oncomplete', { set() {} }); return tx; }; });
+      await n.click('text=Replace and copy'); await n.waitForTimeout(1500); const half = (await look()) !== before; await n.close();
+      await p.waitForSelector('text=The new page was closed'); [n] = await Promise.all([c.waitForEvent('page'), p.click('text=Start again')]); n.setDefaultTimeout(15000); await n.waitForSelector('text=Replace and copy');
+      ok('closed half-way: the next visit puts everything back first', half && (await look()) === before, { half });
+      await n.click('text=Replace and copy'); await n.waitForSelector('text=Your songs are here'); const end = await n0.evaluate(snapshot, DBS);
+      ok('and then the move works, leaving nothing in the holding area', !end.ls.setlist_venues_v3 && !!end.ls.setlist_band_songs_v3_b1 && end.idb['bandleaderhq/attachments/a1'].length > 1000 && !end.ls['band-maverick-move:applied']
+        && (await n0.evaluate(() => new Promise((r) => { const q = indexedDB.open('band-maverick-move'); q.onsuccess = () => { const c2 = q.result.transaction('staged').objectStore('staged').count(); c2.onsuccess = () => r(c2.result); }; }))) === 0);
+      await c.close();
     }
   } catch (e) { ok('ran to the end', false, e.message); }
   await browser.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
