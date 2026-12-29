@@ -991,6 +991,9 @@
     /* Charts that came back from the family apps (§9bn) */
     .hub-waiting { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; margin-bottom: .65rem; padding: .42rem .75rem; text-align: left; font: inherit; font-size: .84rem; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
     .hub-waiting strong { color: var(--accent-text); white-space: nowrap; }
+    .move-notice { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .65rem; padding: .65rem .75rem; background: var(--secondary); border: 1px solid var(--accent); border-radius: 6px; font-size: .9rem; line-height: 1.45; }
+    .move-notice span { flex: 1 1 16rem; overflow-wrap: anywhere; }
+    .move-notice a { text-decoration: none; }
     .hub-inbox-backdrop { z-index: 1550; }
     .hub-inbox { max-height: 92vh; overflow-y: auto; }
     .hub-inbox-count { color: var(--text-muted); font-size: .8rem; }
@@ -3038,6 +3041,38 @@
           {hubOk && String(song.title || '').trim() && <OpenInApps song={song} start className="hub-open-start" />}
           {err && <div className="media-clip-err" role="alert">{err}</div>}
           {notice && <div className="media-clip-err" role="status" data-testid="attach-session-only" style={{ color: 'var(--warning)' }}>{notice}</div>}
+        </div>
+      );
+    }
+
+    // ---- The app has its own address now (§9bt) ----------------------------------------------
+    // Only the old address says so, and only once the new one answers. "Later" hides it for a week. The key is
+    // not a `setlist_` one: it says nothing about the band, so a backup, a move and the two-tab lock leave it out.
+    const MOVE_LATER_KEY = 'bandmaverick_move_later';
+    const MOVE_LATER_MS = 7 * 86400000;
+    function moveNoticeDue(host, laterAt, now) {
+      if (host !== 'quantumq1981.github.io') return false;
+      const since = now - Number(laterAt);
+      return !laterAt || !(since >= 0 && since < MOVE_LATER_MS);
+    }
+
+    function MoveNotice() {
+      const [show, setShow] = React.useState(false);
+      React.useEffect(() => {
+        let later = null, gone = false;
+        try { later = localStorage.getItem(MOVE_LATER_KEY); } catch (e) { /* storage is blocked: just ask */ }
+        if (!moveNoticeDue(window.location.hostname, later, Date.now())) return undefined;
+        fetch(`https://${FamilyContract.SITE_HOST}/versions.json`, { cache: 'no-store' })
+          .then(r => { if (r.ok && !gone) setShow(true); }, () => { /* offline, or not up yet: say nothing */ });
+        return () => { gone = true; };
+      }, []);
+      if (!show) return null;
+      const later = () => { setShow(false); try { localStorage.setItem(MOVE_LATER_KEY, String(Date.now())); } catch (e) { /* asked again next time */ } };
+      return (
+        <div className="move-notice" role="region" aria-label="New address" data-testid="move-notice">
+          <span>Band Maverick Pro has a new home: <strong>{FamilyContract.SITE_HOST}</strong>. Your songs can come with you.</span>
+          <a className="btn btn-small btn-primary" href="move.html">Move my songs</a>
+          <button type="button" className="btn btn-small" onClick={later}>Later</button>
         </div>
       );
     }
@@ -20384,6 +20419,8 @@ ${headerHtml}
               {/* Setlists live in memory only, so nothing that leaves the page is offered once there are some. */}
               {setlists.length === 0 && <a className="about-link" href="about.html">The story behind the name</a>}
             </header>
+
+            {setlists.length === 0 && <MoveNotice />}
 
             {FEATURE_FLAGS.phase1ReliabilityDataSafety && storageStatus.level !== 'normal' && (
               <div className="storage-health-banner">
