@@ -2887,6 +2887,13 @@ both halves: at the old address it sends, at `/app/move.html` it receives (`side
 
 ---
 
+## 9bs. Change log — 2026-12 the iPhone checks wait like a person does
+
+Three checks failed on a slow Mac while the app was fine (2026-12-29). `page.tap` now waits until the button is switched on ("Add to song"
+stays off while the sheet looks for ink); an answer lost between phone and Mac is sent again (the code has run and must not run twice);
+`offlineFiles` first takes this app's worker away, because old files go only when it installs and an earlier check may have installed it.
+A page gets 4 minutes to load and a run 45: run a few checks at a time, all ten don't fit on a slow Mac.
+
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 
 - **`about.html`** is the page to share: the owner's text (second version, 2026-12-29). Ellington and Cootie Williams, the bill (Steely
