@@ -1,0 +1,93 @@
+// "Move my songs" between two real host names in one browser: saved work from all four apps goes in at the old address, the user taps, and
+// it must be at the new one, byte for byte, with the old copy untouched.   node move-e2e.js [--site <folder built by bandmaverickpro.com>]
+// With --site the real apps are opened there afterwards and must show the work.
+const fs = require('fs'), os = require('os'), path = require('path');
+const { chromium } = require('playwright');
+const { newContext, serve } = require('./harness');
+const site = process.argv[2] === '--site' ? path.resolve(process.argv[3]) : null;
+const HERE = path.join(__dirname, '..', '..'), OLD = 'quantumq1981.github.io', NEW = 'bandmaverickpro.com', SHOTS = process.env.SHOTS;
+let failed = 0; const ok = (what, good, note) => { if (!good) failed++; console.log(`${good ? 'PASS' : 'FAIL'} ${what}${good || note === undefined ? '' : ' | ' + JSON.stringify(note).slice(0, 600)}`); };
+
+const DBS = [['bandleaderhq', 2, { attachments: null, annotations: null }], ['csm-library', 1, { songs: 'id', setlists: 'id' }], ['ttp-projects', 1, { projects: 'id', setlists: 'id', files: null }], ['family-inbox', 1, { items: 'id' }]];
+// Runs in the page: everything stored there, with bytes as text so two addresses can be compared.
+async function snapshot(dbs) {
+  const plain = (v) => JSON.stringify(v, (_, x) => (x instanceof ArrayBuffer ? 'ab:' + [...new Uint8Array(x)] : ArrayBuffer.isView(x) ? 'u8:' + [...x] : x));
+  const out = { ls: { ...localStorage }, idb: {}, names: (await indexedDB.databases()).map((d) => d.name).sort() };
+  for (const [name, , stores] of dbs) {
+    if (!out.names.includes(name)) continue;
+    const db = await new Promise((r, j) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+    for (const s of Object.keys(stores)) await new Promise((r) => { const c = db.transaction(s).objectStore(s).openCursor(); c.onsuccess = () => { const x = c.result; if (!x) return r(); out.idb[`${name}/${s}/${x.key}`] = plain(x.value); x.continue(); }; });
+    db.close();
+  }
+  return out;
+}
+async function seed({ dbs, big }) {
+  const put = async ([name, version, stores], rows) => { const db = await new Promise((r) => { const q = indexedDB.open(name, version); q.onupgradeneeded = () => Object.entries(stores).forEach(([s, k]) => q.result.createObjectStore(s, k ? { keyPath: k } : undefined)); q.onsuccess = () => r(q.result); });
+    for (const [s, v, k] of rows) await new Promise((r) => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).put(v, k); t.oncomplete = r; }); db.close(); };
+  const bytes = (n, a = 7) => Uint8Array.from({ length: n }, (_, i) => (i * a) % 251), J = JSON.stringify, day = '2026-12-20T00:00:00.000Z';
+  // Complete records: each app leaves out what it doesn't recognise as its own.
+  const rest = { dur: 4, dots: 0, tuplet: 0, rest: true, notes: [] };
+  const tune = { v: 1, id: 'c1', createdAt: day, updatedAt: day, cursor: { track: 0, bar: 0, beat: 0, string: 0 }, score: { title: 'My Tune', artist: '', tempo: 100, tracks: [{ name: 'Guitar', tuning: [40, 45, 50, 55, 59, 64], capo: 0, bars: [{ timeSig: { num: 4, den: 4 }, beats: [rest, rest, rest, rest] }] }] } };
+  const project = (id, title) => ({ v: 1, id, title, artist: '', filename: title + '.gp', kind: 'xml', createdAt: 1, updatedAt: 1, bytes: 0, duration: 0, bars: 0, key: '', bpm: 0, tags: [], meta: {} });
+  const ls = { setlist_bands_v3: J([{ id: 'b1', name: 'Trio' }]), setlist_activeBandId_v3: J('b1'), setlist_band_songs_v3_b1: J([{ id: 's1', status: 'active', title: 'Mustang Sally', artist: 'Wilson Pickett', duration: 4, style: 'rock', key: 'G', bpm: '104', attachments: [{ id: 'a1', name: 'chart.pdf', mime: 'application/pdf', size: big }] }, { id: 's2', status: 'active', title: 'Peg', artist: 'Steely Dan', duration: 4 }]),
+    setlist_band_history_v3_b1: '[]', csmpn_library: J([{ title: 'Blue Bossa', content: 'Title: Blue Bossa\nKey: Cm\n\n- A\n| Cm7 | % |', savedAt: '2026-12-20T00:00:00.000Z' }]), 'csm:ai:v1': J({ apiKey: 'sk-ant-secret' }), 'csm:handoff:v1': '{}', 'ttp:scanFix:v1': '{}', 'ttp:stems:inflight': '1' };
+  Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v));
+  await put(dbs[0], [['attachments', { __att: 1, type: 'application/pdf', bytes: bytes(big).buffer }, 'a1'], ['attachments', new Blob([bytes(50, 3)], { type: 'image/png' }), 'old-blob'], ['annotations', { strokes: [[0.1, 0.2]] }, 'a1:1']]);
+  await put(dbs[1], [['songs', tune], ['setlists', { v: 1, id: 'l1', name: 'Friday', songIds: ['c1'], createdAt: day, updatedAt: day }]]);
+  await put(dbs[2], [['projects', project('p1', 'Blue Sky')], ['projects', project('p2', 'Fallback')], ['files', bytes(40, 5), 'p2'], ['files', bytes(9, 9), 'p1']]);
+  const top = await navigator.storage.getDirectory(), dir = await top.getDirectoryHandle('projects', { create: true });
+  const save = async (d, name, b) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(b); await w.close(); };
+  await save(dir, 'p1.bin', bytes(3000, 11)); await save(top, 'session.bin', bytes(20, 13));
+}
+
+(async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'move-')), link = (from, to) => fs.symlinkSync(from, path.join(root, to));
+  link(HERE, 'Setlist-Generator-v3.0.1-bandmgtpro'); link(HERE, 'app'); if (site) for (const d of ['tabs', 'write', 'charts']) link(path.join(site, d), d);
+  const { srv, url } = await serve(root), port = new URL(url).port, at = (h) => `http://${h}:${port}`, oldPage = `${at(OLD)}/Setlist-Generator-v3.0.1-bandmgtpro/move.html`;
+  const browser = await chromium.launch({ channel: 'chromium', /* the slim headless one ignores the trust flag below */ args: [`--host-resolver-rules=MAP ${OLD} 127.0.0.1,MAP ${NEW} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${at(OLD)},${at(NEW)}`, `--proxy-bypass-list=${OLD};${NEW}`], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  const fresh = async () => { const c = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p = await c.newPage(); p.setDefaultTimeout(15000); await p.goto(oldPage); return { c, p }; };
+  const open = async (c, p) => { const [n] = await Promise.all([c.waitForEvent('page'), p.click('text=Move my songs >> nth=-1')]); n.setDefaultTimeout(15000); return n; };
+  const shot = (p, name) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, `move-${name}.png`) }) : null);
+
+  try {
+    { // 1. the whole move, onto an empty address
+      const { c, p } = await fresh(); await p.evaluate(seed, { dbs: DBS, big: 2_000_000 }); const before = await p.evaluate(snapshot, DBS); await shot(p, 'start');
+      const n = await open(c, p); await n.waitForSelector('text=Copy them here'); const asks = await n.innerText('main'); await shot(n, 'ask');
+      ok('it says what will come', /2 songs in 1 band/.test(asks) && /2 attached charts/.test(asks) && /1 score/.test(asks) && /2 songs in Tab Translator/.test(asks), asks);
+      ok('nothing is written before the tap', !(await n.evaluate(() => localStorage.length)));
+      await n.click('text=Copy them here'); await n.waitForSelector('text=Your songs are here'); await p.waitForSelector('text=Your songs have moved'); await shot(n, 'done'); await shot(p, 'sent');
+      const got = await n.evaluate(snapshot, DBS), kept = await p.evaluate(snapshot, DBS);
+      ok('the old address is untouched', JSON.stringify(kept) === JSON.stringify(before));
+      const want = Object.fromEntries(Object.entries(before.ls).filter(([k]) => !['csm:ai:v1', 'csm:handoff:v1', 'ttp:stems:inflight', 'setlist_band_history_v3_b1'].includes(k)));
+      ok('songs, set lists and settings arrive; the key, hand-offs and crash marks do not', JSON.stringify(Object.entries(got.ls).sort()) === JSON.stringify(Object.entries(want).sort()), got.ls);
+      const skip = ['bandleaderhq/attachments/old-blob', 'ttp-projects/files/p1'], same = Object.keys(before.idb).filter((k) => !skip.includes(k));
+      ok('every record arrives byte for byte', same.every((k) => got.idb[k] === before.idb[k]), same.filter((k) => got.idb[k] !== before.idb[k]));
+      ok('an old-style file arrives as bytes', /"__att":1,"type":"image\/png","bytes":"ab:0,3,6/.test(got.idb['bandleaderhq/attachments/old-blob'] || ''), got.idb['bandleaderhq/attachments/old-blob']);
+      ok('files from the private file system win over a stale copy, and the open session comes too', (got.idb['ttp-projects/files/p1'] || '').startsWith('"u8:0,11,22') && (got.idb['ttp-projects/files/__session__'] || '').startsWith('"u8:0,13,26'));
+      ok('an app never used does not get an empty database', !before.names.includes('family-inbox') && !kept.names.includes('family-inbox'));
+      if (site) for (const [dir, text] of [['app', 'Mustang Sally'], ['charts', 'Blue Bossa'], ['write', 'My Tune'], ['tabs', 'Blue Sky']]) {
+        const a = await c.newPage(); await a.goto(`${at(NEW)}/${dir}/`); await a.waitForLoadState('load');
+        const lib = a.locator('button', { hasText: /^\s*Library\s*$/ }).first(); if (dir !== 'app') await lib.click({ timeout: 8000 }).catch(() => {});
+        ok(`${dir} shows the moved work`, await a.locator(`text=${text}`).first().waitFor({ timeout: 12000, state: 'attached' }).then(() => true, () => false), (await a.innerText('body')).slice(0, 300)); await a.close();
+      }
+      await c.close();
+    }
+    { // 2. work already at the new address: asked first, "Not now" changes nothing, "Replace" keeps the library records there
+      const { c, p } = await fresh(); await p.evaluate(seed, { dbs: DBS, big: 1000 });
+      const n0 = await c.newPage(); await n0.goto(`${at(NEW)}/app/move.html`); ok('opened on its own, it points to the old address', /start from the old address/.test(await n0.innerText('main')));
+      await n0.evaluate(() => { localStorage.setItem('setlist_band_songs_v3_z', '[{"id":"z"}]'); localStorage.setItem('unrelated', '1'); }); const before = await n0.evaluate(snapshot, DBS);
+      let n = await open(c, p); await n.waitForSelector('text=Replace and copy'); await shot(n, 'replace'); await n.click('text=Not now'); await p.waitForSelector('text=Nothing was moved');
+      ok('Not now changes nothing', JSON.stringify(await n0.evaluate(snapshot, DBS)) === JSON.stringify(before));
+      const [again] = await Promise.all([c.waitForEvent('page'), p.click('text=Try again')]); n = again; await n.click('text=Replace and copy'); await n.waitForSelector('text=Your songs are here');
+      const ls = await n0.evaluate(() => ({ ...localStorage })); ok('Replace swaps the song list and leaves other keys', !ls.setlist_band_songs_v3_z && !!ls.setlist_band_songs_v3_b1 && ls.unrelated === '1', Object.keys(ls)); await c.close();
+    }
+    { // 3. the new page is closed half-way through: the old address says so, and the new one's songs are as they were
+      const { c, p } = await fresh(); await p.evaluate(seed, { dbs: DBS, big: 1000 }); const n = await open(c, p); await n.waitForSelector('text=Copy them here');
+      await n.evaluate(() => { const put = IDBObjectStore.prototype.put; let k = 0; IDBObjectStore.prototype.put = function (...a) { if (++k === 3) throw new Error('stop here'); return put.apply(this, a); }; });
+      await n.click('text=Copy them here'); await p.waitForSelector('text=That didn’t finish'); ok('a move cut short leaves no half song list', !(await n.evaluate(() => localStorage.length)) && /still at the old address/.test(await n.innerText('main')));
+      await n.close(); await c.close();
+    }
+  } catch (e) { ok('ran to the end', false, e.message); }
+  await browser.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
+  console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
+})();

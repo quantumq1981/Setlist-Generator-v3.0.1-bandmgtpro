@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Move my songs | Band Maverick Pro</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png" />
+  <style>
+    @font-face { font-family: Archivo; src: url(./assets/fonts/archivo.woff2) format('woff2'); font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; }
+    :root { --black: #000; --orange: #ff6f1a; --white: #fff; --soft: #d9d2cd; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: clamp(1.5rem, 6vw, 4rem) clamp(1.25rem, 6vw, 4rem); background: var(--black); color: var(--white);
+      font: 400 1.125rem/1.6 Archivo, 'Helvetica Neue', Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+    main { width: min(36rem, 100%); margin-inline: auto; }
+    main > img { display: block; width: min(13rem, 60%); height: auto; }
+    h1 { margin: 2rem 0 0; color: var(--orange); font-weight: 900; font-stretch: 75%; font-size: clamp(2.5rem, 10vw, 4rem); line-height: 1; text-wrap: balance; }
+    p, ul { margin: 1.1rem 0 0; } ul { padding-left: 1.2rem; } p { text-wrap: pretty; }
+    .quiet { color: var(--soft); font-size: 1rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.75rem; }
+    .row:empty { display: none; }
+    button, .go { min-height: 48px; padding: .75rem 1.35rem; border: 2px solid var(--orange); border-radius: 4px; background: var(--orange); color: var(--black);
+      font: 700 1.125rem/1.2 Archivo, 'Helvetica Neue', Arial, sans-serif; text-decoration: none; cursor: pointer; }
+    button.second { background: transparent; color: var(--white); }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 3px solid var(--white); outline-offset: 4px; }
+    progress { display: block; width: 100%; height: 12px; margin-top: 1.75rem; accent-color: var(--orange); }
+    [hidden] { display: none !important; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./assets/band-maverick-pro-logo.webp" width="880" height="446" alt="Band Maverick Pro" />
+    <h1 id="title">Move my songs</h1>
+    <div id="text" role="status" aria-live="polite"></div>
+    <progress id="bar" max="1" value="0" aria-label="Progress" hidden></progress>
+    <div class="row" id="row"></div>
+    <p class="quiet" id="note" hidden></p>
+  </main>
+  <script src="./move.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id), side = MoveSongs.sides(location);
+    const n = (count, one, many) => `${count.toLocaleString('en')} ${count === 1 ? one : many || one + 's'}`;
+    // Everything goes in as text, never as HTML: names and messages come from the other page.
+    function show({ title, text = [], list = [], buttons = [], note = '' }) {
+      if (title) $('title').textContent = title;
+      const p = (t) => { const e = document.createElement('p'); e.textContent = t; return e; };
+      const ul = document.createElement('ul'); list.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
+      $('text').replaceChildren(...text.map(p), ...(list.length ? [ul] : []));
+      $('row').replaceChildren(...buttons.map(([label, act, second]) => {
+        const b = document.createElement(typeof act === 'string' ? 'a' : 'button'); b.textContent = label;
+        if (typeof act === 'string') { b.href = act; b.className = 'go'; } else { b.type = 'button'; b.onclick = act; if (second) b.className = 'second'; }
+        return b;
+      }));
+      $('note').textContent = note; $('note').hidden = !note; $('bar').hidden = true;
+    }
+    const words = (s) => [
+      s.songs && `${n(s.songs, 'song')} in ${n(s.bands || 1, 'band')}`, s.charts && n(s.charts, 'attached chart'),
+      s.sheets && `${n(s.sheets, 'chart')} in Chord Sheet Maker Pro`, s.scores && `${n(s.scores, 'score')} in Chord Sheet Maker`, s.tabs && `${n(s.tabs, 'song')} in Tab Translator Pro`,
+      'Your set lists, gigs, venues and settings',
+    ].filter(Boolean);
+    function step({ step: s, done, total }) { if (s !== 'moving') return; $('bar').hidden = false; $('bar').max = total; $('bar').value = done; }
+    const failed = (e, again) => show({ title: 'That didn’t finish', text: [e && e.message || 'Something went wrong.', 'Everything you saved is still at the old address.'], buttons: again ? [['Try again', again]] : [] });
+    const homeScreen = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+    if (side.role === 'send' && homeScreen) {
+      show({ text: ['You opened this from your Home Screen, where songs are kept separately and can’t be handed over directly.', 'In Band Maverick Pro, tap Backup and save the file. Then open bandmaverickpro.com/app, tap Restore and pick that file.'], buttons: [['Back to Band Maverick Pro', './']] });
+    } else if (side.role === 'send') {
+      const begin = () => {
+        const w = window.open(side.peerPage, '_blank'); // in the tap itself: Safari blocks it later
+        if (!w) { failed(new Error('Your browser blocked the new page. Allow pop-ups for this site, then try again.'), begin); return; }
+        show({ text: ['A new page has opened. Finish there, and keep this one open until it says everything has moved.'] });
+        const gone = setInterval(() => { if (w.closed) { clearInterval(gone); show({ title: 'The new page was closed', text: ['Everything you saved is still here.'], buttons: [['Start again', begin]] }); } }, 1000);
+        MoveSongs.sendAll({ ch: MoveSongs.channel({ self: window, peerWindow: w, peer: side.peer }), storage: localStorage, idb: indexedDB, storageManager: navigator.storage, onStep: step })
+          .then(() => { clearInterval(gone); show({ title: 'Your songs have moved', text: ['From now on, use the new address. The copies here stay as they are, but changes you make here won’t follow.'], buttons: [['Open Band Maverick Pro', side.peerPage.replace(/move\.html$/, '')]] }); })
+          .catch((e) => { clearInterval(gone); failed(e, begin); });
+      };
+      show({ text: ['Band Maverick Pro and its three companion apps have a new home: bandmaverickpro.com.', 'This copies everything you’ve saved in this browser to the new address. Nothing here is deleted.'], buttons: [['Move my songs', begin]], note: 'First close any other tabs that have these apps open. If you use more than one device, do this on each one.' });
+    } else if (side.role === 'receive' && window.opener) {
+      show({ text: ['Looking at what you’ve saved…'] });
+      const confirm = (s, here) => new Promise((ok) => {
+        const taken = here.songs || here.sheets;
+        show({ title: 'Bring your songs here?', text: ['This will copy:'], list: words(s),
+          buttons: [[taken ? 'Replace and copy' : 'Copy them here', () => { show({ title: 'Copying…', text: ['Keep both pages open.'] }); ok(true); }], ['Not now', () => ok(false), true]],
+          note: taken ? `This address already has ${[here.songs && n(here.songs, 'song'), here.sheets && n(here.sheets, 'Chord Sheet Maker Pro chart')].filter(Boolean).join(' and ')}. Your song list, set lists and settings here will be replaced by the ones being copied.` : '' });
+      });
+      MoveSongs.receiveAll({ ch: MoveSongs.channel({ self: window, peerWindow: window.opener, peer: side.peer }), storage: localStorage, idb: indexedDB, confirm, onStep: step })
+        .then(() => show({ title: 'Your songs are here', text: ['Everything has been copied. You can close the other page.'], buttons: [['Open Band Maverick Pro', './']], note: 'If you use Ask in Chord Sheet Maker, type your Claude key in again. It’s the one thing that isn’t copied.' }))
+        .catch((e) => failed(e));
+    } else if (side.role === 'receive') {
+      show({ text: ['To bring your songs here, start from the old address, in the browser where you saved them.'], buttons: [['Go to the old address', side.peerPage]] });
+    } else show({ text: ['This page only works at Band Maverick Pro’s own addresses.'] });
+  })();
+  </script>
+</body>
+</html>
