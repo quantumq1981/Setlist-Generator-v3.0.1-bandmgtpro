@@ -3,7 +3,57 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-29 (**session handoff: the domain is live, what is open** — §9bu; start there). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+
+## 0. Handoff, 2026-12-29 (read this, then grep; don't re-derive)
+
+**Done (no app code changed):**
+- Merged three arrangement-note PDF exports (9/11, 12/1, 12/8) into one 27-song guide, newest
+  wins; 22 songs carry notes. The owner has it as `Zemba Master Arrangement Guide.pdf`
+  (from the chat; not committed, this repo is public).
+- That PDF is importable. Checked with pdf.js 3.11.174 and the app's own `pdfExtractRows`,
+  `pdfParseArrangementNotes`, `bestNoteForSong`: 22/22 decode exactly, each matches one
+  `MASTER_LIBRARY` song by title.
+- **Then run on the live app** (bandmaverickpro.com, a fresh library, Chromium): 122 songs stay 122, 21 get new or better worded
+  notes, key and tempo untouched, no errors. Ain't No Sunshine and Use Me had no notes before; Rack 'Em Up gains marks C and D.
+- To import: **Gig Profiles → 📋 Import Arrangement Notes**. Updates notes only (no key, BPM,
+  style or new songs), in the library and saved gigs.
+
+**The domain is live:** `https://bandmaverickpro.com` has the front page, `/app/`, `/tabs/`, `/write/`, `/charts/`, HTTPS enforced, `www` redirects. The old
+github.io addresses still work and offer the move (§9bt).
+- "Move my songs" was run between the live addresses with made-up data, then by the owner on a real iPhone (Safari): it finished. It listed no songs
+  because that browser had none saved, so the app started with the built-in 122.
+- A change here reaches the domain within about an hour, or at once with Actions → Site → Run workflow in the `bandmaverickpro.com` repo.
+
+**Import format:**
+- PDF with text chunks `[[SLARR:i:n:<base64>]]` (1 pt, white): base64 of UTF-8 JSON
+  `[{t, s, si, pi, a: {<ARR_FIELDS>: text}}]`. See `pdfEncodeArrangementData` /
+  `pdfDecodeArrangementData` (~line 8256) and `applyArrangementNotesFromPDF` (~line 20198).
+- Import overwrites only the fields it names. To clear a stale `global` / `endingCue`, send it
+  with the same text as the sections; `dedupeArrangement` then drops it.
+
+**Open, ask the owner:**
+- Notes private (import the guide on each device) or in `MASTER_LIBRARY`? **That list ships to every visitor**, so whatever goes in it is public.
+- Should new visitors get a small sample library instead of the owner's 122 songs (§9ay reversed §9z on purpose; the site is public now)?
+- Pride & Joy / Little Wing key: Em (12/8) or E (9/11)? Em used.
+- Big tempo gaps (12/8 used): One Way Out 118/212, Whipping Post 100/132, Statesboro 108/125.
+- Dictation slips reworded: One Way Out's IV-chord cue, "rendition" (Do It Again), "last
+  verse" (Superstition).
+- Superstition has a stray "10 AINT TO PROUD - MY GIRL (Set 1)". A segue? Kept.
+- Cold Shot says it segues into Red House, but the 12/8 list has them in different sets.
+- Rack 'Em Up was tagged swing; its notes say straight 8ths, so it is marked straight.
+- After import, What's Going On keeps its older short "Whole band" summary beside the new notes.
+
+**Possible next work (only if the owner asks):**
+- iPhone checks against the new address (`tools/iphone-check/run.mjs` has one hard-coded `ORIGIN`). Per-gig lineups.
+- The owner's own steps: forward .info / .org / .store at IONOS; the iPad and any Home Screen icon hold their own storage (Backup and Restore, §9br).
+- On the new address Tab Translator Pro can't open the Stem Splitter app's tracks (that app isn't there), and a Gmail connection may need the address allowed in Google.
+- Fold the merged notes into `MASTER_LIBRARY` (§9ay, §9bb show how).
+- This file is about 227 KB and loads every session. **Moving** (not deleting) the change logs
+  to `docs/` would cut most of that token cost.
+
+**Owner's working rules:** surgical fixes over rewrites; don't delete working code; no
+scheduled monitoring of PR merges.
 
 ---
 
@@ -2899,32 +2949,6 @@ A page gets 4 minutes to load and a run 45: run a few checks at a time, all ten 
 `MoveNotice` (under the header; pure rule `moveNoticeDue`): only on `quantumq1981.github.io`, only once `https://bandmaverickpro.com/versions.json`
 answers, and only while no setlist is generated (they live in memory, the link leaves the page). "Later" hides it for a week in
 `bandmaverick_move_later`, deliberately not a `setlist_` key. Tests: `test/move.test.js`, part 4 of `tools/ui-audit/move-e2e.js`.
-
-## 9bu. Session handoff (2026-12-29) — start here
-
-**State.** `https://bandmaverickpro.com` is live: front page, `/app/`, `/tabs/`, `/write/`, `/charts/`, HTTPS enforced, `www` redirects. The old
-github.io addresses still work and offer the move. No pull request was open in any of the five repos besides the one that adds this section.
-- **Checked on the live addresses:** a whole "Move my songs" with made-up data (Chromium), then the owner's own iPhone (Safari): it finished.
-  It listed no songs, because that browser had none saved, so the app then started with the built-in 122.
-- **A change here reaches the domain within about an hour** (the site repo's hourly run), or at once with Actions → Site → Run workflow there.
-
-**The owner's rehearsal notes** (PDF guides from Sept 11, Dec 1 and Dec 8, plus their merged guide of Dec 29, 27 songs) were compared with
-`MASTER_LIBRARY`. The guides stay out of the repo. Result:
-- Three songs have something the app lacks: Ain't No Sunshine, Use Me, Rack 'Em Up (marks C and D). They went to the owner as a **private CSV**
-  for Import ▾ → Import CSV. That door fills empty note fields only and leaves key and tempo alone; run on the live app: 122 songs stay 122, a second import changes nothing.
-- Five songs in the guides carry only the generator's opener/closer tag, which is not a note (§9ba). *Santa Claus Is Coming to Town* is not in the library.
-- The merged guide words many existing notes better. **Not applied:** that would overwrite notes, so it needs the owner's yes. Its embedded
-  block also repeats notes in the `global` role; run it through `dedupeArrangement` and drop the stray "Sept version also reads" line in Superstition.
-
-**Waiting for the owner's answer**
-1. New notes private (the CSV) or in `MASTER_LIBRARY`? **That list ships to every visitor**: whatever goes in it is public.
-2. Should new visitors get a small sample library instead of the owner's 122 songs (§9ay reversed §9z on purpose; the site is public now)?
-   People who already have songs are not affected either way.
-3. Replace the existing wording with the merged guide's?
-
-**Open, none started:** the iPhone checks against the new address (`tools/iphone-check/run.mjs` has one hard-coded `ORIGIN`); per-gig lineups; forwarding .info / .org /
-.store (the owner, at IONOS); the owner's iPad and any Home Screen icon still hold their own storage (Backup and Restore, §9br); Tab Translator Pro's link to the Stem
-Splitter app's tracks doesn't work on the new address, because that app isn't there; a Gmail connection may need the new address allowed in Google.
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 
