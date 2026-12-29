@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2767,8 +2767,8 @@ to Pro / CSM, 4 move this app's library off `localStorage`, 5 one family backup.
   song's attachments. `SongEditFields` takes `songId` (the edit form carries no id).
 - `sw.js` `SHELL_VERSION` → `2026-12-21.1`.
 - **Decided (§9bm, `DEPLOY.md` §2):** giving `bandleaderhq.com` to this repo alone would put it on
-  a different origin and break every hand-off; put the custom domain on the user site
-  (`quantumq1981.github.io` repo) instead so all four apps stay together under it. The shared ~5 MB
+  a different origin and break every hand-off; it goes on the separate `bandmaverickpro.com`
+  repo, which serves all four apps (§9bq; the user-site idea was wrong). The shared ~5 MB
   `localStorage` quota (this app's library + other apps' envelopes) is Phase 2/4 work.
 
 Verification: `npm test` 357/357 (+15: `family-contract`, `hub-open`); `npm run build` clean; headless
@@ -2858,6 +2858,15 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
 - **All four apps together:** `tools/ui-audit/hub-e2e.js` serves this repo and the other apps' built sites under one address and drives song →
   app → Save → sheet → Stage Mode for each (15 checks at 390, 820 and 1366 px, all passing). Run it before changing the contract, the
   inbox or any sender.
+
+## 9bq. Change log — two addresses: bandmaverickpro.com and GitHub's own (2026-12-29)
+
+The family gets its own site from the `bandmaverickpro.com` repo (a home page + `/app/` Band Maverick Pro, `/tabs/` Tab Translator Pro,
+`/write/` Chord Sheet Maker, `/charts/` Chord Sheet Maker Pro). The github.io addresses keep working. One build runs at both: contract 1.2.0
+`FamilyContract.channelUrl(channel, location.origin)` picks the path from the host. **Never write another app's path by hand**, and never
+give an app's repo its own domain or `CNAME`. Browser storage is separate per address.
+`DEPLOY.md` §2 replaces the earlier "user site" advice: a domain on `quantumq1981.github.io` turns the old addresses into redirects, which
+strands every song saved in a browser there.
 
 ---
 

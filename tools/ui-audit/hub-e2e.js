@@ -1,6 +1,8 @@
 // The whole trip, with the real pages of every app on one address: a song here → another app → Save to Band Maverick Pro →
 // the sheet here → the song → Stage Mode. Each app is given as its BUILT site (what its pages.yml publishes):
 //   node hub-e2e.js --pro <folder> --ttp <folder> --csm <folder> [width…]     (any of the three; widths default 390 820 1366)
+// Or the family's own site, built by the bandmaverickpro.com repo, on its real host name and short paths:
+//   node hub-e2e.js --site <folder> [width…]
 // Checked per app: the song is known after a reload over there, both files arrive, blanks are filled and nothing the user typed is
 // replaced, Stage Mode draws it, and a file opened by hand does not inherit the song.
 const fs = require('fs');
@@ -12,7 +14,8 @@ const { newContext, serve } = require('./harness');
 const args = process.argv.slice(2);
 const sites = {}; const widths = [];
 for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) sites[args[i].slice(2)] = path.resolve(args[++i]); else if (+args[i]) widths.push(+args[i]); }
-const PATHS = { hub: 'Setlist-Generator-v3.0.1-bandmgtpro', pro: 'chord-sheet-maker-pro', ttp: 'Tab-Translator-Pro', csm: 'chord-sheet-maker' };
+const SITE = 'bandmaverickpro.com', own = sites.site; delete sites.site;
+const PATHS = own ? { hub: 'app', pro: 'charts', ttp: 'tabs', csm: 'write' } : { hub: 'Setlist-Generator-v3.0.1-bandmgtpro', pro: 'chord-sheet-maker-pro', ttp: 'Tab-Translator-Pro', csm: 'chord-sheet-maker' };
 const SHOTS = process.env.SHOTS; // a folder for screenshots
 let failed = 0;
 
@@ -102,15 +105,16 @@ async function trip(browser, origin, app, width) {
 
 (async () => {
   ({ SCORE } = await import('../iphone-check/tab-score.mjs'));
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'family-site-'));
-  fs.symlinkSync(path.join(__dirname, '..', '..'), path.join(root, PATHS.hub));
-  const apps = Object.keys(APPS).filter((k) => sites[k]);
-  if (!apps.length) { console.error('Give at least one built site: --pro, --ttp or --csm <folder>'); process.exit(2); }
-  for (const k of apps) fs.symlinkSync(sites[k], path.join(root, PATHS[k]));
+  const apps = Object.keys(APPS).filter((k) => own || sites[k]);
+  if (!apps.length) { console.error('Give at least one built site: --pro, --ttp or --csm <folder>, or the whole --site <folder>'); process.exit(2); }
+  const root = own || fs.mkdtempSync(path.join(os.tmpdir(), 'family-site-'));
+  if (!own) { fs.symlinkSync(path.join(__dirname, '..', '..'), path.join(root, PATHS.hub)); for (const k of apps) fs.symlinkSync(sites[k], path.join(root, PATHS[k])); }
   const { srv, url } = await serve(root);
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  const origin = url.replace(/\/$/, '');
+  const { port } = new URL(url), origin = own ? `http://${SITE}:${port}` : url.replace(/\/$/, '');
+  // The real host name, answered by this machine and trusted like https (the apps need a secure page for their storage).
+  const args = own ? [`--host-resolver-rules=MAP ${SITE} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${origin}`, `--proxy-bypass-list=${SITE}`] : [];
+  const browser = await chromium.launch({ args, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   for (const w of widths.length ? widths : [390, 820, 1366]) await Promise.all(apps.map((k) => trip(browser, origin, k, w)));
-  await browser.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
+  await browser.close(); srv.close(); if (!own) fs.rmSync(root, { recursive: true, force: true });
   console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e.message.slice(0, 600)); process.exit(1); });
