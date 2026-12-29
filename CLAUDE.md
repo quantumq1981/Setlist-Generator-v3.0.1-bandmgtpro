@@ -3,7 +3,44 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+
+## 0. Handoff, 2026-12-29 (read this, then grep; don't re-derive)
+
+**Done (no app code changed):**
+- Merged three arrangement-note PDF exports (9/11, 12/1, 12/8) into one 27-song guide, newest
+  wins; 22 songs carry notes. The owner has it as `Zemba Master Arrangement Guide.pdf`
+  (from the chat; not committed, this repo is public).
+- That PDF is importable. Checked with pdf.js 3.11.174 and the app's own `pdfExtractRows`,
+  `pdfParseArrangementNotes`, `bestNoteForSong`: 22/22 decode exactly, each matches one
+  `MASTER_LIBRARY` song by title. **Not** tried in the live app or on the owner's saved library.
+- To import: **Gig Profiles → 📋 Import Arrangement Notes**. Updates notes only (no key, BPM,
+  style or new songs), in the library and saved gigs.
+
+**Import format:**
+- PDF with text chunks `[[SLARR:i:n:<base64>]]` (1 pt, white): base64 of UTF-8 JSON
+  `[{t, s, si, pi, a: {<ARR_FIELDS>: text}}]`. See `pdfEncodeArrangementData` /
+  `pdfDecodeArrangementData` (~line 8256) and `applyArrangementNotesFromPDF` (~line 20198).
+- Import overwrites only the fields it names. To clear a stale `global` / `endingCue`, send it
+  with the same text as the sections; `dedupeArrangement` then drops it.
+
+**Open, ask the owner:**
+- Pride & Joy / Little Wing key: Em (12/8) or E (9/11)? Em used.
+- Big tempo gaps (12/8 used): One Way Out 118/212, Whipping Post 100/132, Statesboro 108/125.
+- Dictation slips reworded: One Way Out's IV-chord cue, "rendition" (Do It Again), "last
+  verse" (Superstition).
+- Superstition has a stray "10 AINT TO PROUD - MY GIRL (Set 1)". A segue? Kept.
+- Cold Shot says it segues into Red House, but the 12/8 list has them in different sets.
+- Rack 'Em Up was tagged swing; its notes say straight 8ths, so it is marked straight.
+- After import, What's Going On keeps its older short "Whole band" summary beside the new notes.
+
+**Possible next work (only if the owner asks):**
+- Fold the merged notes into `MASTER_LIBRARY` (§9ay, §9bb show how).
+- This file is about 227 KB and loads every session. **Moving** (not deleting) the change logs
+  to `docs/` would cut most of that token cost.
+
+**Owner's working rules:** surgical fixes over rewrites; don't delete working code; no
+scheduled monitoring of PR merges.
 
 ---
 
