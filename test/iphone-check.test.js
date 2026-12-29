@@ -47,3 +47,29 @@ test('a page that leaves before it could say so has still been sent on', async (
     await lost;
   } finally { b.close(); }
 });
+
+test('an answer that gets lost on the way is sent again', async () => {
+  const { AGENT } = await bridge();
+  const answers = [];
+  let asked = 0, drops = 2;
+  const done = new Promise((resolve) => {
+    const window = { fetch: async (url, { body }) => {
+      if (/next$/.test(url)) return asked++ ? new Promise(() => {}) : { json: async () => ({ id: 7, code: '40 + 2' }) };
+      if (drops-- > 0) throw new TypeError('Load failed');
+      answers.push(JSON.parse(body)); resolve();
+      return {};
+    } };
+    new Function('window', 'location', 'navigator', 'setTimeout', AGENT)(window, { href: 'x' }, { userAgent: 'y' }, (f) => setImmediate(f));
+  });
+  await Promise.race([done, new Promise((r) => setTimeout(r, 1000))]);
+  assert.deepEqual(answers, [{ id: 7, v: 42 }]);
+});
+
+test('a button is tapped once it can be, not while it is still switched off', async () => {
+  const { openPage } = await bridge();
+  const button = { disabled: true, taps: 0, click() { if (!this.disabled) this.taps++; } };
+  let looks = 0;
+  const ask = async (code) => { if (++looks === 3) button.disabled = false; return new Function('document', `return ${code}`)({ querySelector: () => button }); };
+  await openPage({}, { ask, state: { pages: 1 } }).tap('button');
+  assert.equal(button.taps, 1);
+});

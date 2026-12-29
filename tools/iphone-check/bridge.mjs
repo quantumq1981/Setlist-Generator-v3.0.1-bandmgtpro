@@ -34,17 +34,19 @@ export function bootPhone() {
   };
 }
 
-// In every page: ask, run, answer. POST only, so the apps' service workers leave the calls alone.
-const AGENT = `(function () {
+// In every page: ask, run, answer. POST only, so the apps' service workers leave the calls alone. An answer that
+// gets lost on the way is sent again: the code has run by then, and must not run twice.
+export const AGENT = `(function () {
   var me = Date.now().toString(36) + Math.random().toString(36).slice(2), send = window.fetch.bind(window);
   function post(what, body) { return send('${CALL}' + what, { method: 'POST', body: JSON.stringify(body) }); }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function answer(body, tries) { return post('done', body).catch(function (e) { if (!tries) throw e; return wait(500).then(function () { return answer(body, tries - 1); }); }); }
   function next() {
     post('next', { page: me, href: location.href, ua: navigator.userAgent }).then(function (r) { return r.json(); }).then(function (job) {
       if (!job.code) return;
       Promise.resolve().then(function () { return (0, eval)(job.code); }).then(
-        function (v) { return post('done', { id: job.id, v: v === undefined ? null : v }); },
-        function (e) { return post('done', { id: job.id, e: String((e && e.message) || e) }); });
+        function (v) { return answer({ id: job.id, v: v === undefined ? null : v }, 20); },
+        function (e) { return answer({ id: job.id, e: String((e && e.message) || e) }, 20); });
     }).catch(function () { return wait(500); }).then(next);
   }
   next();
@@ -159,7 +161,8 @@ export function openPage(phone, bridge) {
         await sleep(300);
       }
     },
-    tap: (css) => run((c) => { const e = document.querySelector(c); if (!e) throw new Error('nothing to tap: ' + c); e.click(); }, css),
+    // A person waits for a button to light up; tapping it before that does nothing.
+    tap: (css) => page.until(`${css} to be ready to tap`, (c) => { const e = document.querySelector(c); if (!e || e.disabled) return false; e.click(); return true; }, 30000, css),
     async shot(name) { fs.mkdirSync('iphone-shots', { recursive: true }); phone.shot(`iphone-shots/${name}.png`); },
   };
   return page;

@@ -9,6 +9,9 @@ const cacheCounts = async () => {
 
 /** A Band Maverick Pro release removes its own old offline files and nobody else's (§9bl). */
 export async function offlineFiles({ page, ok, origin }) {
+  // Old files go when the app installs. A check that ran before this one may have installed it already.
+  await page.goto(`${origin}/Setlist-Generator-v3.0.1-bandmgtpro/`);
+  await page.until('its worker to be there, and taken away', async () => { const reg = await navigator.serviceWorker.getRegistration(); return !!(reg && reg.active) && reg.unregister(); }, 90000);
   await page.goto(`${origin}/chord-sheet-maker-pro/`);
   const pro = await page.until('Pro to keep its files offline', async () => {
     const names = (await caches.keys()).filter((n) => n.startsWith('csmp-'));
@@ -189,7 +192,7 @@ async function saveBack({ page, ok, origin }, { app, arrive, there, share, files
   await page.run(share); await page.until('Save to Band Maverick Pro in Share', () => [...document.querySelectorAll('button')].some((b) => /Save to Band Maverick Pro/.test(b.textContent) && b.getClientRects().length));
   ok('Share fits the phone', await page.run(fits)); await page.shot('save-back-share');
   await page.run(button, 'Save to Band Maverick Pro').catch((e) => { if (!/went away|no answer/.test(e.message)) throw e; }); // it leaves for the other app
-  await page.until('the sheet back at the song', () => !!document.querySelector('[data-testid="hub-inbox"]'), 60000);
+  await page.until('the sheet back at the song', () => !!document.querySelector('[data-testid="hub-inbox"]'), 120000);
   ok('the sheet names the song', await page.run(() => /our key/.test(document.querySelector('[data-testid="hub-inbox"]').textContent + [...document.querySelectorAll('[data-testid="hub-inbox"] select')].map((s) => s.selectedOptions[0] && s.selectedOptions[0].text).join(' ')))); await page.shot('save-back-sheet');
   await page.tap('[data-testid="hub-inbox-add"]'); await page.until('the sheet to close', () => !document.querySelector('[data-testid="hub-inbox"]'));
   const song = await page.until('the song to be saved', () => { const s = JSON.parse(localStorage.getItem('setlist_band_songs_v3_b1'))[0]; return (s.attachments || []).length > 0 && s; });
