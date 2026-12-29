@@ -209,6 +209,7 @@
       filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
     }
     .subtitle { color: var(--text-muted); font-size: .95rem; letter-spacing: .08em; text-transform: uppercase; }
+    .header .about-link { display: inline-block; margin-top: .35rem; padding: .3rem .5rem; color: var(--accent-text); font-size: .85rem; text-underline-offset: .2em; }
     .band-bar {
       background: var(--secondary); border: 1px solid var(--border); border-radius: 10px;
       padding: .75rem 1rem; margin: 0 0 1rem; display: flex; gap: .75rem; align-items: center; justify-content: space-between;
@@ -1318,6 +1319,7 @@
     /* RD-M4: 44×44 CSS px touch targets on touch screens (WCAG 2.5.5 / Apple HIG).
        Measured before: 592 of 604 visible controls were under 44px on a phone. */
     @media (pointer: coarse) {
+      .header .about-link { padding: .9rem 1rem; margin-top: 0; }
       .btn, .navpill, .import-tab, .config-group > summary, .findrooms-menu > summary,
       select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) { min-height: 44px; }
       .btn-small { padding: .55rem .85rem; }
@@ -20379,6 +20381,8 @@ ${headerHtml}
             <header className="header">
               <img className="brand-logo" src="assets/band-maverick-pro-logo.webp" alt="Band Maverick Pro" width="880" height="446" />
               <div className="subtitle">Setlists · Venues · Press Kit — your band's command center</div>
+              {/* Setlists live in memory only, so nothing that leaves the page is offered once there are some. */}
+              {setlists.length === 0 && <a className="about-link" href="about.html">The story behind the name</a>}
             </header>
 
             {FEATURE_FLAGS.phase1ReliabilityDataSafety && storageStatus.level !== 'normal' && (
@@ -20480,7 +20484,7 @@ ${headerHtml}
                   </svg>
                 </div>
                 <h2>Welcome to your HQ</h2>
-                <p className="lead">You don't have any songs yet. Load your library and Band Maverick Pro will build energy-optimized setlists — then you can work venues and share a press kit.</p>
+                <p className="lead">Bandleader, composer, arranger, musical director, manager: Band Maverick Pro brings those five jobs together in one app. Start with your songs, and it will build setlists that keep the energy where you want it.</p>
                 <div className="onboard-actions">
                   <div className="onboard-card prime" onClick={() => setImportModal(true)} onKeyDown={activateOnKey(() => setImportModal(true))} role="button" tabIndex={0}>
                     <div className="oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>

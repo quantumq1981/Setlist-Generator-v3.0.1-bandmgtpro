@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 test('no page or offline file still shows an earlier name', () => {
-  for (const f of ['index.src.html', 'manifest.webmanifest', '404.html', 'sw.js', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx'])
+  for (const f of ['index.src.html', 'manifest.webmanifest', '404.html', 'about.html', 'sw.js', 'featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx'])
     assert.doesNotMatch(read(f), /BandLeader ?HQ|Setlist Generator Pro/, f);
   assert.match(read('index.src.html'), /<title>Band Maverick Pro — /);
   const m = JSON.parse(read('manifest.webmanifest'));
@@ -24,6 +24,24 @@ test('every picture the page head, the manifest and the 404 page name is in the 
   refs.push(...JSON.parse(read('manifest.webmanifest')).icons.map((i) => i.src.replace('./', '')));
   assert.ok(refs.length >= 6);
   for (const r of refs) assert.ok(fs.existsSync(path.join(root, r)), `${r} is missing`);
+});
+
+test('the introduction opens the app, brings its own files and is there offline', () => {
+  const page = read('about.html'), sw = read('sw.js');
+  const files = [...page.matchAll(/(?:src|href)="\.\/([^"]*)"|url\(\.\/([^)]+)\)/g)].map((m) => m[1] !== undefined ? m[1] : m[2]);
+  assert.ok(files.includes(''), 'a button opens the app');
+  for (const f of files.filter(Boolean)) {
+    assert.ok(fs.existsSync(path.join(root, f)), `${f} is missing`);
+    assert.ok(sw.includes(`'./${f}'`), `${f} is not kept offline`);
+  }
+  assert.ok(sw.includes("'./about.html'"));
+  assert.doesNotMatch(page, /<script|https?:\/\/(?!quantumq1981\.github\.io\/)/, 'no script and nothing from another address');
+  assert.match(page, new RegExp('og:image" content="https://[^"]+/assets/og-image\\.jpg"'));
+  assert.ok(fs.existsSync(path.join(root, 'assets/fonts/OFL.txt')), 'the fonts travel with their licence');
+});
+
+test('the app links to its introduction only while no setlist would be lost', () => {
+  assert.match(read('index.src.html'), /\{setlists\.length === 0 && <a className="about-link" href="about\.html">/);
 });
 
 test('the ids that saved data hangs on did not follow the rename', () => {

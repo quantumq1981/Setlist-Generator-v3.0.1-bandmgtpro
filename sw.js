@@ -20,7 +20,7 @@
  * Network-first means a forgotten bump no longer strands users — it only leaves an old
  * fallback copy around until the next successful fetch replaces it.
  */
-const SHELL_VERSION = '2026-12-28.4';
+const SHELL_VERSION = '2026-12-29.1';
 const SHELL_CACHE = `bandleaderhq-shell-${SHELL_VERSION}`;
 const CDN_CACHE = 'bandleaderhq-cdn-v1';            // immutable, version-pinned URLs only
 const NETWORK_TIMEOUT_MS = 6000;
@@ -31,6 +31,9 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './about.html',
+  './assets/fonts/archivo.woff2',
+  './assets/fonts/covered-by-your-grace.woff2',
   './assets/icon-64.png',
   './assets/icon-512.png',
   './assets/band-maverick-pro-logo.webp',
