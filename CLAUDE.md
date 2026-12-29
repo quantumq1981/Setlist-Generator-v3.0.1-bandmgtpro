@@ -2960,8 +2960,9 @@ answers, and only while no setlist is generated (they live in memory, the link l
   first version also promised AI-drafted outreach: there is no AI in the app.
 - **The history was checked** against interviews and reference sites (Becker's own tries at "Peg", the Bozzio quote from the 40th-anniversary
   Orchestral Favorites booklet, the Purple Rain rehearsals). Check a changed fact the same way.
-- **Miles Davis and Charlie Parker** replaced Duke Ellington (owner's text, 2026-12-29; subheads taken from it). Unsettled, told to the owner: the text
-  gives the 1947–48 quintet as a sober stretch, but Davis's biographies put its tensions down to Parker's addiction; Davis quit in December 1948.
+- **Miles Davis and Charlie Parker** replaced Duke Ellington (owner's text, 2026-12-29; subheads taken from it). The 1947–48 quintet is no longer named
+  as a sober stretch (owner agreed): Davis's biographies put its tensions down to Parker's addiction.
+- **The headline** is the owner's "A Maverick bandleader solicits opinions, not permission…" (2026-12-29; it was "Write for the players you've got").
 - **Names on the bill** fill the width: `--k` is the name's width in em at its own `--w` (stretch), measured, plus 0.3 %. A changed or
   new name needs its own (`tools/iphone-check` `introduction` fails outside 97–101 %). `.low` = a name with g / p / y.
 - **Links:** "The story behind the name" under the header's subtitle, only while no setlist exists (setlists live in memory; leaving the

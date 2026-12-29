@@ -12,6 +12,6 @@ manager. Band Maverick Pro brings those roles together in one app that runs in t
 
 Charts, scores and recordings open in three companion apps: Chord Sheet Maker Pro, Chord Sheet Maker and Tab Translator Pro.
 
-[Write for the players you've got](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html) tells
+[Opinions, not permission](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html) tells
 the story behind the name. [Open the app](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/).
 latest updates  and workloads can be reviewed under agentreport.md 
