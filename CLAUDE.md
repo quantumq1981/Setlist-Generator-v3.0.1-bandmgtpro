@@ -27,6 +27,9 @@ github.io addresses still work and offer the move (§9bt).
   because that browser had none saved, so the app started with the built-in 122.
 - A change here reaches the domain within about an hour, or at once with Actions → Site → Run workflow in the `bandmaverickpro.com` repo.
 
+**Suite look, 2026-12-29:** the front page and the three chart apps now share one orange (`#ff6f1a`), app names, bar and icons (owner's design fix list; checklist in
+`bandmaverickpro.com/docs/DESIGN-FIX-LIST-2026-12-29.md`). **This app was not on that list and is still blue-led**, though "Start Free" opens it: the owner decides whether it follows.
+
 **Import format:**
 - PDF with text chunks `[[SLARR:i:n:<base64>]]` (1 pt, white): base64 of UTF-8 JSON
   `[{t, s, si, pi, a: {<ARR_FIELDS>: text}}]`. See `pdfEncodeArrangementData` /
