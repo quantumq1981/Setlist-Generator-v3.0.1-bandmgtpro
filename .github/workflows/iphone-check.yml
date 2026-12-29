@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: 'Checks to run: offlineFiles stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter'
-        default: offlineFiles stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter
+        description: 'Checks to run: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter'
+        default: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter
 
 permissions:
   contents: read

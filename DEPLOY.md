@@ -54,6 +54,7 @@ Swap `https://quantumq1981.github.io/` → `https://<your-domain>/` (keep the re
 
 - `index.src.html` `<head>` — `canonical`, `og:url`, `og:image`, `twitter:image` (a comment marks
   the block), then `npm run build`.
+- `about.html` `<head>` — the same four lines (its public introduction; no build).
 - Nothing in `404.html`: it sends visitors to this app's own path on any address.
 
 That's the whole deploy. No Actions workflow is required for branch-based Pages, because the

@@ -35,6 +35,23 @@ export async function offlineFiles({ page, ok, origin }) {
   await page.shot('band-maverick-portrait');
 }
 
+/** The public introduction: every name fills the width, nothing is cut off, and it leads into the app and back (§9bp). */
+export async function introduction({ page, ok, origin }) {
+  const app = `${origin}/Setlist-Generator-v3.0.1-bandmgtpro/`;
+  await page.goto(app + 'about.html'); await page.until('the introduction', () => !!document.querySelector('.bill .name'));
+  const seen = await page.run(async () => {
+    await document.fonts.ready;
+    const names = [...document.querySelectorAll('.bill .name')].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(100 * r.getBoundingClientRect().width / el.closest('article').clientWidth); });
+    return { names, fonts: ['900 20px Archivo', '20px "Covered By Your Grace"'].every((f) => document.fonts.check(f)), wide: document.documentElement.scrollWidth - innerWidth, logo: document.querySelector('header img').naturalWidth };
+  });
+  await page.shot('introduction');
+  ok('its names fill the width', seen.names.length === 4 && seen.names.every((n) => n >= 97 && n <= 101), seen.names);
+  ok('its fonts and logo arrive, nothing wider than the phone', seen.fonts && seen.logo > 0 && seen.wide <= 1, seen);
+  await page.goto(await page.run(() => document.querySelector('a.open').href)); await page.until('the app', () => !!document.querySelector('.app-container'));
+  ok('its button opens the app, which links back', await page.run(() => /about\.html$/.test((document.querySelector('.header a.about-link') || {}).href || '')));
+  await page.shot('introduction-link');
+}
+
 /** Band Maverick Pro: in Stage Mode with a chart open, the song's title is readable and Exit can be tapped (§9bm). */
 export async function stageExit({ page, ok, origin }) {
   const app = `${origin}/Setlist-Generator-v3.0.1-bandmgtpro/`;

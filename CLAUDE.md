@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2860,6 +2860,22 @@ never removes one**. `test/service-worker.test.js` runs the real `sw.js` against
   inbox or any sender.
 
 ---
+
+## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
+
+- **`about.html`** is the page to share: the owner's text (second version, 2026-12-29). Ellington and Cootie Williams, the bill (Steely
+  Dan, James Brown, Zappa, Prince), what a Band Maverick is (`#band-maverick`), the five jobs, the four things the app does. Static:
+  no script, no build, own fonts (`assets/fonts/`, OFL). Its own title, description and link card; `sw.js` keeps it offline.
+- **One claim is worded to what the app does** (2026-12-29): "assign musicians to the gig through their player profiles" → a profile per
+  player + who already knows the songs (the Roster's coverage; a gig has no lineup). Put the owner's wording back when that exists. The
+  first version also promised AI-drafted outreach: there is no AI in the app.
+- **The history was checked** against interviews and reference sites (Becker's own tries at "Peg", the Bozzio quote from the 40th-anniversary
+  Orchestral Favorites booklet, Hodges' riffs, the Purple Rain rehearsals). Check a changed fact the same way.
+- **Names on the bill** fill the width: `--k` is the name's width in em at its own `--w` (stretch), measured, plus 0.3 %. A changed or
+  new name needs its own (`tools/iphone-check` `introduction` fails outside 97–101 %). `.low` = a name with g / p / y.
+- **Links:** "The story behind the name" under the header's subtitle, only while no setlist exists (setlists live in memory; leaving the
+  page loses them); the welcome card names the five jobs; README. When the domain arrives, this can become the front page.
+- The musicians are named as music history; the footer says they have no connection with the app. Keep both.
 
 ## 11. PDF export — two decoupled documents
 

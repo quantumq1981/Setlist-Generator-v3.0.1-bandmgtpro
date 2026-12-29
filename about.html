@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Write for the players you’ve got | Band Maverick Pro</title>
+  <!-- The public introduction: one static page, no script. Text by the owner. When the custom domain is live,
+       swap the base address in the canonical, og:url, og:image and twitter:image lines (DEPLOY.md). -->
+  <meta name="description" content="How Ellington, Steely Dan, James Brown, Zappa and Prince built their sound around their players, and the app that takes you from the first draft of a chart to the set list you open onstage." />
+  <link rel="canonical" href="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-512.png" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Band Maverick Pro" />
+  <meta property="og:title" content="Write for the players you’ve got" />
+  <meta property="og:description" content="What Ellington, Steely Dan, James Brown, Zappa and Prince knew about leading a band, and the app built for people who do it now." />
+  <meta property="og:url" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html" />
+  <meta property="og:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Band Maverick Pro" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.jpg" />
+
+  <link rel="preload" href="./assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+  <style>
+    /* Two inks, like the logo: orange on black, then black on orange, then marker on white paper. */
+    @font-face { font-family: Archivo; src: url(./assets/fonts/archivo.woff2) format('woff2');
+      font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; }
+    @font-face { font-family: 'Covered By Your Grace'; src: url(./assets/fonts/covered-by-your-grace.woff2) format('woff2');
+      font-display: swap; }
+    :root { --black: #000; --orange: #ff6f1a; --white: #fff; --soft: #d9d2cd; --gutter: clamp(1.25rem, 5vw, 4rem); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--black); color: var(--white);
+      font: 400 1.125rem/1.6 Archivo, 'Helvetica Neue', Arial, sans-serif; }
+    h1, h2, h3, p, ol, figure { margin: 0; padding: 0; }
+    p { text-wrap: pretty; }
+    .in { width: min(68rem, 100% - 2 * var(--gutter)); margin-inline: auto; container-type: inline-size; }
+    .text { max-width: 38rem; }
+    .text > p + p { margin-top: 1.1em; }
+    a { color: inherit; text-underline-offset: .18em; }
+    :focus-visible { outline: 3px solid var(--white); outline-offset: 4px; }
+
+
+    .open { display: inline-block; padding: .85rem 1.35rem; background: var(--orange); color: var(--black);
+      font-weight: 700; font-size: 1.125rem; line-height: 1.2; text-decoration: none; border-radius: 4px; }
+    .open:hover { background: var(--white); }
+
+    .intro { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3.5rem, 9vw, 7rem); }
+    .intro img { display: block; width: min(21rem, 72%); height: auto; margin-left: -.35rem; }
+    h1 { margin-top: clamp(2rem, 7vw, 4.5rem); color: var(--orange); font-weight: 900; font-stretch: 75%;
+      font-size: clamp(3.4rem, 13.2cqw, 9rem); line-height: .97; letter-spacing: -.012em; text-wrap: balance; }
+    .intro .lede { margin-top: clamp(1.5rem, 4vw, 2.5rem); max-width: 30ch; font-size: clamp(1.35rem, 3.2cqw, 1.9rem);
+      line-height: 1.35; font-weight: 500; text-wrap: balance; }
+    .intro .go { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+
+    .cootie { padding-bottom: clamp(3.5rem, 9vw, 7rem); }
+    .cootie h2, .define h2, .end h2 { font-weight: 800; font-stretch: 88%; font-size: clamp(1.9rem, 5cqw, 3.1rem); line-height: 1.08; text-wrap: balance; }
+    .cootie .text { margin-top: clamp(1.25rem, 3vw, 2rem); color: var(--soft); }
+    .cootie .line { margin-top: clamp(2.25rem, 6vw, 4rem); color: var(--orange); font-weight: 900; font-stretch: 75%;
+      font-size: clamp(2.1rem, 7.4cqw, 5rem); line-height: .95; }
+    .line span { display: block; }
+    @container (min-width: 54rem) {
+      .side { display: grid; grid-template-columns: 6fr 6fr; gap: 4rem; align-items: start; }
+      .side > .text { margin-top: .25rem; }
+    }
+
+    /* The bill: every name is set to the full width of the poster, so each one is as loud as it is long.
+       --k is the name's width in em at its own weight and stretch (measured; a new name needs its own, CLAUDE.md §9bp). */
+    .bill { background: var(--orange); color: var(--black); padding-block: clamp(2.5rem, 7vw, 5rem) clamp(3rem, 8vw, 6rem); }
+    .bill :focus-visible { outline-color: var(--black); }
+    .bill h2 { font-size: clamp(1.35rem, 3.2cqw, 1.9rem); line-height: 1.2; font-weight: 700; }
+    .bill article { padding-top: clamp(2rem, 6vw, 4rem); }
+    .bill h3 { font-weight: 700; font-size: clamp(1.35rem, 3.2cqw, 1.9rem); line-height: 1.2; text-wrap: balance; }
+    .bill .name { display: block; font-weight: 900; font-size: calc(100cqw / var(--k)); font-stretch: var(--w); line-height: .86;
+      letter-spacing: -.012em; white-space: nowrap; margin: 0 0 .14em var(--x, -.04em); }
+    .bill .low { padding-bottom: .1em; }   /* a name with a g, p or y */
+    .bill p { max-width: 42rem; margin-top: .8rem; font-weight: 500; font-size: clamp(1.125rem, 2.1cqw, 1.3rem); }
+
+    .define { padding-top: clamp(3.5rem, 9vw, 7rem); }
+    .define .text { margin-top: clamp(1.25rem, 3vw, 2rem); }
+    .define dl { margin: clamp(1.25rem, 3vw, 2rem) 0 0; max-width: 46rem; font-size: clamp(1.25rem, 2.7cqw, 1.65rem); line-height: 1.45; }
+    .define dt { color: var(--orange); font-weight: 800; }
+    .define dt i { color: var(--soft); font-weight: 400; }
+    .define dd { margin: .35rem 0 0; font-weight: 500; }
+
+    .app { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(3.5rem, 9vw, 6rem); }
+    .app h2 { color: var(--orange); font-weight: 900; font-stretch: 75%; font-size: clamp(2.6rem, 8.6cqw, 5.6rem); line-height: .9; }
+    .app .text { margin-top: clamp(1.25rem, 3vw, 2rem); }
+    .jobs { list-style: none; margin: 1.4rem 0; padding: 0; }
+    .jobs li { margin-top: .55rem; }
+    .jobs b { color: var(--orange); font-weight: 700; }
+
+    /* The five things it does, as the set list on the floor. */
+    .list { list-style: none; margin-top: clamp(2.5rem, 6vw, 4rem); padding: clamp(1.5rem, 5cqw, 3.5rem) clamp(1.25rem, 5cqw, 3.5rem);
+      background: var(--white); color: var(--black); counter-reset: song; }
+    .list li { counter-increment: song; display: grid; grid-template-columns: 2.1rem 1fr; column-gap: .6rem; align-items: baseline; }
+    .list li + li { margin-top: clamp(1.6rem, 4cqw, 2.4rem); }
+    .list h3, .list li::before { font: 400 clamp(2.3rem, 7.2cqw, 4rem)/.95 'Covered By Your Grace', 'Marker Felt', cursive; }
+    .list li::before { content: counter(song); }
+    .list p { grid-column: 2; max-width: 36rem; margin-top: .75rem; }
+    @container (min-width: 44rem) { .list li { grid-template-columns: 3.4rem 1fr; } }
+    @container (min-width: 60rem) {
+      .floor { display: grid; grid-template-columns: 5fr 7fr; gap: 4rem; align-items: start; }
+      .floor .list { margin-top: 0; padding: 3rem; }
+      .floor h2 { font-size: 5.2rem; }
+      .list h3, .list li::before { font-size: 3.05rem; }
+    }
+
+    .end { padding-bottom: clamp(3rem, 8vw, 6rem); }
+    .end .text { margin-top: clamp(1rem, 2.4vw, 1.5rem); }
+    .end .go { margin-top: clamp(1.75rem, 4vw, 2.5rem); display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; }
+    .end .go p { color: var(--soft); }
+    footer { padding-block: 0 clamp(2.5rem, 6vw, 4rem); color: var(--soft); font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <header class="intro">
+    <div class="in">
+      <img src="./assets/band-maverick-pro-logo.webp" width="880" height="446" alt="Band Maverick Pro" />
+      <h1>Write for the players you’ve got</h1>
+      <p class="lede">Band Maverick Pro takes you from the first draft of a chart to the set list you open onstage.</p>
+      <p class="go"><a class="open" href="./">Open Band Maverick Pro</a></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="cootie" aria-labelledby="cootie">
+      <div class="in">
+        <div class="side">
+          <h2 id="cootie">A composer might write a trumpet concerto. Ellington wrote <cite>Concerto for Cootie</cite>.</h2>
+          <div class="text">
+            <p>The difference was Cootie Williams. His sound didn’t just play the piece. It gave the piece its reason to exist.</p>
+            <p>Duke Ellington worked that way his whole career, sometimes growing an entire number from a phrase Johnny Hodges played in rehearsal. When the big-band business declined after World War II, he kept his orchestra together. Keeping <em>those</em> musicians working meant he could keep writing music only they could bring to life in quite that way.</p>
+          </div>
+        </div>
+        <p class="line"><span>Don’t just fill the chairs.</span> <span>Write for who’s in them.</span></p>
+      </div>
+    </section>
+
+    <section class="bill" aria-labelledby="bill">
+      <div class="in">
+        <h2 id="bill">From jazz through R&amp;B to rock</h2>
+        <article>
+          <h3><span class="name low" style="--k:5.62;--w:100%">Steely Dan</span> Casting is arranging</h3>
+          <p>Donald Fagen (vocals, keyboards) and Walter Becker (guitar, bass) shared the job of leading Steely Dan. They wrote the songs together and, with producer Gary Katz, built the studio band around what each track demanded.</p>
+          <p>On <cite>Aja</cite> (1977), that meant giving Bernard Purdie room to shape “Home at Last” with his half-time shuffle. On “Peg,” it meant trying several guitarists, Becker included, until Jay Graydon played the solo they kept.</p>
+          <p>Ellington often started with the player. Fagen and Becker could start with the song and keep searching until they found one. Either way, choosing the musician <em>was</em> part of the arrangement.</p>
+        </article>
+        <article>
+          <h3><span class="name" style="--k:4.68;--w:62%;--x:0em">James Brown</span> Bet on the band</h3>
+          <p>Brown heard rhythm in every chair. A horn stab, a clipped guitar chord, a vocal accent: each carried its own piece of the groove.</p>
+          <p>When the head of King Records doubted the appeal of a live album, Brown put up his own money to record his 1962 Apollo performance. He knew something that’s hard to prove in a meeting: the way a band and a crowd answer each other is part of what people come to hear.</p>
+        </article>
+        <article>
+          <h3><span class="name low" style="--k:6.54;--w:100%">Frank Zappa</span> Arrange in real time</h3>
+          <p>Zappa taught his musicians a vocabulary of hand signals. One gesture could cue a sound, change a pitch, or cut everything dead, all while the audience listened. Drummer Terry Bozzio later wrote that “great and unexpected events happened” when he used them.</p>
+          <p>The arranger’s desk had moved onto the bandstand.</p>
+        </article>
+        <article>
+          <h3><span class="name" style="--k:4.08;--w:125%">Prince</span> Know it when someone else finds it</h3>
+          <p>In rehearsals for “Purple Rain,” Wendy Melvoin’s guitar voicings changed how Prince heard his own song. He followed the idea. The Revolution developed the arrangement together, a live performance in Minneapolis became the foundation of the record, and Lisa Coleman later arranged the strings.</p>
+          <p>Writing the song was one thing. Recognizing that another player had found something worth building the whole performance around? That’s leading a band.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="define" id="band-maverick" aria-labelledby="define">
+      <div class="in">
+        <h2 id="define">So what’s a Band Maverick?</h2>
+        <dl>
+          <dt>Band Maverick <i>(noun)</i></dt>
+          <dd>An independent-minded musical leader who shapes a band’s direction around the distinctive strengths of its players and takes responsibility for bringing that vision to the stage. A Band Maverick has the judgment to know when to write the part, when to give the cue, and when to let someone else’s idea change the arrangement.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="app" aria-labelledby="app">
+      <div class="in">
+        <div class="floor">
+          <div class="say">
+            <h2 id="app">Five jobs. One app.</h2>
+            <div class="text">
+              <p>If you lead a band, you know the gig is never just the gig.</p>
+              <ul class="jobs">
+                <li><b>Bandleader:</b> bring the right players together.</li>
+                <li><b>Composer:</b> give the music its starting point.</li>
+                <li><b>Arranger:</b> shape it around the people who’ll play it.</li>
+                <li><b>Musical director:</b> guide it from first rehearsal to final cue.</li>
+                <li><b>Manager:</b> coordinate the people, schedule, and budget that make the show possible.</li>
+              </ul>
+              <p>Band Maverick Pro puts that work in one place.</p>
+            </div>
+          </div>
+          <ol class="list">
+            <li><h3>Build the night</h3>
+              <p><strong>Set lists and gig profiles.</strong> Build a set for each show, put the songs in order, and keep a profile for every player, so you can see who already knows them.</p></li>
+            <li><h3>Get it on the page</h3>
+              <p><strong>Chart writing and score arranging.</strong> Write charts, arrange parts for your lineup, and add rehearsal marks and notes so everyone knows where the break hits and how the ending goes. Seven players, one ending.</p></li>
+            <li><h3>Pull it off the record</h3>
+              <p><strong>Chord recognition and stem splitting.</strong> Identify chords from audio and split a recording into stems. Hear a part clearly, chart it, or rehearse it on its own.</p></li>
+            <li><h3>Run it from the stage</h3>
+              <p><strong>Live performance view.</strong> Move through the set with charts, cues, and notes at hand, online or offline. The venue Wi-Fi can do what it likes.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="end" aria-labelledby="end">
+      <div class="in">
+        <h2 id="end">Your band sounds like nobody else’s. Build the show around it.</h2>
+        <p class="text">Whichever of those five roles you’re in, the judgment is yours. Keep your charts, cues, and set lists within reach, and keep your ears open for the moment a player takes the music somewhere you hadn’t imagined.</p>
+        <div class="go"><a class="open" href="./">Start with your next set list</a> <p>It runs in your browser, on a phone, tablet or computer. No sign-up.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="in"><p class="text">Charts, scores and recordings open in Band Maverick Pro’s three companion apps. The musicians named here are part of music history and have no connection with the app.</p></div>
+  </footer>
+</body>
+</html>

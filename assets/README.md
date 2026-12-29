@@ -11,5 +11,8 @@ Brand assets for Band Maverick Pro. All are lightweight (no multi-MB images ship
   "PRO" letters and the cracks show the page through. There is a white version of the same art; it is not in the repo.
 - `og-image.jpg` — 1200×630 link-preview card (`og:image` / `twitter:image`): the owner's full orange artwork, cropped.
 
-All of them come from the owner's orange 2694×1836 PNG (2026-12-28). `bandleaderhq-hero.jpg` is the older brand's art and
+- `fonts/` — Archivo (variable: weight 400–900, width 62–125 %) and Covered By Your Grace, Latin only, for `about.html`.
+  Both SIL OFL 1.1 (`fonts/OFL.txt`), unmodified files from Google Fonts.
+
+The pictures come from the owner's orange 2694×1836 PNG (2026-12-28). `bandleaderhq-hero.jpg` is the older brand's art and
 is only ever drawn blurred, as the page's backdrop.
