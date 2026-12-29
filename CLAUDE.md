@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ---
 
@@ -2867,6 +2867,23 @@ The family gets its own site from the `bandmaverickpro.com` repo (a home page + 
 give an app's repo its own domain or `CNAME`. Browser storage is separate per address.
 `DEPLOY.md` §2 replaces the earlier "user site" advice: a domain on `quantumq1981.github.io` turns the old addresses into redirects, which
 strands every song saved in a browser there.
+
+## 9br. Change log — 2026-12 "Move my songs" (`move.html`, `move.js`)
+
+Browser storage belongs to one address, so work saved at the github.io address doesn't appear on bandmaverickpro.com by itself. One page does
+both halves: at the old address it sends, at `/app/move.html` it receives (`sides(location)`), over `postMessage` between the two windows.
+- **Everything from all four apps**: localStorage by app (`STORES`), four IndexedDB databases (`DATABASES`), Tab Translator's private files (sent as its
+  IndexedDB fallback, which it also reads). **An app that adds a store or bumps a database version must update these lists.**
+- **Not moved:** hand-offs, crash marks, running splits, the retired history, and the Claude key (`csm:ai:v1`).
+- **The old address is only read. The new one changes only once everything has arrived:** records wait in the `band-maverick-move` database; then
+  new ones are added, identical ones skipped, and the few that differ replaced in one transaction per database. localStorage goes in last, all or
+  nothing, only for the apps that are arriving. Any failure undoes all of it. **No journal is replayed later** (Codex P1 on #189): a page closed
+  half-way leaves at most extra records, and the user's later edits are never rolled back. Whatever would be replaced is named, by app, first.
+- Each side accepts one exact origin AND one exact window, never sends to `"*"`, and shows the other page's text as text, never as HTML.
+- From a Home Screen icon it explains Backup and Restore instead: those have storage of their own.
+- **Nothing links to the page yet.** The notice at the old address comes once the domain is live.
+- Tests: `test/move.test.js`; `tools/ui-audit/move-e2e.js [--site <folder>]` drives the whole trip between both host names and opens the four real apps
+  afterwards. Both address checks need Playwright's full Chromium (`channel: 'chromium'`): the slim headless one ignores the trust flag.
 
 ---
 

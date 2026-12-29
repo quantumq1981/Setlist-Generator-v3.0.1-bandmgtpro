@@ -66,8 +66,9 @@ for (const mode of ['time', 'library']) {
 
 test('a pair ending a set is kept: the designated closer is appended after it', () => {
   // Library of exactly-fitting songs where the pair is the obvious tail.
+  // The pair lands at the tail in about 1.5% of random lists, so 300 of them missed it once in 100 runs: go on until it has.
   let seen = 0;
-  for (let t = 0; t < 300; t++) {
+  for (let t = 0; t < 300 || (!seen && t < 5000); t++) {
     const res = generateSetlistsCore(lib(30), {
       setDuration: 30, numSets: 1, forceCloser: true, lockedClosers: ['S1'],
       songAffinities: [['S10', 'S11']], useEnergyCurve: true,

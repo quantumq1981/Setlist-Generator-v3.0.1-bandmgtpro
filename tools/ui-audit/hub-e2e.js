@@ -113,7 +113,7 @@ async function trip(browser, origin, app, width) {
   const { port } = new URL(url), origin = own ? `http://${SITE}:${port}` : url.replace(/\/$/, '');
   // The real host name, answered by this machine and trusted like https (the apps need a secure page for their storage).
   const args = own ? [`--host-resolver-rules=MAP ${SITE} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${origin}`, `--proxy-bypass-list=${SITE}`] : [];
-  const browser = await chromium.launch({ args, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  const browser = await chromium.launch({ args, ...(own ? { channel: 'chromium' } : {}) /* the slim headless one ignores the trust flag */, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   for (const w of widths.length ? widths : [390, 820, 1366]) await Promise.all(apps.map((k) => trip(browser, origin, k, w)));
   await browser.close(); srv.close(); if (!own) fs.rmSync(root, { recursive: true, force: true });
   console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

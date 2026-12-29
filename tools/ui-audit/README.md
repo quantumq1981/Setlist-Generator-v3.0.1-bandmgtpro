@@ -12,6 +12,7 @@ npm run stage-bar           # Stage Mode's top bar: every button reachable at 32
 npm run hub-inbox           # charts coming back from the other apps: the inbox and its sheet
 node hub-e2e.js --pro <site> --ttp <site> --csm <site>   # song → app → Save → sheet → Stage Mode, with the real pages
 node hub-e2e.js --site <folder>   # the same trip on bandmaverickpro.com, from the site that repo builds
+node move-e2e.js --site <folder>  # "Move my songs" from the old address to the new one, then the four apps opened there
                             # (each <site> is that app's built folder, what its pages.yml publishes; any of the three)
 npm run modals              # every dialog at 320/375/768/1024: fits, close on-screen, ARIA, Escape
 npm run audit               # 8-width responsive + accessibility counts, screenshots in out/
