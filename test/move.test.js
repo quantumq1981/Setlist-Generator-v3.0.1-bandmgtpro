@@ -79,3 +79,14 @@ test('the page ships with its script, offline too', () => {
   assert.ok(sw.includes("'./move.html'") && sw.includes("'./move.js'") && html.includes('src="./move.js"'));
   assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(html), 'text from the other page never becomes HTML');
 });
+
+test('only the old address offers the move, and "Later" holds for a week', () => {
+  const { moveNoticeDue, MOVE_LATER_MS } = require('./extract-algorithm.js');
+  const OLD = 'quantumq1981.github.io', now = 1798500000000;
+  assert.equal(moveNoticeDue(OLD, null, now), true);
+  for (const host of ['bandmaverickpro.com', 'www.bandmaverickpro.com', 'localhost', '']) assert.equal(moveNoticeDue(host, null, now), false, host);
+  assert.equal(moveNoticeDue(OLD, String(now - 1000), now), false);
+  assert.equal(moveNoticeDue(OLD, String(now - MOVE_LATER_MS), now), true);
+  for (const odd of ['junk', String(now + 1e9)]) assert.equal(moveNoticeDue(OLD, odd, now), true, odd); // damaged, or a clock that was wrong
+  assert.ok(!/MOVE_LATER_KEY = 'setlist_/.test(fs.readFileSync(path.join(__dirname, '../index.src.html'), 'utf8')), 'a setlist_ key would lock a second tab');
+});

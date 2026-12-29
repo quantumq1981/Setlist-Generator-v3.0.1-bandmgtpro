@@ -111,6 +111,26 @@ async function seed({ dbs, big }) {
         && (await n0.evaluate(() => new Promise((r) => { const q = indexedDB.open('band-maverick-move'); q.onsuccess = () => { const c2 = q.result.transaction('staged').objectStore('staged').count(); c2.onsuccess = () => r(c2.result); }; }))) === 0);
       await c.close();
     }
+    { // 4. the app at the old address offers the move once the new address answers
+      const app = oldPage.replace('move.html', ''), seen = (p) => p.waitForSelector('[data-testid="move-notice"]', { timeout: 6000 }).then(() => true, () => false);
+      const visit = async (width, up, url = app) => {
+        const c = await newContext(browser, { viewport: { width, height: 844 } }); let asked = 0;
+        await c.route('https://bandmaverickpro.com/versions.json', (r) => { asked++; return up ? r.fulfill({ status: 200, body: '{}', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
+        const p = await c.newPage(); p.setDefaultTimeout(15000); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+        await p.goto(url); await p.waitForSelector('.app-container'); return { c, p, errors, asked: () => asked };
+      };
+      await Promise.all([390, 820, 1366].map(async (w) => {
+        const { c, p, errors } = await visit(w, true);
+        ok(`${w} px: the notice shows and fits`, (await seen(p)) && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) && !errors.length, errors); await shot(p, `notice-${w}`);
+        if (w === 390) {
+          ok('its link is the move page', (await p.getAttribute('[data-testid="move-notice"] a', 'href')) === 'move.html');
+          await p.click('[data-testid="move-notice"] >> text=Later'); await p.reload(); await p.waitForSelector('.app-container'); ok('"Later" holds after a reload', !(await seen(p)));
+        }
+        await c.close();
+      }));
+      const down = await visit(390, false); ok('nothing while the new address doesn’t answer', !(await seen(down.p)) && down.asked() === 1); await down.c.close();
+      const there = await visit(390, true, `${at(NEW)}/app/`); ok('nothing at the new address, and nothing is asked', !(await seen(there.p)) && there.asked() === 0); await there.c.close();
+    }
   } catch (e) { ok('ran to the end', false, e.message); }
   await browser.close(); srv.close(); fs.rmSync(root, { recursive: true, force: true });
   console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

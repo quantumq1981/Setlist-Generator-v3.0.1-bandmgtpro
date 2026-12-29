@@ -2894,6 +2894,12 @@ stays off while the sheet looks for ink); an answer lost between phone and Mac i
 `offlineFiles` first takes this app's worker away, because old files go only when it installs and an earlier check may have installed it.
 A page gets 4 minutes to load and a run 45: run a few checks at a time, all ten don't fit on a slow Mac.
 
+## 9bt. Change log — 2026-12 the old address offers the move
+
+`MoveNotice` (under the header; pure rule `moveNoticeDue`): only on `quantumq1981.github.io`, only once `https://bandmaverickpro.com/versions.json`
+answers, and only while no setlist is generated (they live in memory, the link leaves the page). "Later" hides it for a week in
+`bandmaverick_move_later`, deliberately not a `setlist_` key. Tests: `test/move.test.js`, part 4 of `tools/ui-audit/move-e2e.js`.
+
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 
 - **`about.html`** is the page to share: the owner's text (second version, 2026-12-29). Ellington and Cootie Williams, the bill (Steely
