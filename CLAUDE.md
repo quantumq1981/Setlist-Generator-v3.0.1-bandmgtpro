@@ -13,9 +13,17 @@ Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 
   (from the chat; not committed, this repo is public).
 - That PDF is importable. Checked with pdf.js 3.11.174 and the app's own `pdfExtractRows`,
   `pdfParseArrangementNotes`, `bestNoteForSong`: 22/22 decode exactly, each matches one
-  `MASTER_LIBRARY` song by title. **Not** tried in the live app or on the owner's saved library.
+  `MASTER_LIBRARY` song by title.
+- **Then run on the live app** (bandmaverickpro.com, a fresh library, Chromium): 122 songs stay 122, 21 get new or better worded
+  notes, key and tempo untouched, no errors. Ain't No Sunshine and Use Me had no notes before; Rack 'Em Up gains marks C and D.
 - To import: **Gig Profiles → 📋 Import Arrangement Notes**. Updates notes only (no key, BPM,
   style or new songs), in the library and saved gigs.
+
+**The domain is live:** `https://bandmaverickpro.com` has the front page, `/app/`, `/tabs/`, `/write/`, `/charts/`, HTTPS enforced, `www` redirects. The old
+github.io addresses still work and offer the move (§9bt).
+- "Move my songs" was run between the live addresses with made-up data, then by the owner on a real iPhone (Safari): it finished. It listed no songs
+  because that browser had none saved, so the app started with the built-in 122.
+- A change here reaches the domain within about an hour, or at once with Actions → Site → Run workflow in the `bandmaverickpro.com` repo.
 
 **Import format:**
 - PDF with text chunks `[[SLARR:i:n:<base64>]]` (1 pt, white): base64 of UTF-8 JSON
@@ -25,6 +33,8 @@ Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 
   with the same text as the sections; `dedupeArrangement` then drops it.
 
 **Open, ask the owner:**
+- Notes private (import the guide on each device) or in `MASTER_LIBRARY`? **That list ships to every visitor**, so whatever goes in it is public.
+- Should new visitors get a small sample library instead of the owner's 122 songs (§9ay reversed §9z on purpose; the site is public now)?
 - Pride & Joy / Little Wing key: Em (12/8) or E (9/11)? Em used.
 - Big tempo gaps (12/8 used): One Way Out 118/212, Whipping Post 100/132, Statesboro 108/125.
 - Dictation slips reworded: One Way Out's IV-chord cue, "rendition" (Do It Again), "last
@@ -35,6 +45,9 @@ Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 
 - After import, What's Going On keeps its older short "Whole band" summary beside the new notes.
 
 **Possible next work (only if the owner asks):**
+- iPhone checks against the new address (`tools/iphone-check/run.mjs` has one hard-coded `ORIGIN`). Per-gig lineups.
+- The owner's own steps: forward .info / .org / .store at IONOS; the iPad and any Home Screen icon hold their own storage (Backup and Restore, §9br).
+- On the new address Tab Translator Pro can't open the Stem Splitter app's tracks (that app isn't there), and a Gmail connection may need the address allowed in Google.
 - Fold the merged notes into `MASTER_LIBRARY` (§9ay, §9bb show how).
 - This file is about 227 KB and loads every session. **Moving** (not deleting) the change logs
   to `docs/` would cut most of that token cost.
@@ -2918,7 +2931,7 @@ both halves: at the old address it sends, at `/app/move.html` it receives (`side
   half-way leaves at most extra records, and the user's later edits are never rolled back. Whatever would be replaced is named, by app, first.
 - Each side accepts one exact origin AND one exact window, never sends to `"*"`, and shows the other page's text as text, never as HTML.
 - From a Home Screen icon it explains Backup and Restore instead: those have storage of their own.
-- **Nothing links to the page yet.** The notice at the old address comes once the domain is live.
+- The old address links to it from a notice (§9bt).
 - Tests: `test/move.test.js`; `tools/ui-audit/move-e2e.js [--site <folder>]` drives the whole trip between both host names and opens the four real apps
   afterwards. Both address checks need Playwright's full Chromium (`channel: 'chromium'`): the slim headless one ignores the trust flag.
 
