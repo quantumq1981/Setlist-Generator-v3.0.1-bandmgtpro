@@ -60,6 +60,13 @@ test('a message counts only from the right origin AND the right window, and neve
   ch.send('hello'); assert.deepEqual(sent, [['hello', 'https://good']]);
 });
 
+test('same: identical saved data is skipped, anything different is not', () => {
+  const rec = (n) => ({ __att: 1, type: 'application/pdf', bytes: Uint8Array.from([1, 2, n]).buffer, list: [{ a: null }], at: new Date(5) });
+  assert.ok(M.same(rec(3), rec(3)));
+  for (const other of [rec(4), { ...rec(3), extra: undefined }, { ...rec(3), list: { 0: { a: null } } }, { ...rec(3), at: new Date(6) }, { ...rec(3), bytes: new Uint8Array([1, 2, 3]) }, null, 'x']) assert.ok(!M.same(rec(3), other));
+  assert.ok(M.same(Uint8Array.from([1, 2]), Uint8Array.from([1, 2])) && !M.same(Uint8Array.from([1, 2]), Uint8Array.from([1])));
+});
+
 test('the writer refuses a database or store it doesn’t know', async () => {
   const { stage } = M.createWriter({ open() { throw new Error('must not open'); } });
   await assert.rejects(stage({ db: 'other', store: 'x', key: 1, value: 1 }), /recognise/);

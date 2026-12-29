@@ -5,9 +5,10 @@
  * Rules (test/move.test.js):
  *  · Each side listens to one exact origin and one exact window. Nothing goes to "*".
  *  · The old address is only read. Nothing there is changed or deleted.
- *  · Nothing at the new address changes until everything has arrived: records wait in a database of their own (STAGING). Then they go in,
- *    each one's earlier version kept until the end, and the localStorage stores go in last, all or nothing. If any of it fails, or the
- *    page is closed half-way (recover() runs on the next visit), the new address is put back exactly as it was.
+ *  · Nothing at the new address changes until everything has arrived: records wait in a database of their own (STAGING). Then new records are
+ *    ADDED, identical ones skipped, and the few that differ replaced in one transaction per database, which the browser does whole or not at
+ *    all. The localStorage stores go in last, all or nothing. A failure undoes the lot. A page closed half-way leaves at most extra records:
+ *    no journal waits to be replayed later, because by then the user may have changed something.
  *  · An app's stores are replaced only if the old address has some for that app, and only after the user says so.
  *  · Left behind on purpose: hand-offs in flight, crash markers, running stem splits, and the Claude key (type it in again).
  */
@@ -130,58 +131,63 @@
     return out;
   }
 
-  const STAGING = { name: 'band-maverick-move', version: 1, stores: { staged: null, undo: null } }, APPLIED = 'band-maverick-move:applied';
+  const STAGING = { name: 'band-maverick-move', version: 1, stores: { staged: null } };
   const known = (item) => { const db = DATABASES.find((d) => d.name === item.db); return db && Object.hasOwn(db.stores, item.store) && item.key !== undefined && item.value !== undefined && item.value !== null ? db : null; };
 
-  /** Everything the receiving side writes: stage() as records arrive, apply() once all are here, undo() if anything goes wrong. */
+  /** Equal as saved data: plain objects, arrays, bytes and dates. Anything else that isn't identical counts as different. */
+  function same(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+    if (a instanceof ArrayBuffer) return same(new Uint8Array(a), new Uint8Array(b));
+    if (a instanceof Date) return a.getTime() === b.getTime();
+    if (typeof Blob !== 'undefined' && a instanceof Blob) return false;
+    if (ArrayBuffer.isView(a) && !(a instanceof DataView)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
+  }
+
+  /** Everything the receiving side writes: stage() as records arrive, apply() once all are here, undo() if a later step fails. */
   function createWriter(idb) {
-    const conns = new Map(); let staged = 0;
+    const conns = new Map(), added = [], replaced = []; let staged = 0;
     const conn = (db) => { if (!conns.has(db.name)) conns.set(db.name, openDb(idb, db, true)); return conns.get(db.name); };
-    const write = async (db, store, act) => {
+    const write = async (db, stores, act) => {
       const c = await conn(db);
       await new Promise((ok, no) => {
-        const tx = c.transaction(store, 'readwrite');
+        const tx = c.transaction(stores, 'readwrite');
         tx.oncomplete = ok; tx.onabort = tx.onerror = () => no(tx.error && tx.error.name === 'QuotaExceededError' ? new Error('This device is out of room. Free some space and try again.') : tx.error || new Error('This browser wouldn’t save a file.'));
-        act(tx.objectStore(store));
+        try { act((name) => tx.objectStore(name)); } catch (e) { try { tx.abort(); } catch (_) { /* already over */ } no(e); }
       });
     };
     const read = async (db, store, key) => done((await conn(db)).transaction(store).objectStore(store).get(key));
-    const place = (db, store, key, value) => write(db, store, (s) => (db.stores[store] ? s.put(value) : s.put(value, key)));
-    const clear = async () => { await write(STAGING, 'staged', (s) => s.clear()); await write(STAGING, 'undo', (s) => s.clear()); };
+    const put = (db, at, { store, key }, value) => (db.stores[store] ? at(store).put(value) : at(store).put(value, key));
+    /** All of one database's changes in one transaction. */
+    const together = async (rows, value) => {
+      for (const db of DATABASES) {
+        const mine = rows.filter((r) => r.db === db.name);
+        if (mine.length) await write(db, [...new Set(mine.map((r) => r.store))], (at) => mine.forEach((r) => (value(r) === undefined ? at(r.store).delete(r.key) : put(db, at, r, value(r)))));
+      }
+    };
+    const clear = () => write(STAGING, ['staged'], (at) => at('staged').clear());
     return {
       clear,
       used: () => conns.size > 0,
       async stage({ db, store, key, value }) {
         if (!known({ db, store, key, value })) throw new Error('Something arrived that this page doesn’t recognise.');
-        await write(STAGING, 'staged', (s) => s.put({ db, store, key, value }, staged)); staged++;
+        await write(STAGING, ['staged'], (at) => at('staged').put({ db, store, key, value }, staged)); staged++;
       },
       async apply() {
+        const differ = [];
         for (let i = 0; i < staged; i++) {
           const item = await read(STAGING, 'staged', i), db = known(item), was = await read(db, item.store, item.key);
-          await write(STAGING, 'undo', (s) => s.put({ db: item.db, store: item.store, key: item.key, had: was !== undefined, value: was }, i));
-          await place(db, item.store, item.key, item.value);
+          if (was === undefined) { added.push({ db: item.db, store: item.store, key: item.key }); await write(db, [item.store], (at) => put(db, at, item, item.value)); }
+          else if (!same(was, item.value)) differ.push({ ...item, was }); // held in memory: charts keep their id for life, so these are small
         }
+        replaced.push(...differ);
+        await together(differ, (r) => r.value);
       },
-      async undo() {
-        const keys = await done((await conn(STAGING)).transaction('undo').objectStore('undo').getAllKeys());
-        for (const k of keys.sort((a, b) => b - a)) {
-          const u = await read(STAGING, 'undo', k), db = DATABASES.find((d) => d.name === u.db);
-          if (u.had) await place(db, u.store, u.key, u.value); else await write(db, u.store, (s) => s.delete(u.key));
-        }
-        await clear();
-      },
+      async undo() { await together(replaced, (r) => r.was); await together(added, () => undefined); await clear(); },
       close: async () => { for (const c of conns.values()) try { (await c).close(); } catch (_) { /* never opened */ } },
     };
-  }
-
-  /** The page was closed during an earlier move. If its last step had happened, tidy up; if not, put everything back. */
-  async function recover({ idb, storage }) {
-    const c = await openDb(idb, STAGING, false); if (!c) return false;
-    const left = await done(c.transaction('undo').objectStore('undo').count()); c.close();
-    const writer = createWriter(idb), finished = storage.getItem(APPLIED) !== null;
-    try { if (finished || !left) await writer.clear(); else await writer.undo(); } finally { await writer.close(); }
-    storage.removeItem(APPLIED);
-    return !finished && left > 0;
   }
 
   // ---------------------------------------------------------------- the conversation between the two pages
@@ -237,10 +243,10 @@
   async function receiveAll({ ch, storage, idb, confirm, onStep = () => {} }) {
     const writer = createWriter(idb); let changing = false;
     try {
-      await recover({ idb, storage });
       ch.send('hello');
       const { summary, total } = await ch.next(['offer']), mine = readStores(storage), coming = Array.isArray(summary.apps) ? summary.apps : [];
       if (!(await confirm(summary, { ...countStores(mine), replaced: appsIn(mine).filter((app) => coming.includes(app)) }))) throw new Error('Nothing was moved.');
+      await writer.clear(); // what a move that was cut short left waiting
       ch.send('start');
       let got = 0, m;
       while ((m = await ch.next(['item', 'stores'])).type === 'item') { await writer.stage(m); got++; ch.send('ok', { n: m.n }); onStep({ step: 'moving', done: got, total }); }
@@ -250,18 +256,16 @@
       await writer.apply();
       replaceStores(storage, m.stores || {});
       changing = false;
-      // From here the move has happened. The mark covers the page being closed before the holding area is cleared.
-      try { storage.setItem(APPLIED, '1'); } catch (_) { /* no room for a mark: cleared below all the same */ }
       ch.send('done');
       onStep({ step: 'done', summary });
-      await writer.clear(); storage.removeItem(APPLIED);
+      await writer.clear().catch(() => {}); // the move has happened; the next one clears this too
       return summary;
     } catch (e) {
-      try { if (changing) await writer.undo(); else if (writer.used()) await writer.clear(); } catch (_) { /* recover() finishes this on the next visit */ }
+      try { if (changing) await writer.undo(); else if (writer.used()) await writer.clear(); } catch (_) { /* the storage itself is failing: extra records at most */ }
       ch.send('stop', { why: e.message }); throw e;
     } finally { ch.close(); await writer.close(); }
   }
 
-  const api = { STORES, DATABASES, appOf, sides, readStores, replaceStores, countStores, listRecords, createWriter, recover, STAGING, APPLIED, channel, sendAll, receiveAll, plain };
+  const api = { STORES, DATABASES, appOf, sides, readStores, replaceStores, countStores, listRecords, createWriter, same, STAGING, channel, sendAll, receiveAll, plain };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MoveSongs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
