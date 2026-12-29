@@ -6,7 +6,7 @@
   <title>Write for the players you’ve got | Band Maverick Pro</title>
   <!-- The public introduction: one static page, no script. Text by the owner. When the custom domain is live,
        swap the base address in the canonical, og:url, og:image and twitter:image lines (DEPLOY.md). -->
-  <meta name="description" content="How Ellington, Steely Dan, James Brown, Zappa and Prince built their sound around their players, and the app that takes you from the first draft of a chart to the set list you open onstage." />
+  <meta name="description" content="How Miles Davis, Charlie Parker, Steely Dan, James Brown, Zappa and Prince built their sound around their players, and the app that takes you from the first draft of a chart to the set list you open onstage." />
   <link rel="canonical" href="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png" />
@@ -15,7 +15,7 @@
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Band Maverick Pro" />
   <meta property="og:title" content="Write for the players you’ve got" />
-  <meta property="og:description" content="What Ellington, Steely Dan, James Brown, Zappa and Prince knew about leading a band, and the app built for people who do it now." />
+  <meta property="og:description" content="What Miles Davis, Charlie Parker, Steely Dan, James Brown, Zappa and Prince knew about leading a band, and the app built for people who do it now." />
   <meta property="og:url" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html" />
   <meta property="og:image" content="https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/assets/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -57,16 +57,11 @@
       line-height: 1.35; font-weight: 500; text-wrap: balance; }
     .intro .go { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
 
-    .cootie { padding-bottom: clamp(3.5rem, 9vw, 7rem); }
-    .cootie h2, .define h2, .end h2 { font-weight: 800; font-stretch: 88%; font-size: clamp(1.9rem, 5cqw, 3.1rem); line-height: 1.08; text-wrap: balance; }
-    .cootie .text { margin-top: clamp(1.25rem, 3vw, 2rem); color: var(--soft); }
-    .cootie .line { margin-top: clamp(2.25rem, 6vw, 4rem); color: var(--orange); font-weight: 900; font-stretch: 75%;
+    .creed { padding-bottom: clamp(3.5rem, 9vw, 7rem); }
+    .define h2, .end h2 { font-weight: 800; font-stretch: 88%; font-size: clamp(1.9rem, 5cqw, 3.1rem); line-height: 1.08; text-wrap: balance; }
+    .creed .line { color: var(--orange); font-weight: 900; font-stretch: 75%;
       font-size: clamp(2.1rem, 7.4cqw, 5rem); line-height: .95; }
     .line span { display: block; }
-    @container (min-width: 54rem) {
-      .side { display: grid; grid-template-columns: 6fr 6fr; gap: 4rem; align-items: start; }
-      .side > .text { margin-top: .25rem; }
-    }
 
     /* The bill: every name is set to the full width of the poster, so each one is as loud as it is long.
        --k is the name's width in em at its own weight and stretch (measured; a new name needs its own, CLAUDE.md §9bp). */
@@ -128,27 +123,30 @@
   </header>
 
   <main>
-    <section class="cootie" aria-labelledby="cootie">
+    <div class="creed">
       <div class="in">
-        <div class="side">
-          <h2 id="cootie">A composer might write a trumpet concerto. Ellington wrote <cite>Concerto for Cootie</cite>.</h2>
-          <div class="text">
-            <p>The difference was Cootie Williams. His sound didn’t just play the piece. It gave the piece its reason to exist.</p>
-            <p>Duke Ellington worked that way his whole career, sometimes growing an entire number from a phrase Johnny Hodges played in rehearsal. When the big-band business declined after World War II, he kept his orchestra together. Keeping <em>those</em> musicians working meant he could keep writing music only they could bring to life in quite that way.</p>
-          </div>
-        </div>
         <p class="line"><span>Don’t just fill the chairs.</span> <span>Write for who’s in them.</span></p>
       </div>
-    </section>
+    </div>
 
     <section class="bill" aria-labelledby="bill">
       <div class="in">
         <h2 id="bill">From jazz through R&amp;B to rock</h2>
         <article>
+          <h3><span class="name" style="--k:4.645;--w:75%">Miles Davis</span> Refuse to play it safe</h3>
+          <p>Miles Davis was the ultimate maverick bandleader, defined by his refusal to play it safe and his instinct for pushing both himself and his musicians into uncharted territory. What set him apart was his unconventional, hands-off leadership style. Instead of micromanaging his players with rigid sheet music, he handpicked visionary young talent like John Coltrane, Herbie Hancock, and Wayne Shorter and gave them just enough direction, such as a single scale or mood, to force spontaneous creativity on stage.</p>
+          <p>Rather than relying on proven formulas or catering to audiences by playing old hits, Davis constantly disbanded successful lineups to assemble new groups capable of pioneering fresh sounds, from cool jazz and modal jazz to electric fusion. By empowering his bandmates to take musical risks while fiercely challenging racial and commercial norms in the music industry, he transformed his ensembles into laboratories for modern music.</p>
+        </article>
+        <article>
+          <h3><span class="name" style="--k:4.9;--w:62%">Charlie Parker</span> Built for deep listening</h3>
+          <p>Charlie Parker was a true maverick of 1940s jazz who shattered the polite, dance-friendly conventions of the swing era by pioneering bebop, transforming jazz into a lightning-fast, harmonically complex art form built for deep listening rather than dancing. While his chronic struggles with heroin and alcohol frequently caused mayhem both personally and professionally, he did have stretches (although rare) of continued sobriety.</p>
+          <p>It was those periods that revealed a remarkably sharp, focused, and commanding bandleader. When sober, such as during his celebrated 1947–1948 quintet run with Miles Davis and Max Roach, Parker was punctual, deeply communicative, and intensely disciplined, effortlessly calling intricate arrangements and guiding his young sidemen with astonishing clarity and precision. In those lucid stretches, his peers witnessed not just an unmatched improvisational genius, but a thoughtful musical architect whose professionalism and vision elevated everyone on the bandstand.</p>
+        </article>
+        <article>
           <h3><span class="name low" style="--k:5.62;--w:100%">Steely Dan</span> Casting is arranging</h3>
           <p>Donald Fagen (vocals, keyboards) and Walter Becker (guitar, bass) shared the job of leading Steely Dan. They wrote the songs together and, with producer Gary Katz, built the studio band around what each track demanded.</p>
           <p>On <cite>Aja</cite> (1977), that meant giving Bernard Purdie room to shape “Home at Last” with his half-time shuffle. On “Peg,” it meant trying several guitarists, Becker included, until Jay Graydon played the solo they kept.</p>
-          <p>Ellington often started with the player. Fagen and Becker could start with the song and keep searching until they found one. Either way, choosing the musician <em>was</em> part of the arrangement.</p>
+          <p>Fagen and Becker could start with the song and keep searching until they found the right player. Choosing the musician <em>was</em> part of the arrangement.</p>
         </article>
         <article>
           <h3><span class="name" style="--k:4.68;--w:62%;--x:0em">James Brown</span> Bet on the band</h3>

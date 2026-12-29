@@ -2952,14 +2952,16 @@ answers, and only while no setlist is generated (they live in memory, the link l
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 
-- **`about.html`** is the page to share: the owner's text (second version, 2026-12-29). Ellington and Cootie Williams, the bill (Steely
+- **`about.html`** is the page to share: the owner's text (second version, 2026-12-29). The bill (Miles Davis, Charlie Parker, Steely
   Dan, James Brown, Zappa, Prince), what a Band Maverick is (`#band-maverick`), the five jobs, the four things the app does. Static:
   no script, no build, own fonts (`assets/fonts/`, OFL). Its own title, description and link card; `sw.js` keeps it offline.
 - **One claim is worded to what the app does** (2026-12-29): "assign musicians to the gig through their player profiles" → a profile per
   player + who already knows the songs (the Roster's coverage; a gig has no lineup). Put the owner's wording back when that exists. The
   first version also promised AI-drafted outreach: there is no AI in the app.
 - **The history was checked** against interviews and reference sites (Becker's own tries at "Peg", the Bozzio quote from the 40th-anniversary
-  Orchestral Favorites booklet, Hodges' riffs, the Purple Rain rehearsals). Check a changed fact the same way.
+  Orchestral Favorites booklet, the Purple Rain rehearsals). Check a changed fact the same way.
+- **Miles Davis and Charlie Parker** replaced Duke Ellington (owner's text, 2026-12-29; subheads taken from it). Unsettled, told to the owner: the text
+  gives the 1947–48 quintet as a sober stretch, but Davis's biographies put its tensions down to Parker's addiction; Davis quit in December 1948.
 - **Names on the bill** fill the width: `--k` is the name's width in em at its own `--w` (stretch), measured, plus 0.3 %. A changed or
   new name needs its own (`tools/iphone-check` `introduction` fails outside 97–101 %). `.low` = a name with g / p / y.
 - **Links:** "The story behind the name" under the header's subtitle, only while no setlist exists (setlists live in memory; leaving the
