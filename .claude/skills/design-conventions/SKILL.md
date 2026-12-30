@@ -54,12 +54,12 @@ A visual change usually has to be made in all three, or they drift:
 
 | Surface | Where | Notes |
 |---|---|---|
-| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (**blue** `#3d7bff`, borders/rings/fills) + `--accent-text` / `--accent-strong` (AA text shades) + `--energy` (orange, the Generate CTA and energy viz only), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
+| **App UI** | the single `<style>` block, `:root` custom properties | `--accent` (**orange** `#ff6f1a`: main action, selected) + `--info` (cyan `#57d1d6`: links, information, focus rings) + `--on-accent` (dark text on an orange fill), `--primary/secondary/text/...`, and ~90 `--style-*` genre vars |
 | **EPK export** | `buildEPKHtml` — a separate `:root`/CSS built as a JS template string | its own accent + fonts; does **not** inherit the app theme |
 | **PDF export** | `PDF_PALETTE` — RGB-array JS constant, plus `PDF_FONT_FAMILIES` | jsPDF colors as `[r,g,b]`; unrelated to the CSS vars |
 
-When you recolor the brand, grep for hard-coded hex too (e.g. `#ff6b35`,
-`rgba(255,107,53,…)`) — several focus rings, shadows, and inline
+When you recolor the brand, grep for hard-coded hex too (e.g. `#ff6f1a`,
+`rgba(255,111,26,…)`) — several focus rings, shadows, and inline
 `style={{ color }}` overrides bypass the `--accent` var and must be updated by hand.
 
 ## Reuse these — don't re-hardcode
@@ -96,9 +96,8 @@ Phones and tablets are most of the audience, so these are not optional:
 - **Clickable non-buttons:** prefer `<button>`; if it must be a `div`, give it
   `role="button" tabIndex={0} onKeyDown={activateOnKey(fn)}`.
 - **Fields:** associate the label (or add `aria-label` with the visible label's text).
-- **Contrast (Phase D tokens):** text in the brand blue uses `--accent-text`, never
-  `--accent` (4.40:1 fails AA). White text sits on `--accent-strong`/`--accent-dark`,
-  never on `--accent` (3.84:1). Labels on the orange use `--on-energy`. Check new UI with
+- **Contrast:** never white on orange (2.8:1): text on an orange fill is `--on-accent`. Headings are `--text`,
+  not orange. Check new UI with
   `tools/ui-audit/contrast.js` (it must report 0 failures).
 
 ## The genre-color triple-sync rule
@@ -110,9 +109,8 @@ recoloring a genre means updating all three (badge slug = `style.replace(/\s+/g,
 
 ## Design direction (Band Maverick Pro brand)
 
-- **Palette:** orange × blue complementary. **Blue is primary** (HQ/pro/trust);
-  the legacy `#ff6b35` **orange is the secondary/energy accent** — demoted, not
-  removed. Deep near-black base, disciplined neutrals, real elevation.
+- **Palette (2026-12-30, CLAUDE.md §9bu):** the family's Stage look: one orange `#ff6f1a` on near-black neutrals,
+  one job per colour. The blue is gone from the app; the Web EPK and PDFs still have theirs.
 - **Motifs** (from the logo): network constellation (the venue/prospecting graph),
   soundwave "B" monogram, hexagon node. Translate them into flat SVG/CSS — dividers,
   icons, empty-state art.

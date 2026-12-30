@@ -50,3 +50,18 @@ test('the ids that saved data hangs on did not follow the rename', () => {
   assert.match(src, /app: 'bandleaderhq', kind: 'full-backup'/, 'old and new backups name the same app');
   assert.match(read('sw.js'), /OWN_CACHE_PREFIXES = \['bandleaderhq-', 'setlist-generator-shell-'/);
 });
+
+/* The family's one orange (docs/FAMILY-DESIGN.md §2 in the chart apps' repos). The press kit and the PDFs keep their own colours. */
+test('the app wears the family orange, with dark text on it', () => {
+  const src = read('index.src.html');
+  const css = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+  const token = (n) => css.match(new RegExp(`--${n}: *(#[0-9a-f]{6})`))[1];
+  for (const n of ['accent', 'accent-text', 'accent-strong', 'energy']) assert.equal(token(n), '#ff6f1a', n);
+  assert.equal(token('on-accent'), '#0b0b0f');
+  assert.equal(token('info'), '#57d1d6');
+  assert.doesNotMatch(css, /#3d7bff|#6b9bff|#2f63e0|61, ?123, ?255|#ff6b35|255, ?107, ?53/, 'the earlier blue and orange');
+  for (const rule of css.match(/[^{}]*\{[^{}]*\}/g)) {
+    if (/background: var\(--(accent-strong|energy)\)/.test(rule)) assert.doesNotMatch(rule, /color: #fff/, rule.trim());
+    if (/:focus/.test(rule)) assert.doesNotMatch(rule, /var\(--accent\)/, `the focus ring is cyan: ${rule.trim()}`);
+  }
+});

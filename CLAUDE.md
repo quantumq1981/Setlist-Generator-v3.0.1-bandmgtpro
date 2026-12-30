@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-30 (**the app is orange, the family's Stage look** — §9bu). Before that: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ## 0. Handoff, 2026-12-29 (read this, then grep; don't re-derive)
 
@@ -28,7 +28,7 @@ github.io addresses still work and offer the move (§9bt).
 - A change here reaches the domain within about an hour, or at once with Actions → Site → Run workflow in the `bandmaverickpro.com` repo.
 
 **Suite look, 2026-12-29:** the front page and the three chart apps now share one orange (`#ff6f1a`), app names, bar and icons (owner's design fix list; checklist in
-`bandmaverickpro.com/docs/DESIGN-FIX-LIST-2026-12-29.md`). **This app was not on that list and is still blue-led**, though "Start Free" opens it: the owner decides whether it follows.
+`bandmaverickpro.com/docs/DESIGN-FIX-LIST-2026-12-29.md`). This app followed on 2026-12-30 (§9bu).
 
 **Import format:**
 - PDF with text chunks `[[SLARR:i:n:<base64>]]` (1 pt, white): base64 of UTF-8 JSON
@@ -2952,6 +2952,16 @@ A page gets 4 minutes to load and a run 45: run a few checks at a time, all ten 
 `MoveNotice` (under the header; pure rule `moveNoticeDue`): only on `quantumq1981.github.io`, only once `https://bandmaverickpro.com/versions.json`
 answers, and only while no setlist is generated (they live in memory, the link leaves the page). "Later" hides it for a week in
 `bandmaverick_move_later`, deliberately not a `setlist_` key. Tests: `test/move.test.js`, part 4 of `tools/ui-audit/move-e2e.js`.
+
+## 9bu. Change log — 2026-12-30 the app is orange (the family's Stage look)
+
+Owner's request: "Start Free" opened a blue app. Tokens now = the Stage column of `docs/FAMILY-DESIGN.md` §2 in the chart apps' repos. §9u, §9bg and
+`docs/redesign/` describe the blue version; for colours this section wins.
+- **One job per colour:** `--accent` orange `#ff6f1a` = main action, selected, active. `--info` cyan `#57d1d6` = links, information, jump-to-time, every focus ring.
+  `--warning` amber = unsure. Headings are `--text`, song numbers muted, chord names `--chord`. **Never white on orange** (2.8:1): text on
+  `--accent-strong` / `--energy` is `--on-accent`. Selected = tint + orange text; a filled button = the main action; the rest are ink.
+- **Not changed:** genre badges, venue pipeline colours, ink pens, and what the owner sends out: the Web EPK and the PDFs keep their blue (owner's call).
+- "Import ▾" / "Find rooms ▾" labels are centred on touch screens. `test/brand.test.js` holds the colours; `tools/ui-audit/contrast.js` reads 0 failures.
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 
