@@ -680,7 +680,7 @@
     .stage-chart.chrome-hidden .stage-chart-foot { opacity: 0; transform: translateY(100%); pointer-events: none; }
     .stage-chart-title { font-weight: 800; font-size: 1.05rem; color: var(--sc-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .stage-chart-sub { font-size: .78rem; opacity: .62; display: flex; gap: .5rem; flex-shrink: 0; align-items: center; }
-    .stage-chart-sub .sc-key { color: #8ab4ff; font-weight: 700; opacity: 1; }
+    .stage-chart-sub .sc-key { color: var(--chord); font-weight: 700; opacity: 1; }
     .stage-chart-spacer { flex: 1; min-width: .3rem; }
     /* Phones: the title and key on the first line, the buttons under them. On one line there was no room for the title
        and ✕ Exit was off the screen, with no Escape key to leave by (tools/ui-audit/stage-bar.js). */
@@ -752,11 +752,15 @@
     .stage-notation svg { max-width: 100%; height: auto; }
     .stage-powertab-note { flex-direction: column; text-align: center; padding: 2rem 1.5rem; }
     /* ChordPro chord-over-lyric layout */
+    /* Cue cards and chord sheets sit on Stage Mode's own surface, not the app's: the colours they share with the
+       rest of the app follow its contrast setting. */
+    .stage-cue-card, .stage-cp { --text: var(--sc-fg); }
+    .stage-chart[data-contrast="light"] :is(.stage-cue-card, .stage-cp, .stage-chart-sub) { --text-muted: #55555f; --chord: #ad4000; --info: #0a6167; --info-soft: rgba(10,97,103,.08); }
     .stage-cp { width: 100%; max-width: 900px; margin: 0 auto; padding: 1.2rem 1rem 3rem; color: var(--sc-fg); font-family: 'Space Mono', ui-monospace, monospace; }
     .stage-cp[data-fit="page"] { font-size: clamp(.8rem, 1.6vw, 1rem); }
     .stage-cp-title { font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 900; margin-bottom: .2rem; }
     .stage-cp-sub { display: flex; gap: 1rem; flex-wrap: wrap; opacity: .7; margin-bottom: 1rem; font-size: .95rem; }
-    .stage-cp-sub .stage-cp-key { color: #8ab4ff; font-weight: 700; opacity: 1; }
+    .stage-cp-sub .stage-cp-key { color: var(--chord); font-weight: 700; opacity: 1; }
     .stage-cp-section { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; opacity: .6; margin: .9rem 0 .3rem; }
     .stage-cp-comment { font-style: italic; opacity: .7; margin: .3rem 0; }
     .stage-cp-empty { height: .9rem; }
@@ -764,13 +768,12 @@
     .stage-cp-seg { display: inline-flex; flex-direction: column; white-space: pre; }
     .stage-cp-chord { color: var(--chord); font-weight: 700; font-size: 1.05em; line-height: 1.1; }
     .stage-chart[data-contrast="amber"] .stage-cp-chord { color: #ffd27f; }
-    .stage-chart[data-contrast="light"] .stage-cp-chord { color: #ad4000; }
     .stage-cp-lyric { font-size: 1.1em; line-height: 1.3; }
 
     .stage-cue-card { margin: auto; max-width: 760px; padding: 2rem 1.5rem; text-align: center; color: var(--sc-fg); }
     .stage-cue-title { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 900; line-height: 1.05; margin-bottom: .6rem; }
     .stage-cue-meta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; font-size: 1.05rem; opacity: .72; margin-bottom: 1.4rem; }
-    .stage-cue-meta .stage-cue-key { color: #8ab4ff; font-weight: 800; opacity: 1; }
+    .stage-cue-meta .stage-cue-key { color: var(--chord); font-weight: 800; opacity: 1; }
     .stage-cue-sections { text-align: left; display: flex; flex-direction: column; gap: .9rem; }
     .stage-cue-section-label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .55; margin-bottom: .2rem; }
     .stage-cue-section-text { font-size: clamp(1.05rem, 2.6vw, 1.5rem); line-height: 1.5; word-break: break-word; }

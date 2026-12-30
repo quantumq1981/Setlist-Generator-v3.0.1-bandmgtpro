@@ -2961,6 +2961,7 @@ Owner's request: "Start Free" opened a blue app. Tokens now = the Stage column o
   `--warning` amber = unsure. Headings are `--text`, song numbers muted, chord names `--chord`. **Never white on orange** (2.8:1): text on
   `--accent-strong` / `--energy` is `--on-accent`. Selected = tint + orange text; a filled button = the main action; the rest are ink.
 - **Not changed:** genre badges, venue pipeline colours, ink pens, and what the owner sends out: the Web EPK and the PDFs keep their blue (owner's call).
+- Stage Mode's cue cards and chord sheets re-map `--text`, `--chord`, `--info` for its own light / amber contrast setting: check all three when a shared colour changes.
 - "Import ▾" / "Find rooms ▾" labels are centred on touch screens. `test/brand.test.js` holds the colours; `tools/ui-audit/contrast.js` reads 0 failures.
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction

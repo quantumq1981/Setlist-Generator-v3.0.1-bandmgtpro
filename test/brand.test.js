@@ -65,3 +65,10 @@ test('the app wears the family orange, with dark text on it', () => {
     if (/:focus/.test(rule)) assert.doesNotMatch(rule, /var\(--accent\)/, `the focus ring is cyan: ${rule.trim()}`);
   }
 });
+
+test("Stage Mode's cards take their colours from its contrast setting, so notes can be read on the light one", () => {
+  const src = read('index.src.html');
+  assert.match(src, /\.stage-cue-card, \.stage-cp \{ --text: var\(--sc-fg\); \}/);
+  const light = src.match(/\[data-contrast="light"\] :is\(\.stage-cue-card, \.stage-cp, \.stage-chart-sub\) \{([^}]*)\}/)[1];
+  for (const n of ['text-muted', 'chord', 'info']) assert.match(light, new RegExp(`--${n}: #`), n);
+});
