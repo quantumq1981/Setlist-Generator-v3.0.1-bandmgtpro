@@ -8348,7 +8348,8 @@
       (sets || []).forEach((set, setIdx) => {
         const setName = sanitizeNotation(set.name || ('Set ' + (setIdx + 1)));
         (set.songs || []).forEach((song, songIdx) => {
-          if (!hasArrangementData(song.arrangement)) return;
+          const form = o.formOf ? sanitizeNotation(o.formOf(song, setIdx, songIdx) || '') : '';
+          if (!form && !hasArrangementData(song.arrangement)) return;
           const arr = parseArrangement(song.arrangement);
           const derived = deriveArrangementSections(song.arrangement);
           const sections = ARR_SECTIONS
@@ -8358,7 +8359,7 @@
             .filter(r => arr[r] && (!roleFilter || roleFilter.has(r)))
             .map(r => ({ key: r, label: ARR_ROLE_LABELS[r], text: sanitizeNotation(arr[r]) }))
             .filter(r => r.text);
-          if (!sections.length && !roles.length) return;
+          if (!form && !sections.length && !roles.length) return;
           // Sections derived from the roles already carry every role's text (prefixed
           // with the role name), so emitting the roles as well would print each note
           // twice -- exactly the clutter this split exists to remove. Roles are only
@@ -8374,7 +8375,7 @@
             bpm: song.bpm ? String(song.bpm) : '',
             style: sanitizeNotation(song.style || ''),
             sections, roles: derivedFromRoles ? [] : roles,
-            form: o.formOf ? sanitizeNotation(o.formOf(song, setIdx, songIdx) || '') : '',
+            form, // the song's Road Map; it may be all a song has
             arr,   // untouched, for the lossless embedded round-trip block
           });
         });
@@ -17642,7 +17643,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           const a = {};
           ARR_FIELDS.forEach(f => { if (e.arr[f]) a[f] = e.arr[f]; });
           return { t: e.title, s: e.setName, si: e.setIdx, pi: e.songIdx, a };
-        });
+        }).filter(x => Object.keys(x.a).length); // a song with only a Road Map has no notes to read back
         if (payload.length) {
           const dataLines = pdfEncodeArrangementData(payload);
           doc.setFont(FONT, 'normal'); doc.setFontSize(1); doc.setTextColor(255, 255, 255);
@@ -18167,12 +18168,18 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         [activeSongs]
       );
 
-      // How many songs on the current setlists carry arrangement data. Drives the
+      const gigLabel = hubText(pdfSettings && pdfSettings.eventLabel) || openGigName;
+      // A song's form for the guide. Only a real Road Map: one read from the notes is already printed there, in the band's words.
+      const guideFormOf = (song) => {
+        const r = buildSongRoad(song, { forms: songForms, bandId: activeBandId, gigLabel });
+        return r.source === 'roadmap' ? roadFormLine(r) : '';
+      };
+      // How many songs on the current setlists have something for the guide. Drives the
       // Arrangement Guide export affordances (button label, enablement, doc selector).
       const arrangementSongCount = useMemo(
         () => setlists.reduce(
-          (n, set) => n + (set.songs || []).filter(sg => hasArrangementData(sg.arrangement)).length, 0),
-        [setlists]
+          (n, set) => n + (set.songs || []).filter(sg => hasArrangementData(sg.arrangement) || guideFormOf(sg)).length, 0),
+        [setlists, songForms, activeBandId, gigLabel]
       );
 
       // LOAD BANDS FROM STORAGE
@@ -19715,7 +19722,6 @@ ${headerHtml}
       // the master arrangement guide that goes in the rehearsal folder, or both. The
       // heavy lifting lives in the module-scope model builders + renderers; this is
       // only the bridge from app state to an explicit render context.
-      const gigLabel = hubText(pdfSettings && pdfSettings.eventLabel) || openGigName;
       // One song's copy in one set: what is true for this gig only.
       const patchSetSong = (setIdx, songIdx, fn) => {
         setSetlists(prev => {
@@ -19761,8 +19767,7 @@ ${headerHtml}
         const ctx = buildExportContext();
         const guideEntries = buildArrangementGuideModel(setlists, {
           roleFilter: advanceRoleFilter,
-          // Only a real Road Map: a form read from the notes is already printed there, in the band's words.
-          formOf: (song) => { const r = buildSongRoad(song, { forms: songForms, bandId: activeBandId, gigLabel }); return r.source === 'roadmap' ? roadFormLine(r) : ''; },
+          formOf: guideFormOf,
         });
 
         if (docKind === 'guide' && !guideEntries.length) {

@@ -99,6 +99,10 @@ test('the guide prints the form, and reading the guide back does not take it for
   assert.equal(entry.form, line);
   assert.ok(!JSON.stringify(entry.arr).includes('16 bars'), 'not in the data a re-import reads');
   assert.equal(A.buildArrangementGuideModel([{ songs: [SONG] }], {})[0].form, '');
+  const bare = { id: 's5', title: 'No Notes', arrangement: '' };
+  const only = A.buildArrangementGuideModel([{ songs: [bare] }], { formOf: () => 'Intro (4)' });
+  assert.deepEqual(only.map(e => [e.title, e.form, e.sections, e.roles]), [['NO NOTES', 'Intro (4)', [], []]], 'a Road Map alone is worth printing');
+  assert.deepEqual(A.buildArrangementGuideModel([{ songs: [bare] }], { formOf: () => '' }), []);
   const row = (y, ...items) => ({ y, items: items.map(([x, str, font]) => ({ x, str, font: font || 'n' })) });
   const notes = A.pdfParseArrangementGuideVisible([{ rows: [
     row(1, [20, 'MASTER ARRANGEMENT GUIDE']), row(2, [20, 'SONG # & TITLE'], [180, 'KEY / BPM / STYLE'], [260, 'ARRANGEMENT & HARMONIC DIRECTIVES']),

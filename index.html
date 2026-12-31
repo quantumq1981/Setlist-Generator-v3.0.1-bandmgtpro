@@ -3,7 +3,7 @@
      Do not edit. Change the sources and run `npm run build`. -->
 <html lang="en">
 <head>
-  <meta name="bandleaderhq-build" content="src-sha256=a27e67601039eb756e7f1e0f9867ee1dcb9d0013ca821f9128bbf4ecf1c6d763; out-sha256=6fabd756fb250d2365b6e92c2435c1bbaa1a35d736c544048e37f2d338b3eb02">
+  <meta name="bandleaderhq-build" content="src-sha256=a647a83c066fb19fcba72ed5c694831bfbb4753bbaa9263a64a42672f9267374; out-sha256=d726f90be72728f515d94ac39931251bc2eb89c641ddcc46b9133ebd760e8cfd">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Band Maverick Pro — Setlists, Venues &amp; EPK for Working Bands</title>
@@ -2313,7 +2313,7 @@ function idbInboxBackend(name = exports.INBOX_DB) {
 </script>
   <script>/* vendor/band-notes.js — vendored, verbatim */
 /* band-notes.js — GENERATED from chord-sheet-maker src/family/bandNotes.ts. Do not edit.
- * family-contract-stamp: version=1.3.0; src-sha256=1f19c864b30d74945cdc7b3e4ed0bd6836dde368ed6f91b3dd7bcdb743fece0c; body-sha256=12ce58e001a109146c2259f1b993dd0d49292b66b01f2d44c6d75b9d6bfc6509
+ * family-contract-stamp: version=1.3.0; src-sha256=37e463160abc42f83bd777402ec2eb0795575ab2e9ed928d20d510b1506ea42a; body-sha256=4727fb3e1cb16f450437de3d9f72927b3e0e777d6bd8cf021f0f9d54aa3beb07
  */
 'use strict';
 (function (root, factory) {
@@ -2391,6 +2391,8 @@ function mentions(text) {
     }
     return out.sort((a, b) => a.index - b.index);
 }
+/** "VERSE 2" is the second, "LAST CHORUS" the last. "VERSES 1-3" is no single one. */
+const headingNth = (text, kind) => /\d\s*(?:-|\u2013|&|,|\/|and|to)\s*\d/i.test(text) ? undefined : (mentions(text).find((m) => m.kind === kind) || {}).nth;
 const OPENS = /\bcold\b[^.]*\b(?:open|start)\b|\bcount[\s-]?(?:in|off)\b|\blead[\s-]?in\b|\bkicks? off\b/i;
 const CLOSES = /\b(?:final|last)\s+(?:\w+\s+)?bars?\b|^ends?\b|^ending\b/i;
 /** Where one sentence belongs. null = it doesn't say. */
@@ -2632,7 +2634,19 @@ const ORDER = ['intro_cue', 'form_harmony', 'transition_outro', 'general_notes',
 /** All the notes of a song, as ideas with a place. `clean` = the hub's own repair for text an old PDF damaged. */
 function readNotes(fields, opts = {}) {
     const ideas = [];
-    const seen = new Set();
+    const seen = new Map();
+    const place = (i) => [i.kind, i.nth, i.at, i.under && same(i.under)].filter(Boolean).join('/');
+    /** Adds an idea unless it was said already: the same words, for the same player and place, or for nobody and nowhere in particular. */
+    const add = (idea) => {
+        const id = same(idea.text);
+        if (!id)
+            return;
+        const said = seen.get(id) || [];
+        if (said.some((o) => (!idea.label || idea.label === o.label) && (!place(idea) || place(idea) === place(o))))
+            return;
+        seen.set(id, said.concat(idea));
+        ideas.push(idea);
+    };
     const texts = [];
     let form = null;
     for (const field of ORDER) {
@@ -2648,10 +2662,19 @@ function readNotes(fields, opts = {}) {
         const home = field === 'intro_cue' ? { at: 'start' } : field === 'transition_outro' || field === 'endingCue' ? { at: 'end' } : null;
         let heading = { where: null };
         let lead = null; // "During the solos:" speaks for the bullets under it
-        for (const line of linesOf(text)) {
+        const lines = linesOf(text);
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
             if (isHeading(line.text)) {
                 const kind = sectionKind(line.text);
-                heading = kind ? { where: kind === 'INTRO' ? { at: 'start' } : kind === 'OUTRO' ? { at: 'end' } : { kind } } : { where: null, under: headingName(line.text) };
+                // "STOP ON CUE" with nothing under it is an instruction in capitals, not a heading
+                const bare = i + 1 === lines.length || isHeading(lines[i + 1].text);
+                if (bare && !/:$/.test(line.text) && (!kind || line.text.split(' ').length > 3)) {
+                    add({ field, text: line.text, ...(FIELD_LABEL[field] ? { label: FIELD_LABEL[field] } : null), ...(whereOf(line.text) || home) });
+                    continue;
+                }
+                const nth = kind ? headingNth(line.text, kind) : undefined;
+                heading = kind ? { where: kind === 'INTRO' ? { at: 'start' } : kind === 'OUTRO' ? { at: 'end' } : nth ? { kind, nth } : { kind } } : { where: null, under: headingName(line.text) };
                 lead = null;
                 continue;
             }
@@ -2671,12 +2694,8 @@ function readNotes(fields, opts = {}) {
                     before = own;
                 if (/:$/.test(said) && own && own.kind)
                     lead = own;
-                const id = same(said);
-                if (!id || seen.has(id))
-                    continue;
-                seen.add(id);
                 const bar = /\bbars?\s*(\d{1,2})\b/i.exec(said);
-                ideas.push({
+                add({
                     field, text: said, ...(label ? { label } : null), ...(heading.under ? { under: heading.under } : null), ...where,
                     ...(bar ? { bar: Number(bar[1]) } : null),
                 });
@@ -2692,8 +2711,11 @@ function readNotes(fields, opts = {}) {
         straight: /\bstraight(?:,| 8ths?\b| eighths?\b| feel\b)/i.test(all),
     };
 }
+/** The number in a section's own name: "Verse 2" is 2, even where the form has no Verse 1. */
+const numberIn = (name) => Number((/\s(\d)$/.exec(name) || [])[1]) || 0;
 /** Each idea on the section it speaks of; the rest under `whole`. `type` is the form's own kind, when it has one. */
 function placeNotes(ideas, sections) {
+    var _a;
     const out = { sections: sections.map(() => []), whole: [] };
     const kinds = sections.map((s) => s.type || sectionKind(s.name));
     for (const idea of ideas) {
@@ -2705,7 +2727,7 @@ function placeNotes(ideas, sections) {
                 hits = [sections.length - 1];
             else if (idea.kind) {
                 const of = kinds.reduce((a, k, i) => (k === idea.kind ? a.concat(i) : a), []);
-                const nth = idea.nth === 'last' ? of[of.length - 1] : idea.nth ? of[idea.nth - 1] : undefined;
+                const nth = idea.nth === 'last' ? of[of.length - 1] : idea.nth ? (_a = of.find((i) => numberIn(sections[i].name) === idea.nth)) !== null && _a !== void 0 ? _a : of[idea.nth - 1] : undefined;
                 hits = idea.nth ? (nth === undefined ? [] : [nth]) : of;
             }
             else if (idea.under)
@@ -3869,11 +3891,12 @@ s=pdfSafeText(s);s=s.replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/ *\n
 // most one short cue tag per song, which is the entire point of the split.
 function buildStageSetlistModel(sets,opts){var o=opts||{};return(sets||[]).map(function(set,setIdx){return{setIdx:setIdx,name:sanitizeNotation(set.name||'Set '+(setIdx+1)).toUpperCase(),totalTime:Math.round(set.totalTime||0),songs:(set.songs||[]).map(function(song,i){return{no:i+1,id:song.id,title:sanitizeNotation(song.title||'').toUpperCase(),artist:sanitizeNotation(song.artist||''),key:sanitizeNotation(song.key||''),bpm:song.bpm?String(song.bpm):'',style:sanitizeNotation(song.style||''),cue:o.includeCues?sanitizeNotation(getArrangementCue(song.arrangement)):'',hasNotes:hasArrangementData(song.arrangement)};})};});}// Guide: one entry per song that actually carries arrangement data, holding both
 // the derived sections (the guide's primary axis) and the per-instrument roles.
-function buildArrangementGuideModel(sets,opts){var o=opts||{};var roleFilter=o.roleFilter&&o.roleFilter.size?o.roleFilter:null;var entries=[];(sets||[]).forEach(function(set,setIdx){var setName=sanitizeNotation(set.name||'Set '+(setIdx+1));(set.songs||[]).forEach(function(song,songIdx){if(!hasArrangementData(song.arrangement))return;var arr=parseArrangement(song.arrangement);var derived=deriveArrangementSections(song.arrangement);var sections=ARR_SECTIONS.map(function(s){return{key:s,label:ARR_SECTION_LABELS[s],text:sanitizeNotation(derived[s])};}).filter(function(s){return s.text;});var roles=ARR_ROLES.filter(function(r){return arr[r]&&(!roleFilter||roleFilter.has(r));}).map(function(r){return{key:r,label:ARR_ROLE_LABELS[r],text:sanitizeNotation(arr[r])};}).filter(function(r){return r.text;});if(!sections.length&&!roles.length)return;// Sections derived from the roles already carry every role's text (prefixed
+function buildArrangementGuideModel(sets,opts){var o=opts||{};var roleFilter=o.roleFilter&&o.roleFilter.size?o.roleFilter:null;var entries=[];(sets||[]).forEach(function(set,setIdx){var setName=sanitizeNotation(set.name||'Set '+(setIdx+1));(set.songs||[]).forEach(function(song,songIdx){var form=o.formOf?sanitizeNotation(o.formOf(song,setIdx,songIdx)||''):'';if(!form&&!hasArrangementData(song.arrangement))return;var arr=parseArrangement(song.arrangement);var derived=deriveArrangementSections(song.arrangement);var sections=ARR_SECTIONS.map(function(s){return{key:s,label:ARR_SECTION_LABELS[s],text:sanitizeNotation(derived[s])};}).filter(function(s){return s.text;});var roles=ARR_ROLES.filter(function(r){return arr[r]&&(!roleFilter||roleFilter.has(r));}).map(function(r){return{key:r,label:ARR_ROLE_LABELS[r],text:sanitizeNotation(arr[r])};}).filter(function(r){return r.text;});if(!form&&!sections.length&&!roles.length)return;// Sections derived from the roles already carry every role's text (prefixed
 // with the role name), so emitting the roles as well would print each note
 // twice -- exactly the clutter this split exists to remove. Roles are only
 // additive when the sections were authored explicitly.
-var derivedFromRoles=!ARR_SECTIONS.some(function(k){return arr[k]&&String(arr[k]).trim();});entries.push({num:entries.length+1,derivedFromRoles:derivedFromRoles,setIdx:setIdx,setName:setName,songIdx:songIdx,songNo:songIdx+1,title:sanitizeNotation(song.title||'').toUpperCase(),artist:sanitizeNotation(song.artist||''),key:sanitizeNotation(song.key||''),bpm:song.bpm?String(song.bpm):'',style:sanitizeNotation(song.style||''),sections:sections,roles:derivedFromRoles?[]:roles,form:o.formOf?sanitizeNotation(o.formOf(song,setIdx,songIdx)||''):'',arr:arr// untouched, for the lossless embedded round-trip block
+var derivedFromRoles=!ARR_SECTIONS.some(function(k){return arr[k]&&String(arr[k]).trim();});entries.push({num:entries.length+1,derivedFromRoles:derivedFromRoles,setIdx:setIdx,setName:setName,songIdx:songIdx,songNo:songIdx+1,title:sanitizeNotation(song.title||'').toUpperCase(),artist:sanitizeNotation(song.artist||''),key:sanitizeNotation(song.key||''),bpm:song.bpm?String(song.bpm):'',style:sanitizeNotation(song.style||''),sections:sections,roles:derivedFromRoles?[]:roles,form:form,// the song's Road Map; it may be all a song has
+arr:arr// untouched, for the lossless embedded round-trip block
 });});});return entries;}// Embedded data-block markers: one line per ~180-char base64 chunk, self-describing
 // (index / total) so extraction order never matters. The base64 alphabet has no
 // spaces or ']' so each marker survives PDF text extraction as a single token.
@@ -4672,7 +4695,8 @@ doc.setFillColor.apply(doc,_toConsumableArray(b.color));doc.rect(colC+PAD+1.5,cy
 doc.setDrawColor.apply(doc,_toConsumableArray(P.LINE));doc.setLineWidth(0.4);doc.line(colB,y,colB,y+rowH);doc.line(colC,y,colC,y+rowH);doc.line(tableX,y,tableX,y+rowH);doc.line(tableX+tableW,y,tableX+tableW,y+rowH);y+=rowH;zebra++;});doc.setDrawColor.apply(doc,_toConsumableArray(P.LINE));doc.setLineWidth(0.5);doc.line(tableX,y,tableX+tableW,y);if(!(entries||[]).length){doc.setFont(FONT,'italic');doc.setFontSize(10);doc.setTextColor.apply(doc,_toConsumableArray(PDF_PALETTE.MUTED));doc.text('No arrangement notes on this setlist yet.',tableX+PAD,y+20);}// Lossless machine-readable block, same contract as the legacy combined export:
 // pdfParseArrangementNotes decodes this ahead of any visible text, so a guide PDF
 // re-imports every rehearsal mark exactly, accidentals included.
-try{var payload=(entries||[]).map(function(e){var a={};ARR_FIELDS.forEach(function(f){if(e.arr[f])a[f]=e.arr[f];});return{t:e.title,s:e.setName,si:e.setIdx,pi:e.songIdx,a:a};});if(payload.length){var dataLines=pdfEncodeArrangementData(payload);doc.setFont(FONT,'normal');doc.setFontSize(1);doc.setTextColor(255,255,255);var dy=y+8;dataLines.forEach(function(ln){if(dy>pageH-margin){drawFooter();doc.addPage();pageNo+=1;dy=margin;}doc.text(ln,margin,dy);dy+=3;});doc.setTextColor.apply(doc,_toConsumableArray(P.TEXT));}}catch(e){console.warn('Arrangement data-block embed failed:',e);}drawFooter();return doc;}function pdfExportFilename(kind,bandName){var safe=String(bandName||'band').replace(/[^a-zA-Z0-9]/g,'-').toLowerCase();var stamp=new Date().toISOString().slice(0,10);var base=kind==='guide'?'arrangement-guide':kind==='package'?'setlist-package':'setlist';return"".concat(base,"-").concat(safe,"-").concat(stamp,".pdf");}// React-based PDF export settings panel. State is held by the parent App and
+try{var payload=(entries||[]).map(function(e){var a={};ARR_FIELDS.forEach(function(f){if(e.arr[f])a[f]=e.arr[f];});return{t:e.title,s:e.setName,si:e.setIdx,pi:e.songIdx,a:a};}).filter(function(x){return Object.keys(x.a).length;});// a song with only a Road Map has no notes to read back
+if(payload.length){var dataLines=pdfEncodeArrangementData(payload);doc.setFont(FONT,'normal');doc.setFontSize(1);doc.setTextColor(255,255,255);var dy=y+8;dataLines.forEach(function(ln){if(dy>pageH-margin){drawFooter();doc.addPage();pageNo+=1;dy=margin;}doc.text(ln,margin,dy);dy+=3;});doc.setTextColor.apply(doc,_toConsumableArray(P.TEXT));}}catch(e){console.warn('Arrangement data-block embed failed:',e);}drawFooter();return doc;}function pdfExportFilename(kind,bandName){var safe=String(bandName||'band').replace(/[^a-zA-Z0-9]/g,'-').toLowerCase();var stamp=new Date().toISOString().slice(0,10);var base=kind==='guide'?'arrangement-guide':kind==='package'?'setlist-package':'setlist';return"".concat(base,"-").concat(safe,"-").concat(stamp,".pdf");}// React-based PDF export settings panel. State is held by the parent App and
 // threaded straight into the jsPDF render utility (exportPDF), so every
 // control here maps 1:1 onto the generated document.
 function PdfSettingsModal(_ref145){var _PDF_MARGIN_PRESETS$s;var open=_ref145.open,onClose=_ref145.onClose,settings=_ref145.settings,onChange=_ref145.onChange,onExport=_ref145.onExport,viewMode=_ref145.viewMode,sampleSet=_ref145.sampleSet,bandName=_ref145.bandName,arrangementCount=_ref145.arrangementCount;useDialogEscape(open,function(){return onClose();});if(!open)return null;var s=_objectSpread(_objectSpread({},DEFAULT_PDF_SETTINGS),settings);var set=function set(field,value){return onChange(function(prev){return _objectSpread(_objectSpread({},prev),{},_defineProperty({},field,value));});};var sizeDef=PDF_PAGE_SIZES[s.pageSize]||PDF_PAGE_SIZES.Letter;var famDef=PDF_FONT_FAMILIES[s.fontFamily]||PDF_FONT_FAMILIES.Helvetica;var landscape=s.orientation==='landscape';var pageW=landscape?sizeDef.h:sizeDef.w;var pageH=landscape?sizeDef.w:sizeDef.h;// --- Live preview geometry (reduced-scale thumbnail) ---
@@ -4700,9 +4724,10 @@ var hub=useHubInbox(function(waiting,problem){if(waiting)setHubSheet(true);else 
 // (Clear All → "Delete all songs?") must not have that dialog closed by this
 // line. The old order closed it, so Clear All silently did nothing (RD-F5).
 setConfirmDialog(function(prev){return _objectSpread(_objectSpread({},prev),{},{open:false});});action();},secondaryAction:function secondaryAction(){exportSongs();showToast('Backup CSV exported. Continue when ready.','success');},secondaryLabel:'Export CSV Backup'});};var saveSnapshot=function saveSnapshot(){if(!FEATURE_FLAGS.phase1ReliabilityDataSafety||!activeBandId)return;var payload={ts:Date.now(),songs:songs,setlists:setlists,settings:settings,locked:Array.from(locked)};var existing=LS.get(LS_KEYS.bandSnapshots(activeBandId))||[];LS.set(LS_KEYS.bandSnapshots(activeBandId),nextSnapshotRing(existing,payload));};var recoverPreviousSnapshot=function recoverPreviousSnapshot(){var snapshots=LS.get(LS_KEYS.bandSnapshots(activeBandId))||[];var target=pickRecoverySnapshot(snapshots);if(!target)return showToast('No earlier snapshot yet — snapshots are kept about every 10 minutes while you work.','warning');if(!window.confirm("Restore songs, sets and settings to how they were at ".concat(new Date(target.ts).toLocaleString(),"?")))return;setSongs(target.songs||[]);setSetlists(target.setlists||[]);setSettings(target.settings||settings);setLocked(new Set(target.locked||[]));showToast("Recovered snapshot from ".concat(new Date(target.ts).toLocaleString()),'success');};useEffect(function(){var onQuotaWarning=function onQuotaWarning(){return showToast('Local storage is full. Export CSV or remove older songs/imports to avoid data loss.','warning');};var refreshStorage=function refreshStorage(){if(!FEATURE_FLAGS.phase1ReliabilityDataSafety)return;var next=storageHealth.level();setStorageStatus(next);if(next.level==='critical')showToast("Storage at ".concat(next.percent,"% \u2014 export CSV backup soon."),'warning');else if(next.level==='warning')showToast("Storage at ".concat(next.percent,"% \u2014 consider exporting backup."),'warning');};window.addEventListener('setlist:storage-quota-warning',onQuotaWarning);refreshStorage();var timer=setInterval(refreshStorage,15000);return function(){window.removeEventListener('setlist:storage-quota-warning',onQuotaWarning);clearInterval(timer);};},[]);useEffect(function(){if(!FEATURE_FLAGS.phase1ReliabilityDataSafety||!activeBandId)return;var t=setTimeout(saveSnapshot,1200);return function(){return clearTimeout(t);};},[songs,setlists,settings,locked,activeBandId]);var activeBand=useMemo(function(){return bands.find(function(b){return b.id===activeBandId;});},[bands,activeBandId]);var touchFallbackEnabled=FEATURE_FLAGS.phase2MobileCompatibility&&/iPad|iPhone|iPod/.test(navigator.userAgent||'');// PHASE 3A: derived active/cold
-var activeSongs=useMemo(function(){return songs.filter(function(s){return(s.status||'active')==='active';});},[songs]);var coldSongs=useMemo(function(){return songs.filter(function(s){return(s.status||'active')==='cold';});},[songs]);var activeLibraryTime=useMemo(function(){return activeSongs.reduce(function(sum,s){return sum+parseDuration(s.duration);},0);},[activeSongs]);// How many songs on the current setlists carry arrangement data. Drives the
+var activeSongs=useMemo(function(){return songs.filter(function(s){return(s.status||'active')==='active';});},[songs]);var coldSongs=useMemo(function(){return songs.filter(function(s){return(s.status||'active')==='cold';});},[songs]);var activeLibraryTime=useMemo(function(){return activeSongs.reduce(function(sum,s){return sum+parseDuration(s.duration);},0);},[activeSongs]);var gigLabel=hubText(pdfSettings&&pdfSettings.eventLabel)||openGigName;// A song's form for the guide. Only a real Road Map: one read from the notes is already printed there, in the band's words.
+var guideFormOf=function guideFormOf(song){var r=buildSongRoad(song,{forms:songForms,bandId:activeBandId,gigLabel:gigLabel});return r.source==='roadmap'?roadFormLine(r):'';};// How many songs on the current setlists have something for the guide. Drives the
 // Arrangement Guide export affordances (button label, enablement, doc selector).
-var arrangementSongCount=useMemo(function(){return setlists.reduce(function(n,set){return n+(set.songs||[]).filter(function(sg){return hasArrangementData(sg.arrangement);}).length;},0);},[setlists]);// LOAD BANDS FROM STORAGE
+var arrangementSongCount=useMemo(function(){return setlists.reduce(function(n,set){return n+(set.songs||[]).filter(function(sg){return hasArrangementData(sg.arrangement)||guideFormOf(sg);}).length;},0);},[setlists,songForms,activeBandId,gigLabel]);// LOAD BANDS FROM STORAGE
 useEffect(function(){var stored=LS.get(LS_KEYS.bands);if(stored&&Array.isArray(stored)&&stored.length>0){setBands(stored);var activeId=LS.get(LS_KEYS.active)||stored[0].id;setActiveBandId(activeId);}else{var defaultBand={id:genId(),name:'Default Band',icon:'🎵',color:'#ff6f1a',// First-install band only: its empty library is seeded with MASTER_LIBRARY
 // (see the LOAD ACTIVE BAND DATA effect). Bands made later start empty.
 seedMasterLibrary:true};setBands([defaultBand]);setActiveBandId(defaultBand.id);LS.set(LS_KEYS.bands,[defaultBand]);LS.set(LS_KEYS.active,defaultBand.id);}},[]);// SAVE BANDS TO STORAGE
@@ -4919,10 +4944,9 @@ var _useState227=useState(''),_useState228=_slicedToArray(_useState227,2),worksh
 // the master arrangement guide that goes in the rehearsal folder, or both. The
 // heavy lifting lives in the module-scope model builders + renderers; this is
 // only the bridge from app state to an explicit render context.
-var gigLabel=hubText(pdfSettings&&pdfSettings.eventLabel)||openGigName;// One song's copy in one set: what is true for this gig only.
+// One song's copy in one set: what is true for this gig only.
 var patchSetSong=function patchSetSong(setIdx,songIdx,fn){setSetlists(function(prev){var next=mapSetlistSongs(prev,function(s){return s===(prev[setIdx]&&prev[setIdx].songs[songIdx])?fn(s):s;});return next===prev?prev:recomputeSetlistScores(next);});};var roadCtx=useMemo(function(){return{forms:songForms,bandId:activeBandId,gigLabel:gigLabel,order:notesOrder,titles:songs.map(function(s){return s.title;}),// Another version has another length, so a length taken from the last one goes back to the library's.
-setVersion:function setVersion(setIdx,songIdx,id){return patchSetSong(setIdx,songIdx,function(s){var had=s.roadMinutes,rest=_objectWithoutProperties(s,_excluded2);var lib=songs.find(function(x){return x.id===s.id;});return _objectSpread(_objectSpread({},rest),{},{roadVersion:id},had&&lib?{duration:lib.duration}:null);});},useMinutes:function useMinutes(setIdx,songIdx,minutes){var song=setlists[setIdx]&&setlists[setIdx].songs[songIdx];if(!song)return;var road=buildSongRoad(song,{forms:songForms,bandId:activeBandId,gigLabel:gigLabel});if(road.version)patchSetSong(setIdx,songIdx,function(s){return _objectSpread(_objectSpread({},s),{},{duration:minutes,roadMinutes:minutes});});else updateSong(song.id,{duration:minutes});}};},[songForms,activeBandId,gigLabel,notesOrder,songs,setlists]);var buildExportContext=function buildExportContext(){return{jsPDF:window.jspdf.jsPDF,ps:_objectSpread(_objectSpread({},DEFAULT_PDF_SETTINGS),pdfSettings),bandName:(activeBand===null||activeBand===void 0?void 0:activeBand.name)||'',eventLabel:pdfSettings&&pdfSettings.eventLabel||'',setlistTitle:setlists.length===1?setlists[0].name||'Set 1':"".concat(setlists.length," sets"),watermarkImg:watermarkImg,workshopPlaylist:workshopPlaylist?{url:workshopPlaylist.url,qrData:workshopPlaylist.qr?workshopQrData:''}:null,includeCues:viewMode==='advance',roleFilter:advanceRoleFilter};};var exportPDF=function exportPDF(kind){var docKind=PDF_DOC_KINDS.includes(kind)?kind:pdfSettings.docKind||'stage';if(!setlists.length)return showToast('Generate a setlist first','warning');if(!window.jspdf||!window.jspdf.jsPDF)return showToast('PDF engine not loaded','error');var ctx=buildExportContext();var guideEntries=buildArrangementGuideModel(setlists,{roleFilter:advanceRoleFilter,// Only a real Road Map: a form read from the notes is already printed there, in the band's words.
-formOf:function formOf(song){var r=buildSongRoad(song,{forms:songForms,bandId:activeBandId,gigLabel:gigLabel});return r.source==='roadmap'?roadFormLine(r):'';}});if(docKind==='guide'&&!guideEntries.length){return showToast('No arrangement notes to export yet — add rehearsal marks in Advance view','warning');}var stageSummary=function stageSummary(){return{qualityScores:setlists.qualityScores,anchorKey:setlists.anchorKey,diagnostics:setlists.diagnostics,guideCount:guideEntries.length};};// Combined package: concatenate the stage sheet + guide into ONE PDF so the
+setVersion:function setVersion(setIdx,songIdx,id){return patchSetSong(setIdx,songIdx,function(s){var had=s.roadMinutes,rest=_objectWithoutProperties(s,_excluded2);var lib=songs.find(function(x){return x.id===s.id;});return _objectSpread(_objectSpread({},rest),{},{roadVersion:id},had&&lib?{duration:lib.duration}:null);});},useMinutes:function useMinutes(setIdx,songIdx,minutes){var song=setlists[setIdx]&&setlists[setIdx].songs[songIdx];if(!song)return;var road=buildSongRoad(song,{forms:songForms,bandId:activeBandId,gigLabel:gigLabel});if(road.version)patchSetSong(setIdx,songIdx,function(s){return _objectSpread(_objectSpread({},s),{},{duration:minutes,roadMinutes:minutes});});else updateSong(song.id,{duration:minutes});}};},[songForms,activeBandId,gigLabel,notesOrder,songs,setlists]);var buildExportContext=function buildExportContext(){return{jsPDF:window.jspdf.jsPDF,ps:_objectSpread(_objectSpread({},DEFAULT_PDF_SETTINGS),pdfSettings),bandName:(activeBand===null||activeBand===void 0?void 0:activeBand.name)||'',eventLabel:pdfSettings&&pdfSettings.eventLabel||'',setlistTitle:setlists.length===1?setlists[0].name||'Set 1':"".concat(setlists.length," sets"),watermarkImg:watermarkImg,workshopPlaylist:workshopPlaylist?{url:workshopPlaylist.url,qrData:workshopPlaylist.qr?workshopQrData:''}:null,includeCues:viewMode==='advance',roleFilter:advanceRoleFilter};};var exportPDF=function exportPDF(kind){var docKind=PDF_DOC_KINDS.includes(kind)?kind:pdfSettings.docKind||'stage';if(!setlists.length)return showToast('Generate a setlist first','warning');if(!window.jspdf||!window.jspdf.jsPDF)return showToast('PDF engine not loaded','error');var ctx=buildExportContext();var guideEntries=buildArrangementGuideModel(setlists,{roleFilter:advanceRoleFilter,formOf:guideFormOf});if(docKind==='guide'&&!guideEntries.length){return showToast('No arrangement notes to export yet — add rehearsal marks in Advance view','warning');}var stageSummary=function stageSummary(){return{qualityScores:setlists.qualityScores,anchorKey:setlists.anchorKey,diagnostics:setlists.diagnostics,guideCount:guideEntries.length};};// Combined package: concatenate the stage sheet + guide into ONE PDF so the
 // export is a single download. Preferred on iOS/iPadOS (see combinePackage),
 // where two separate save() calls get suppressed to one. When there are no
 // guide entries this degrades to just the stage sheet in one document.
