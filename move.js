@@ -31,6 +31,7 @@
   const DATABASES = [
     { name: 'bandleaderhq', version: 2, stores: { attachments: null, annotations: null } },
     { name: 'csm-library', version: 1, stores: { songs: 'id', setlists: 'id' } },
+    { name: 'csmp-media', version: 1, stores: { files: null } },
     { name: 'ttp-projects', version: 1, stores: { projects: 'id', setlists: 'id', files: null } },
     { name: 'family-inbox', version: 1, stores: { items: 'id' } },
   ];

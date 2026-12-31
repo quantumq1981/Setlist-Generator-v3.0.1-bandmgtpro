@@ -8,7 +8,7 @@ const site = process.argv[2] === '--site' ? path.resolve(process.argv[3]) : null
 const HERE = path.join(__dirname, '..', '..'), OLD = 'quantumq1981.github.io', NEW = 'bandmaverickpro.com', SHOTS = process.env.SHOTS;
 let failed = 0; const ok = (what, good, note) => { if (!good) failed++; console.log(`${good ? 'PASS' : 'FAIL'} ${what}${good || note === undefined ? '' : ' | ' + JSON.stringify(note).slice(0, 600)}`); };
 
-const DBS = [['bandleaderhq', 2, { attachments: null, annotations: null }], ['csm-library', 1, { songs: 'id', setlists: 'id' }], ['ttp-projects', 1, { projects: 'id', setlists: 'id', files: null }], ['family-inbox', 1, { items: 'id' }]];
+const DBS = [['bandleaderhq', 2, { attachments: null, annotations: null }], ['csm-library', 1, { songs: 'id', setlists: 'id' }], ['ttp-projects', 1, { projects: 'id', setlists: 'id', files: null }], ['family-inbox', 1, { items: 'id' }], ['csmp-media', 1, { files: null }]];
 // Runs in the page: everything stored there, with bytes as text so two addresses can be compared.
 async function snapshot(dbs) {
   const plain = (v) => JSON.stringify(v, (_, x) => (x instanceof ArrayBuffer ? 'ab:' + [...new Uint8Array(x)] : ArrayBuffer.isView(x) ? 'u8:' + [...x] : x));
@@ -35,6 +35,7 @@ async function seed({ dbs, big }) {
   await put(dbs[0], [['attachments', { __att: 1, type: 'application/pdf', bytes: bytes(big).buffer }, 'a1'], ['attachments', new Blob([bytes(50, 3)], { type: 'image/png' }), 'old-blob'], ['annotations', { strokes: [[0.1, 0.2]] }, 'a1:1']]);
   await put(dbs[1], [['songs', tune], ['setlists', { v: 1, id: 'l1', name: 'Friday', songIds: ['c1'], createdAt: day, updatedAt: day }]]);
   await put(dbs[2], [['projects', project('p1', 'Blue Sky')], ['projects', project('p2', 'Fallback')], ['files', bytes(40, 5), 'p2'], ['files', bytes(9, 9), 'p1']]);
+  await put(dbs.find((d) => d[0] === 'csmp-media'), [['files', { type: 'audio/mpeg', bytes: bytes(5000, 17).buffer }, 'm1']]);
   const top = await navigator.storage.getDirectory(), dir = await top.getDirectoryHandle('projects', { create: true });
   const save = async (d, name, b) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(b); await w.close(); };
   await save(dir, 'p1.bin', bytes(3000, 11)); await save(top, 'session.bin', bytes(20, 13));

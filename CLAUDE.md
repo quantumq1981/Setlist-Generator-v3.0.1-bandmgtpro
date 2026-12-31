@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-30 (**the app is orange, the family's Stage look** — §9bu). Before that: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-31 (**arrangement notes + Road Map, one song in two halves** — §9bv). Before that: 2026-12-30 (**the app is orange, the family's Stage look** — §9bu). Before that: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ## 0. Handoff, 2026-12-29 (read this, then grep; don't re-derive)
 
@@ -48,6 +48,7 @@ github.io addresses still work and offer the move (§9bt).
 - After import, What's Going On keeps its older short "Whole band" summary beside the new notes.
 
 **Possible next work (only if the owner asks):**
+- Settle what the two guides disagree on (§9bv lists what the app now shows): it is the owner's call, song by song.
 - iPhone checks against the new address (`tools/iphone-check/run.mjs` has one hard-coded `ORIGIN`). Per-gig lineups.
 - The owner's own steps: forward .info / .org / .store at IONOS; the iPad and any Home Screen icon hold their own storage (Backup and Restore, §9br).
 - On the new address Tab Translator Pro can't open the Stem Splitter app's tracks (that app isn't there), and a Gmail connection may need the address allowed in Google.
@@ -2963,6 +2964,27 @@ Owner's request: "Start Free" opened a blue app. Tokens now = the Stage column o
 - **Not changed:** genre badges, venue pipeline colours, ink pens, and what the owner sends out: the Web EPK and the PDFs keep their blue (owner's call).
 - Stage Mode's cue cards and chord sheets re-map `--text`, `--chord`, `--info` for its own light / amber contrast setting: check all three when a shared colour changes.
 - "Import ▾" / "Find rooms ▾" labels are centred on touch screens. `test/brand.test.js` holds the colours; `tools/ui-audit/contrast.js` reads 0 failures.
+
+## 9bv. Change log — 2026-12-31 arrangement notes + Road Map, one song in two halves
+
+Spec: chord-sheet-maker `docs/HANDOFF-CONTRACT.md` → "Live stores". The other half: chord-sheet-maker-pro `docs/ROAD-MAP.md`.
+- **One writer per store, both read live.** This app writes the notes (`song.arrangement`); Chord Sheet Maker Pro's Road Map writes the form and its versions
+  for a gig (`csmp_forms_v1`). They are put together when drawn (`buildSongRoad`, pure). **Never copy a form into a song, never write that store here**
+  (a test fails on it). `vendor/band-notes.js` decides which section an idea belongs to; it is generated in chord-sheet-maker: fix a wrong reading there.
+- **Advance view** (`SongArrangement`): notes on the song's sections in played order when its form is known (its Road Map, else the notes spell it out), "By
+  topic" shows them as written. What can't be placed is under "Whole song"; nothing is dropped. The role filter applies to both.
+- **Amber lines** say what disagrees: tempo, key, straight / swing, and a segue whose song isn't next in the set. Nothing is changed for the user.
+- **Road Map ↗** sends the song's place in the set and its chart, if it has one that can be read (`buildRoadMapHandoff`); a chart too big is left behind.
+- **Which version:** `song.roadVersion` on the set-list copy (`'master'` = the band's own form), else the version named after the gig. `gigLabel` = the
+  Venue / Event line of the PDF settings, else the gig profile the set lists were loaded from or saved to.
+- **Length:** offered only when every bar count is certain. The band's own form sets the library song; a gig's version sets this set list only
+  (`song.roadMinutes`, which `updateSong` leaves alone).
+- Stage Mode's cue card shows the form, and with "full notes" the notes on it. The guide PDF prints a ROAD MAP line **first** in a song's block: the visible
+  re-import starts at the first label it knows, so the line is never read back as a note.
+- `openFamilyApp` is the one way to open a family app (tab opened inside the tap, §9bk). `move.js` carries Road Map's recordings (`csmp-media`) too.
+- Limits: apps on an iPhone's Home Screen have separate storage, so the halves only meet in the browser. A saved gig keeps its own copy of the notes, while Road
+  Map reads the library's. Not checked on a real iPhone or iPad.
+- Tests: `test/song-road.test.js`; `tools/ui-audit/road-e2e.js --pro <built site>` runs both real apps at 390 / 820 / 1366 px.
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 

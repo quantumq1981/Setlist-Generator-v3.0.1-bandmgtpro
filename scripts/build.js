@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * Build: index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx, vendor/family-*.js) -> index.html.
+ * Build: index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx, vendor/*.js) -> index.html.
  *
  * The source runs Babel Standalone in the browser on every page load (~6.8 s to first render,
  * measured in CLAUDE.md §12 #9). This script performs the SAME transform once, ahead of time:
@@ -25,8 +25,8 @@ const SRC = 'index.src.html';
 const OUT = 'index.html';
 const COMPANIONS = ['featureHelp.js', 'InfoModal.jsx', 'InfoTrigger.jsx'];
 // Plain-JS companions inlined VERBATIM (no Babel): vendored files whose bytes are pinned by their own
-// stamp (test/family-contract.test.js re-hashes both files).
-const PLAIN_COMPANIONS = ['vendor/family-contract.js', 'vendor/family-inbox.js'];
+// stamp (test/family-contract.test.js re-hashes each file).
+const PLAIN_COMPANIONS = ['vendor/family-contract.js', 'vendor/family-inbox.js', 'vendor/band-notes.js'];
 const STAMP_RE = /<meta name="bandleaderhq-build" content="src-sha256=([0-9a-f]{64}); out-sha256=([0-9a-f]{64}|PENDING)">/;
 const BANNER = '<!-- GENERATED FILE: built by scripts/build.js from index.src.html (+ featureHelp.js, InfoModal.jsx, InfoTrigger.jsx).\n     Do not edit. Change the sources and run `npm run build`. -->';
 
