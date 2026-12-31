@@ -840,6 +840,30 @@
     .arr-role-display-row { display: flex; gap: .5rem; align-items: baseline; }
     .arr-role-display-label { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--success); min-width: 62px; flex-shrink: 0; }
     .arr-role-display-text { font-size: .78rem; color: var(--text-muted); white-space: pre-wrap; word-break: break-word; line-height: 1.4; }
+    /* A song's form with the band's notes on it (Advance view, Stage Mode cue card) */
+    .road-label { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+    .road-source { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+    .road-bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+    .road-version { width: auto; max-width: 100%; padding: .2rem .4rem; background: var(--primary); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font-size: .78rem; }
+    .road-length { color: var(--text); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .road-warnings { margin: .35rem 0 0; padding: .4rem .6rem .4rem 1.5rem; border: 1px solid var(--warning); border-radius: 6px; color: var(--warning); white-space: normal; }
+    .road-sections { list-style: none; margin: .45rem 0 0; padding: 0; white-space: normal; }
+    .road-section { padding: .35rem 0; border-top: 1px solid var(--border); }
+    .road-section:first-child { border-top: 0; }
+    .road-section-head { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
+    .road-section-name { font-weight: 700; color: var(--text); }
+    .road-section-bars { font-variant-numeric: tabular-nums; }
+    .road-section-badge { color: var(--accent); font-weight: 600; }
+    .road-section-notes { margin: .15rem 0 0; padding-left: 1.1rem; list-style: disc; white-space: normal; }
+    .road-section-notes li { margin: .1rem 0; }
+    .road-cue { color: var(--info); }
+    .road-whole { padding-top: .35rem; border-top: 1px solid var(--border); white-space: normal; }
+    .stage-cue-form { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-bottom: 1.2rem; font-size: clamp(.95rem, 2.2vw, 1.25rem); }
+    .stage-cue-part { border: 1px solid currentColor; border-radius: 8px; padding: .2rem .55rem; }
+    .stage-cue-part b { margin-left: .4rem; font-variant-numeric: tabular-nums; }
+    .stage-cue-version { flex-basis: 100%; font-weight: 700; }
+    .stage-cue-sections .road-section-name { font-size: 1.2em; }
+    .stage-cue-sections .road-sections, .stage-cue-sections .road-section-notes { font-size: clamp(1.05rem, 2.6vw, 1.5rem); line-height: 1.45; }
     /* Arrangement Macros */
     .macro-strip { display: flex; flex-wrap: wrap; gap: .2rem; margin-bottom: .4rem; align-items: center; }
     .macro-cat-label { font-size: .55rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); padding: 0 .1rem 0 .35rem; }
@@ -1388,6 +1412,7 @@
 
   <script src="./vendor/family-contract.js"></script>
   <script src="./vendor/family-inbox.js"></script>
+  <script src="./vendor/band-notes.js"></script>
   <script type="text/babel" src="./featureHelp.js"></script>
   <script type="text/babel" src="./InfoModal.jsx"></script>
   <script type="text/babel" src="./InfoTrigger.jsx"></script>
@@ -2369,14 +2394,18 @@
       }
     }
 
-    // A chart to start in Pro from the song's own details, so Title/Composer/Key/Tempo/Style are filled.
-    function hubStartChartCsmpn(song) {
+    // The song's own details as chart header lines, so Title/Composer/Key/Tempo/Style are filled.
+    function hubChartHeader(song) {
       const s = song || {};
       return FamilyContract.csmpnHeader({
         title: String(s.title || '').trim() || 'Untitled',
         artist: s.artist, key: s.key, bpm: s.bpm,
         style: s.style ? String(s.style).replace(/\b\w/g, c => c.toUpperCase()) : '',
-      }) + '\n- Chart\n';
+      });
+    }
+    // A chart to start in Pro from the song's own details.
+    function hubStartChartCsmpn(song) {
+      return hubChartHeader(song) + '\n- Chart\n';
     }
 
     // Build the envelope for a target. `payload` is { bytes: Uint8Array } for an attachment, or
@@ -2574,6 +2603,104 @@
         if (!lib || JSON.stringify(lib.attachments || []) === JSON.stringify(s.attachments || [])) return s;
         return { ...s, attachments: lib.attachments || [] };
       });
+    }
+
+    /******** ARRANGEMENT NOTES + ROAD MAP — one song, two halves (pure, headless-tested) ********/
+    // The band writes its notes here, by topic. Chord Sheet Maker Pro's Road Map holds the song's form: its
+    // sections in played order, and a version of them for a gig. Each half has ONE writer; both are read live
+    // (FamilyContract "Live stores") and put together at the moment of drawing, so nothing is copied and
+    // nothing can go stale. BandNotes (vendor/band-notes.js, the same file in both apps) says which section
+    // an idea belongs to.
+    const ROAD_MASTER = 'master'; // "the band's own form", picked by hand over the version named after the gig
+
+    // Which version of the form this set-list copy plays: the one picked, else the one named after this gig.
+    function roadVersionOf(song, form, gigLabel) {
+      if (!form || song.roadVersion === ROAD_MASTER) return null;
+      return form.versions.find(v => v.id === song.roadVersion)
+        || (hubText(gigLabel) ? form.versions.find(v => hubSame(v.label, gigLabel)) : null) || null;
+    }
+
+    // Everything the screens and the guide say about one song. `o` = { forms (readSongForms), bandId, gigLabel,
+    // roles (Set of instrument roles to show), next (title after it in the set, null = it is last, undefined = not
+    // in a set), titles (every title the band knows) }. Never throws, never changes the song. Returns
+    // { source: 'roadmap' | 'notes' | null, sections: [{ name, bars, guess, chords, cues, badge, ideas }], whole,
+    //   bars, seconds, versions, version, warnings }.
+    function buildSongRoad(song, o) {
+      const s = song || {}, opts = o || {}, BN = BandNotes;
+      const ref = hubRefFor(opts.bandId, s.id);
+      const kept = FamilyContract.songFormFor(opts.forms || {}, ref);
+      const version = roadVersionOf(s, kept, opts.gigLabel);
+      const read = BN.readNotes(FamilyContract.readNoteFields(s.arrangement), { key: s.key, clean: sanitizeNotation });
+      const view = version || kept;
+      const source = view ? 'roadmap' : read.form ? 'notes' : null;
+      const sections = (view ? view.sections : read.form ? read.form.sections : []).map(x => ({
+        name: x.name, type: x.type || null, bars: x.bars || null, guess: !!x.guess,
+        chords: Array.isArray(x.chords) ? x.chords.join(' ') : x.chords || '', cues: x.cues || [], badge: x.badge || '',
+      }));
+      const shown = read.ideas.filter(i => !opts.roles || !ARR_ROLES.includes(i.field) || opts.roles.has(i.field));
+      const placed = BN.placeNotes(shown, sections);
+      const line = (idea, on) => BN.ideaText(idea, on);
+      // A gig's version may have cut the section a note is about. The note stays, and says so.
+      const own = version ? BN.placeNotes(shown, kept.sections) : null;
+      const whole = placed.whole.reduce((a, n) => (!own || own.whole.includes(n) ? a.concat(line(n, ''))
+        : own.sections.some(x => x.includes(n)) ? a.concat('Not in this version: ' + line(n, '')) : a), []);
+      const warnings = BN.disagreements(s, read, view || null).map(d => d.text);
+      if (opts.next !== undefined) {
+        const into = BN.segueInto(read.ideas, s.title || '', opts.titles || []);
+        const key = into ? masterTitleKey(into) : '';
+        if (into && opts.next === null) warnings.push(`The notes go straight into ${into}, but this is the last song of the set.`);
+        else if (into && !masterTitleKey(opts.next).startsWith(key)) warnings.push(`The notes go straight into ${into}; the next song is ${opts.next}.`);
+      }
+      const sure = sections.length > 0 && sections.every(x => x.bars && !x.guess);
+      return {
+        source, warnings,
+        sections: sections.map((x, i) => ({ ...x, ideas: placed.sections[i].map(n => line(n, x.name)) })),
+        whole,
+        bars: sure ? sections.reduce((n, x) => n + x.bars, 0) : null,
+        seconds: sure && view && view.seconds ? view.seconds : null,
+        versions: kept ? kept.versions.map(v => ({ id: v.id, label: v.label })) : [],
+        version: version ? { id: version.id, label: version.label } : null,
+      };
+    }
+
+    const roadClock = (sec) => `${Math.floor(Math.round(sec) / 60)}:${String(Math.round(sec) % 60).padStart(2, '0')}`;
+
+    // The form in one line: "Intro (4) - Verse 1 (12) - …", with the length when every bar is known. '' without a form.
+    function roadFormLine(road) {
+      if (!road || !road.sections.length) return '';
+      const parts = road.sections.map(x => x.bars ? `${x.name} (${x.guess ? '~' : ''}${x.bars})` : x.name);
+      const total = road.bars ? ` = ${road.bars} bars${road.seconds ? ', ' + roadClock(road.seconds) : ''}` : '';
+      return `${road.version ? road.version.label + ': ' : ''}${parts.join(' - ')}${total}`;
+    }
+
+    // The length the form gives, in minutes to a tenth, when it isn't what the set list counts with. null = nothing to offer.
+    function roadMinutes(song, road) {
+      if (!road || !road.seconds) return null;
+      const min = Math.max(0.1, Math.round(road.seconds / 6) / 10);
+      return Math.abs(min - parseDuration(song.duration)) >= 0.25 ? min : null;
+    }
+
+    // The chart to send along when a song's Road Map is opened: one whose bars can be read as they are.
+    function roadChartAttachment(song) {
+      const by = (fmt) => ((song && song.attachments) || []).find(a => resolveChartFormat(a) === fmt && chartExt(a.name) !== 'mxl');
+      return by('csmpn') || by('musicxml') || by('chordpro') || null;
+    }
+
+    // Open a song's Road Map in Chord Sheet Maker Pro. `att` + `bytes` are optional: without a chart Pro uses the form it
+    // already has, or the one in the notes. `o` = { hub, gig: { label, set, position, previous, next, version }, now, origin }.
+    function buildRoadMapHandoff(song, att, bytes, o) {
+      const FC = FamilyContract, opts = o || {};
+      const sender = { source: HUB_SOURCE, now: opts.now, hub: opts.hub || null };
+      if (!sender.hub) return { ok: false, reason: 'Save this song first, then open its Road Map.' };
+      const title = hubText(song && song.title) || undefined;
+      const build = (formats) => FC.buildChartEnvelope({ title, formats, view: 'roadmap', gig: opts.gig }, sender);
+      let text = '';
+      if (att && bytes && bytes.length) { try { text = new TextDecoder('utf-8').decode(bytes); } catch (e) { /* sent without it */ } }
+      const fmt = att ? resolveChartFormat(att) : '';
+      let res = text.trim() ? build({ [fmt === 'musicxml' || fmt === 'csmpn' ? fmt : 'chordpro']: text }) : null;
+      if (!res || !res.ok) res = build({ csmpn: hubChartHeader(song) }); // no chart, or one too big to hand over
+      if (!res.ok) return res;
+      return { ok: true, key: FC.CHANNELS.chart.key, url: FC.channelUrl('chart', opts.origin), json: res.json };
     }
 
     /******** Audio / MIDI pure helpers (spec F6/F7, pragmatic subset — headless-tested) ********/
@@ -3088,6 +3215,33 @@
       } catch (e) { return false; }
     }
 
+    // Hand something to a family app: `prepare` (may be async) returns { ok, key, url, json } or { ok: false, reason }.
+    // Resolves to '' when the app was opened, else to the sentence to show.
+    async function openFamilyApp(prepare) {
+      // Open the tab synchronously: iOS blocks window.open() after an await. Only an installed
+      // app navigates its own window; a browser tab whose pop-up was blocked must NOT fall back
+      // to leaving the page (that would drop an unsaved song form).
+      const sameTab = isStandaloneApp();
+      const win = sameTab ? null : window.open('', '_blank');
+      if (!sameTab && !win) return 'Your browser blocked the new tab. Allow pop-ups for this site, then try again.';
+      try {
+        const r = await prepare();
+        if (!r.ok) throw new Error(r.reason);
+        try { localStorage.setItem(r.key, r.json); } catch (e) {
+          throw new Error('Browser storage is full, so this can\u2019t be handed over. Free some space (\ud83d\udcbe Backup, then remove large attachments) and try again.');
+        }
+        if (win) win.location.href = r.url; else window.location.assign(r.url);
+        return '';
+      } catch (e) {
+        if (win) win.close();
+        return (e && e.message) || String(e);
+      }
+    }
+    const readAttachmentBytes = async (att) => {
+      const blob = await attStore.get(att.id);
+      return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+    };
+
     // The buttons that hand a song's attachment (or a new chart from its details, `start`) to a family
     // app. Pure decisions live in hubOpenTargets / buildHubHandoff; this only reads the bytes, writes
     // the envelope the vendored FamilyContract built, and navigates.
@@ -3099,34 +3253,12 @@
         : hubOpenTargets(att);
       if (!targets.length) return null;
       const go = async (t) => {
-        setErr('');
-        // Open the tab synchronously: iOS blocks window.open() after an await. Only an installed
-        // app navigates its own window; a browser tab whose pop-up was blocked must NOT fall back
-        // to leaving the page (that would drop an unsaved song form).
-        const sameTab = isStandaloneApp();
-        const win = sameTab ? null : window.open('', '_blank');
-        if (!sameTab && !win) {
-          setErr('Your browser blocked the new tab. Allow pop-ups for this site, then try again.');
-          return;
-        }
-        setBusy(t.id);
-        try {
-          let payload = { start: true };
-          if (!start) {
-            const blob = await attStore.get(att.id);
-            payload = { bytes: blob ? new Uint8Array(await blob.arrayBuffer()) : null };
-          }
+        setErr(''); setBusy(t.id);
+        setErr(await openFamilyApp(async () => {
+          const payload = start ? { start: true } : { bytes: await readAttachmentBytes(att) };
           const hub = song && song.id ? hubRefFor(LS.get(LS_KEYS.active), song.id) : null;
-          const r = buildHubHandoff(t, song, att, payload, { hub, origin: window.location.origin });
-          if (!r.ok) throw new Error(r.reason);
-          try { localStorage.setItem(r.key, r.json); } catch (e) {
-            throw new Error('Browser storage is full, so this can\u2019t be handed over. Free some space (\ud83d\udcbe Backup, then remove large attachments) and try again.');
-          }
-          if (win) win.location.href = r.url; else window.location.assign(r.url);
-        } catch (e) {
-          if (win) win.close();
-          setErr((e && e.message) || String(e));
-        }
+          return buildHubHandoff(t, song, att, payload, { hub, origin: window.location.origin });
+        }));
         setBusy('');
       };
       return (
@@ -8242,6 +8374,7 @@
             bpm: song.bpm ? String(song.bpm) : '',
             style: sanitizeNotation(song.style || ''),
             sections, roles: derivedFromRoles ? [] : roles,
+            form: o.formOf ? sanitizeNotation(o.formOf(song, setIdx, songIdx) || '') : '',
             arr,   // untouched, for the lossless embedded round-trip block
           });
         });
@@ -12107,6 +12240,134 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       );
     }
 
+    // The song forms Chord Sheet Maker Pro publishes (its Road Maps), read live: another tab's save arrives as a
+    // `storage` event, and coming back to this page reads them again (iOS may have paused it).
+    function useSongForms() {
+      const get = () => { try { return localStorage.getItem(FamilyContract.FORMS_KEY) || ''; } catch (e) { return ''; } };
+      const [raw, setRaw] = React.useState(get);
+      React.useEffect(() => {
+        const again = () => setRaw(get());
+        const onStorage = (e) => { if (e.key === FamilyContract.FORMS_KEY || e.key === null) again(); };
+        const onShow = () => { if (document.visibilityState !== 'hidden') again(); };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('pageshow', again);
+        document.addEventListener('visibilitychange', onShow);
+        return () => {
+          window.removeEventListener('storage', onStorage);
+          window.removeEventListener('pageshow', again);
+          document.removeEventListener('visibilitychange', onShow);
+        };
+      }, []);
+      return React.useMemo(() => FamilyContract.readSongForms(raw), [raw]);
+    }
+
+    // { forms, bandId, gigLabel, titles, order: 'song' | 'topic', setVersion(setIdx, songIdx, id), useMinutes(setIdx, songIdx, minutes) }
+    const RoadContext = React.createContext(null);
+    const ALL_ROLES = new Set(ARR_ROLES);
+
+    // The sections of a song in played order, each with its cues and the band's notes for it.
+    function RoadSections({ road }) {
+      return (
+        <ol className="road-sections" data-testid="road-sections">
+          {road.sections.map((x, i) => (
+            <li key={i} className="road-section">
+              <div className="road-section-head">
+                <span className="road-section-name">{x.name}</span>
+                {x.bars && <span className="road-section-bars">{x.guess ? 'about ' : ''}{x.bars} bar{x.bars === 1 ? '' : 's'}</span>}
+                {x.badge && <span className="road-section-badge">{x.badge}</span>}
+              </div>
+              {(x.cues.length > 0 || x.ideas.length > 0) && (
+                <ul className="road-section-notes">
+                  {x.cues.map((c, k) => <li key={`c${k}`} className="road-cue">{c.bar && c.bar > 1 ? `Bar ${c.bar}: ` : ''}{c.text}</li>)}
+                  {x.ideas.map((t, k) => <li key={`n${k}`}>{t}</li>)}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      );
+    }
+
+    // A song's arrangement in the Advance view: the band's notes and the song's Road Map as one thing.
+    function SongArrangement({ song, setIdx, songIdx, next, roles }) {
+      const ctx = React.useContext(RoadContext) || {};
+      const [err, setErr] = React.useState('');
+      const road = React.useMemo(
+        () => buildSongRoad(song, { forms: ctx.forms, bandId: ctx.bandId, gigLabel: ctx.gigLabel, titles: ctx.titles, roles, next: next.title }),
+        [song, ctx.forms, ctx.bandId, ctx.gigLabel, ctx.titles, roles, next.title]
+      );
+      const arr = parseArrangement(song.arrangement);
+      const visibleRoles = ARR_ROLES.filter(r => arr[r] && roles.has(r));
+      // Section notes (Intro/Cue, Form & Harmony, …) are what an Arrangement Guide import writes.
+      const secs = ARR_SECTIONS.filter(sec => arr[sec] && String(arr[sec]).trim());
+      const inOrder = !!road.source && ctx.order !== 'topic';
+      const minutes = roadMinutes(song, road);
+      const open = async () => {
+        const att = roadChartAttachment(song);
+        setErr('');
+        setErr(await openFamilyApp(async () => buildRoadMapHandoff(song, att, att ? await readAttachmentBytes(att).catch(() => null) : null, {
+          hub: hubRefFor(ctx.bandId, song.id), origin: window.location.origin,
+          gig: {
+            label: ctx.gigLabel || undefined, set: setIdx + 1, position: songIdx + 1,
+            previous: next.previous || undefined, next: next.title || undefined, version: road.version ? road.version.id : undefined,
+          },
+        })));
+      };
+      return (
+        <div className="arrangement-notes-row">
+          <div className="arrangement-label road-label">
+            <span>Arrangement</span>
+            {road.source && <span className="road-source">{road.source === 'roadmap' ? 'form from its Road Map' : 'form read from the notes'}</span>}
+          </div>
+          <div className="arrangement-notes-content arr-role-display" data-testid="advance-arr">
+            <div className="road-bar">
+              <button type="button" className="btn btn-small" onClick={open} data-testid="road-open"
+                title="The song's form on one page in Chord Sheet Maker Pro, with these notes on it: make a version for this gig, loop a section, print it">
+                Road Map ↗
+              </button>
+              {road.versions.length > 0 && (
+                <select className="road-version" aria-label={`Version of ${song.title} for this gig`} data-testid="road-version"
+                  value={road.version ? road.version.id : ROAD_MASTER} onChange={e => ctx.setVersion(setIdx, songIdx, e.target.value)}>
+                  <option value={ROAD_MASTER}>The band’s own form</option>
+                  {road.versions.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+                </select>
+              )}
+              {road.bars && <span className="road-length">{road.bars} bars{road.seconds ? `, ${roadClock(road.seconds)}` : ''}</span>}
+              {minutes !== null && (
+                <button type="button" className="btn btn-small" data-testid="road-use-time" onClick={() => ctx.useMinutes(setIdx, songIdx, minutes)}
+                  title={road.version ? 'Counts in this set list only: it is this gig’s version' : 'Sets the song’s length in your library too'}>
+                  Count {minutes} min instead of {parseDuration(song.duration)}
+                </button>
+              )}
+            </div>
+            {err && <div className="hub-open-err" role="alert">{err}</div>}
+            {road.warnings.length > 0 && (
+              <ul className="road-warnings" data-testid="road-warnings">{road.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+            )}
+            {inOrder && <RoadSections road={road} />}
+            {inOrder && road.whole.length > 0 && (
+              <div className="road-whole" data-testid="road-whole">
+                <div className="road-section-name">Whole song</div>
+                <ul className="road-section-notes">{road.whole.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              </div>
+            )}
+            {!inOrder && secs.map(sec => (
+              <div key={sec} className="arr-role-display-row">
+                <span className="arr-role-display-label">{ARR_SECTION_LABELS[sec]}</span>
+                <span className="arr-role-display-text"><StructuredNote text={arr[sec]} /></span>
+              </div>
+            ))}
+            {!inOrder && visibleRoles.map(role => (
+              <div key={role} className="arr-role-display-row">
+                <span className="arr-role-display-label">{ARR_ROLE_LABELS[role]}</span>
+                <span className="arr-role-display-text"><StructuredNote text={arr[role]} /></span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     function SetlistView({ setIdx, setlist, locked, setLocked: setLockedSet, onToggleLock, onSwap, onEditSong, onMoveSong, onRemoveSong, onLockEntireSet, onDragStart, onDragEnd, onDragOverSong, onDragOverSet, onDropOnSong, onDropOnSet, onMoveToSet, onTouchDragStart, onTouchDragOver, onTouchDrop, dragState, totalSets, isReorderMode, touchFallbackEnabled, touchDrag, setTouchDrag, viewMode, advanceRoleFilter, settings }) {
       let runningTime = 0;
       const allLocked = setlist.songs.length > 0 && setlist.songs.every(s => locked.has(`${setIdx}:${s.id}`));
@@ -12262,35 +12523,10 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
                     ✕
                   </button>
                 </div>
-                {viewMode === 'advance' && hasArrangementData(song.arrangement) && (() => {
-                  const arr = parseArrangement(song.arrangement);
-                  const rf = advanceRoleFilter || new Set(ARR_ROLES);
-                  const visibleRoles = ARR_ROLES.filter(r => arr[r] && rf.has(r));
-                  // Section notes (Intro/Cue, Form & Harmony, …) are what an Arrangement Guide
-                  // import writes; only the role fields used to render here, so imported
-                  // rehearsal notes never showed in the Advance view. Both render organized.
-                  const secs = ARR_SECTIONS.filter(sec => arr[sec] && String(arr[sec]).trim());
-                  if (!visibleRoles.length && !secs.length) return null;
-                  return (
-                    <div className="arrangement-notes-row">
-                      <div className="arrangement-label">Arrangement</div>
-                      <div className="arrangement-notes-content arr-role-display" data-testid="advance-arr">
-                        {secs.map(sec => (
-                          <div key={sec} className="arr-role-display-row">
-                            <span className="arr-role-display-label">{ARR_SECTION_LABELS[sec]}</span>
-                            <span className="arr-role-display-text"><StructuredNote text={arr[sec]} /></span>
-                          </div>
-                        ))}
-                        {visibleRoles.map(role => (
-                          <div key={role} className="arr-role-display-row">
-                            <span className="arr-role-display-label">{ARR_ROLE_LABELS[role]}</span>
-                            <span className="arr-role-display-text"><StructuredNote text={arr[role]} /></span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
+                {viewMode === 'advance' && (
+                  <SongArrangement song={song} setIdx={setIdx} songIdx={songIdx} roles={advanceRoleFilter || ALL_ROLES}
+                    next={{ title: songIdx + 1 < setlist.songs.length ? setlist.songs[songIdx + 1].title : null, previous: songIdx ? setlist.songs[songIdx - 1].title : null }} />
+                )}
                 {viewMode === 'advance' && song.mediaLinks && song.mediaLinks.length > 0 && (
                   <div className="arrangement-notes-row">
                     <div className="arrangement-label">Clips</div>
@@ -13806,6 +14042,8 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const sections = deriveArrangementSections(song.arrangement || '');
       const present = ARR_SECTIONS.filter(k => sections[k] && sections[k].trim());
       const [full, setFull] = React.useState(_cueCardFull);
+      const ctx = React.useContext(RoadContext) || {};
+      const road = React.useMemo(() => buildSongRoad(song, { forms: ctx.forms, bandId: ctx.bandId, gigLabel: ctx.gigLabel }), [song, ctx.forms, ctx.bandId, ctx.gigLabel]);
       const toggle = (e) => { e.stopPropagation(); _cueCardFull = !full; setFull(!full); };
       return (
         <div className="stage-cue-card">
@@ -13816,18 +14054,34 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
             {song.bpm && <span>{song.bpm} BPM</span>}
             {song.style && <span>{song.style}</span>}
           </div>
+          {road.source && (
+            <div className="stage-cue-form" data-testid="cue-form">
+              {road.version && <span className="stage-cue-version">{road.version.label}</span>}
+              {road.sections.map((x, i) => (
+                <span key={i} className="stage-cue-part">{x.name}{x.bars ? <b>{x.guess ? '~' : ''}{x.bars}</b> : null}</span>
+              ))}
+            </div>
+          )}
           {present.length > 0 ? (
             <div className="stage-cue-sections">
               <button type="button" className="stage-cue-toggle" data-testid="cue-full-toggle" onClick={toggle}>
                 {full ? 'Show stage summary' : 'Show full notes'}
               </button>
-              {present.map(k => (
+              {full && road.source && (
+                <>
+                  <RoadSections road={road} />
+                  {road.whole.length > 0 && <ul className="road-section-notes">{road.whole.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+                </>
+              )}
+              {!(full && road.source) && present.map(k => (
                 <div key={k} className="stage-cue-section">
                   <div className="stage-cue-section-label">{ARR_SECTION_LABELS[k]}</div>
                   <div className="stage-cue-section-text"><StructuredNote text={sections[k]} mode={full ? 'full' : 'stage'} /></div>
                 </div>
               ))}
             </div>
+          ) : road.source ? (
+            <div className="stage-cue-sections"><RoadSections road={road} /></div>
           ) : (
             <div className="stage-cue-empty">No chart attached · no arrangement notes.</div>
           )}
@@ -17227,6 +17481,8 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
           blocks.push({ label, runs, color });
           h += F_LABEL + 3 + bodyH + 5;
         };
+        // First, so a re-import (which reads from the first label it knows) passes over it: the form is Road Map's, not a note.
+        if (entry.form) push('ROAD MAP', entry.form, P.ACCENT);
         entry.sections.forEach(s => push(s.label, s.text, P.SECTION));
         entry.roles.forEach(r => push(r.label, r.text, P.ROLE));
         return { blocks, h };
@@ -17796,6 +18052,10 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
       const [viewMode, setViewMode] = useState('stage');
       // Which roles to show in Advance View (UI + exports) — default: all
       const [advanceRoleFilter, setAdvanceRoleFilter] = useState(new Set(ARR_ROLES));
+      // Notes in the Advance view: 'song' = on the sections, in played order (where a song's form is known); 'topic' = as written.
+      const [notesOrder, setNotesOrder] = useState('song');
+      const songForms = useSongForms();
+      const [openGigName, setOpenGigName] = useState(''); // the gig profile the set lists on screen were loaded from or saved to
 
       // Email / Share modal
       const [emailModal, setEmailModal] = useState({ open: false, text: '' });
@@ -18019,6 +18279,7 @@ function generateSetlistsCore_WithTonalGravity(songs, opts) {
         setBookings(storedBookings);
 
         setSetlists([]);
+        setOpenGigName('');
         setLocked(new Set());
         setLibraryTab('active');
       }, [activeBandId]);
@@ -18657,6 +18918,7 @@ ${headerHtml}
         }
 
         setSetlists(out);
+        setOpenGigName('');
         setLastGenerationStats(out.stats);
 
         // Surface hard constraint conflicts (e.g. a song assigned to two sets) so a
@@ -18762,7 +19024,8 @@ ${headerHtml}
         // (qualityScores / anchorKey / diagnostics / stats) attached to the setlists
         // array so a mid-session edit never blanks the quality readouts or PDF summary.
         setSetlists(prev => {
-          const next = mapSetlistSongs(prev, s => s.id === id ? { ...s, ...updates } : s);
+          // A length taken from this gig's own version stays: the library's is for the band's own form.
+          const next = mapSetlistSongs(prev, s => s.id === id ? { ...s, ...updates, ...(s.roadMinutes ? { duration: s.roadMinutes } : null) } : s);
           // A song edit can change energy / duration, so refresh the optimizer scores
           // for the new content (falls back to the carried-over scores if it throws).
           return next === prev ? prev : recomputeSetlistScores(next);
@@ -19452,6 +19715,30 @@ ${headerHtml}
       // the master arrangement guide that goes in the rehearsal folder, or both. The
       // heavy lifting lives in the module-scope model builders + renderers; this is
       // only the bridge from app state to an explicit render context.
+      const gigLabel = hubText(pdfSettings && pdfSettings.eventLabel) || openGigName;
+      // One song's copy in one set: what is true for this gig only.
+      const patchSetSong = (setIdx, songIdx, fn) => {
+        setSetlists(prev => {
+          const next = mapSetlistSongs(prev, s => s === (prev[setIdx] && prev[setIdx].songs[songIdx]) ? fn(s) : s);
+          return next === prev ? prev : recomputeSetlistScores(next);
+        });
+      };
+      const roadCtx = useMemo(() => ({
+        forms: songForms, bandId: activeBandId, gigLabel, order: notesOrder, titles: songs.map(s => s.title),
+        // Another version has another length, so a length taken from the last one goes back to the library's.
+        setVersion: (setIdx, songIdx, id) => patchSetSong(setIdx, songIdx, s => {
+          const { roadMinutes: had, ...rest } = s;
+          const lib = songs.find(x => x.id === s.id);
+          return { ...rest, roadVersion: id, ...(had && lib ? { duration: lib.duration } : null) };
+        }),
+        useMinutes: (setIdx, songIdx, minutes) => {
+          const song = setlists[setIdx] && setlists[setIdx].songs[songIdx];
+          if (!song) return;
+          const road = buildSongRoad(song, { forms: songForms, bandId: activeBandId, gigLabel });
+          if (road.version) patchSetSong(setIdx, songIdx, s => ({ ...s, duration: minutes, roadMinutes: minutes }));
+          else updateSong(song.id, { duration: minutes });
+        },
+      }), [songForms, activeBandId, gigLabel, notesOrder, songs, setlists]);
       const buildExportContext = () => ({
         jsPDF: window.jspdf.jsPDF,
         ps: { ...DEFAULT_PDF_SETTINGS, ...pdfSettings },
@@ -19472,7 +19759,11 @@ ${headerHtml}
         if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF engine not loaded', 'error');
 
         const ctx = buildExportContext();
-        const guideEntries = buildArrangementGuideModel(setlists, { roleFilter: advanceRoleFilter });
+        const guideEntries = buildArrangementGuideModel(setlists, {
+          roleFilter: advanceRoleFilter,
+          // Only a real Road Map: a form read from the notes is already printed there, in the band's words.
+          formOf: (song) => { const r = buildSongRoad(song, { forms: songForms, bandId: activeBandId, gigLabel }); return r.source === 'roadmap' ? roadFormLine(r) : ''; },
+        });
 
         if (docKind === 'guide' && !guideEntries.length) {
           return showToast('No arrangement notes to export yet — add rehearsal marks in Advance view', 'warning');
@@ -20092,6 +20383,7 @@ ${headerHtml}
         );
         setGigs(updated);
         LS.set(LS_KEYS.bandGigs(activeBandId), updated);
+        setOpenGigName((gigs.find(g => g.id === gigId) || {}).name || '');
         showToast('Setlists saved to gig profile', 'success');
       };
 
@@ -20326,6 +20618,7 @@ ${headerHtml}
         const gig = gigs.find(g => g.id === gigId);
         if (!gig || !gig.setlists) return showToast('No saved setlists for this gig', 'warning');
         setSetlists(setlistsWithLibraryCharts(gig.setlists, songs));
+        setOpenGigName(gig.name || '');
         setLocked(new Set());
         setOriginalSetlists(null);
         setLastGenerationStats(null);
@@ -20384,6 +20677,7 @@ ${headerHtml}
 
       return (
         <WorkshopPlaylistContext.Provider value={workshopCtx}>
+          <RoadContext.Provider value={roadCtx}>
           <IDEBackground>
             {staleFromOtherTab && (
               <div role="alertdialog" aria-modal="true" aria-labelledby="stale-tab-title" data-testid="stale-tab-lock"
@@ -20650,6 +20944,15 @@ ${headerHtml}
                               />
                               {ARR_ROLE_LABELS[role]}
                             </label>
+                          ))}
+                        </div>
+                      )}
+                      {viewMode === 'advance' && (
+                        <div className="role-filter-bar" role="group" aria-label="Order of the notes">
+                          <span className="role-filter-label">Notes:</span>
+                          {[['song', 'In song order'], ['topic', 'By topic']].map(([id, label]) => (
+                            <button key={id} type="button" className={`btn btn-small${notesOrder === id ? ' btn-toggle-active' : ''}`}
+                              aria-pressed={notesOrder === id} onClick={() => setNotesOrder(id)} data-testid={`notes-order-${id}`}>{label}</button>
                           ))}
                         </div>
                       )}
@@ -20936,6 +21239,7 @@ ${headerHtml}
           )}
 
           <PrintView setlists={setlists} watermarkImg={watermarkImg} />
+          </RoadContext.Provider>
         </WorkshopPlaylistContext.Provider>
       );
     }

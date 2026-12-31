@@ -257,7 +257,7 @@ for (const f of [
   // Audio/MIDI pure helpers.
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
   // Hub → apps: which family app takes an attachment + its envelope (uses the vendored FamilyContract).
-  'HUB_SOURCE', 'HUB_MIDI_EXTS', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
+  'HUB_SOURCE', 'HUB_MIDI_EXTS', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff', 'hubChartHeader', 'ROAD_MASTER', 'roadVersionOf', 'buildSongRoad', 'roadClock', 'roadFormLine', 'roadMinutes', 'roadChartAttachment', 'buildRoadMapHandoff',
   // Apps → hub: a chart that comes back (which song, what changes, what is stored).
   'HUB_FILE_FORMATS', 'hubText', 'hubSame', 'hubInboxFiles', 'planHubInbox', 'hubSongChange', 'hubWritePlan', 'applyHubChange', 'hubNewSong', 'latestHubItems', 'setlistsWithLibraryCharts',
   // Annotation geometry (key + eraser hit-test).
@@ -290,7 +290,7 @@ const EXPORTS = [
   'normalizeMarks', 'nextMarkPage',
   'chartExt', 'resolveChartFormat', 'transposeNote', 'transposeChord', 'parseChordProLine', 'parseChordPro',
   'isRenderableChart', 'beatIntervalMs', 'midiProgramChange', 'midiControlChange',
-  'HUB_SOURCE', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff',
+  'HUB_SOURCE', 'hubRefFor', 'hubOpenTargets', 'hubStartChartCsmpn', 'buildHubHandoff', 'hubChartHeader', 'ROAD_MASTER', 'roadVersionOf', 'buildSongRoad', 'roadClock', 'roadFormLine', 'roadMinutes', 'roadChartAttachment', 'buildRoadMapHandoff',
   'hubInboxFiles', 'planHubInbox', 'hubSongChange', 'hubWritePlan', 'applyHubChange', 'hubNewSong', 'latestHubItems', 'setlistsWithLibraryCharts',
   'annoKey', 'pointSegDist', 'strokeNearPoint',
   'normalizeTitle', 'titleTokens', 'titleSimilarity', 'fuzzyMatchSong', 'ocrTitleGuess',
@@ -342,8 +342,8 @@ const preamble = `
 let sandbox;
 try {
   const body = preamble + '\n' + pieces.join('\n\n') + '\n\nreturn { ' + EXPORTS.join(', ') + ' };';
-  // The vendored family contract is a browser global in the app (window.FamilyContract).
-  sandbox = new Function('FamilyContract', body)(require('../vendor/family-contract.js'));
+  // The vendored family files are browser globals in the app (window.FamilyContract, window.BandNotes).
+  sandbox = new Function('FamilyContract', 'BandNotes', body)(require('../vendor/family-contract.js'), require('../vendor/band-notes.js'));
 } catch (e) {
   throw new Error('extract-algorithm: failed to evaluate lifted source — ' + e.message);
 }

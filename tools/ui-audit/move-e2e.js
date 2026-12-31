@@ -8,7 +8,7 @@ const site = process.argv[2] === '--site' ? path.resolve(process.argv[3]) : null
 const HERE = path.join(__dirname, '..', '..'), OLD = 'quantumq1981.github.io', NEW = 'bandmaverickpro.com', SHOTS = process.env.SHOTS;
 let failed = 0; const ok = (what, good, note) => { if (!good) failed++; console.log(`${good ? 'PASS' : 'FAIL'} ${what}${good || note === undefined ? '' : ' | ' + JSON.stringify(note).slice(0, 600)}`); };
 
-const DBS = [['bandleaderhq', 2, { attachments: null, annotations: null }], ['csm-library', 1, { songs: 'id', setlists: 'id' }], ['ttp-projects', 1, { projects: 'id', setlists: 'id', files: null }], ['family-inbox', 1, { items: 'id' }]];
+const DBS = [['bandleaderhq', 2, { attachments: null, annotations: null }], ['csm-library', 1, { songs: 'id', setlists: 'id' }], ['csmp-media', 1, { files: null }], ['ttp-projects', 1, { projects: 'id', setlists: 'id', files: null }], ['family-inbox', 1, { items: 'id' }]];
 // Runs in the page: everything stored there, with bytes as text so two addresses can be compared.
 async function snapshot(dbs) {
   const plain = (v) => JSON.stringify(v, (_, x) => (x instanceof ArrayBuffer ? 'ab:' + [...new Uint8Array(x)] : ArrayBuffer.isView(x) ? 'u8:' + [...x] : x));

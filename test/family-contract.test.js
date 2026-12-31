@@ -16,7 +16,7 @@ const FIXTURES = path.join(__dirname, 'fixtures', 'family-contract');
 const text = fs.readFileSync(FILE, 'utf8');
 const FC = require(FILE);
 
-const VENDORED = ['family-contract.js', 'family-inbox.js'];
+const VENDORED = ['family-contract.js', 'family-inbox.js', 'band-notes.js'];
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'vendor', name), 'utf8');
 
 test('the vendored files are unedited (each body matches its own stamp) and of one version', () => {
@@ -36,6 +36,8 @@ test('vendored contract loads as a browser script and sets window.FamilyContract
   assert.equal(win.FamilyContract.FAMILY_CONTRACT_VERSION, FC.FAMILY_CONTRACT_VERSION);
   new Function('module', 'self', read('family-inbox.js'))(undefined, win);
   assert.equal(typeof win.FamilyInbox.readInbox, 'function');
+  new Function('module', 'self', read('band-notes.js'))(undefined, win);
+  assert.equal(typeof win.BandNotes.readNotes, 'function');
 });
 
 test('golden fixtures read the same way here as in chord-sheet-maker', () => {
