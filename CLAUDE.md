@@ -80,7 +80,7 @@ Also: `.claude/skills/design-conventions/SKILL.md` before UI work, `DEPLOY.md` f
 - Arrangement notes: private (each device imports the guide) or in the public `MASTER_LIBRARY`? Should new visitors get a small sample library instead?
 - Settle what the two arrangement guides disagree on; the app shows those lines in amber (§9bv). Cold Shot is said to run into Red House, but a set list has them apart.
 - Real iPhone and iPad: cold load, safe areas, VoiceOver, Road Map from a Home Screen icon. Apps on the Home Screen have storage of their own.
-- `tools/iphone-check/run.mjs` still checks only the github.io address.
+- `tools/iphone-check/run.mjs` still checks only the github.io address. Its `pro_branch` input tries a Chord Sheet Maker Pro branch before it is merged.
 - Not built: a lineup per gig; a focus trap in dialogs.
 
 ---

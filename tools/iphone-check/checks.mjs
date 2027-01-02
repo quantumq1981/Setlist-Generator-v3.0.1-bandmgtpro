@@ -48,7 +48,7 @@ export async function introduction({ page, ok, origin }) {
     return { names, fonts: ['900 20px Archivo', '20px "Covered By Your Grace"'].every((f) => document.fonts.check(f)), wide: document.documentElement.scrollWidth - innerWidth, logo: document.querySelector('header img').naturalWidth };
   });
   await page.shot('introduction');
-  ok('its names fill the width', seen.names.length === 4 && seen.names.every((n) => n >= 97 && n <= 101), seen.names);
+  ok('its names fill the width', seen.names.length === 6 && seen.names.every((n) => n >= 97 && n <= 101), seen.names);
   ok('its fonts and logo arrive, nothing wider than the phone', seen.fonts && seen.logo > 0 && seen.wide <= 1, seen);
   await page.goto(await page.run(() => document.querySelector('a.open').href)); await page.until('the app', () => !!document.querySelector('.app-container'));
   ok('its button opens the app, which links back', await page.run(() => /about\.html$/.test((document.querySelector('.header a.about-link') || {}).href || '')));
@@ -169,7 +169,7 @@ export async function writerViews({ page, ok, origin }) {
   await page.tap('.btn-share');
   await page.until('the Share sheet', () => !!document.querySelector('dialog[open]'));
   await page.run(() => { [...document.querySelectorAll('dialog[open] button')].find((b) => /^PDF file/.test(b.textContent.trim())).click(); });
-  const pdf = await page.until('the PDF', async () => { const a = document.querySelector('.open-pdf-link'); if (!a) return false; const t = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); return { head: String.fromCharCode(...t.slice(0, 5)), kb: Math.round(t.length / 1024) }; }, 60000);
+  const pdf = await page.until('the PDF', async () => { const a = document.querySelector('.open-pdf-link'), said = document.querySelector('.export-feedback.error'); if (!a) return said ? { head: 'none', said: said.textContent.trim().slice(0, 300) } : false; const t = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); return { head: String.fromCharCode(...t.slice(0, 5)), kb: Math.round(t.length / 1024) }; }, 60000);
   ok('PDF from the Share sheet', pdf.head === '%PDF-', pdf);
   await page.run(() => { const d = document.querySelector('dialog[open]'); if (d) d.close(); });
   await place('Write'); await page.until('Write', () => /Write/.test(document.body.innerText) && !/Loading/.test(document.body.innerText)); ok('Write opens, nothing wider than the phone', (await page.run(fits)) && !(await page.run(() => /Couldn't load/.test(document.body.innerText))));
@@ -278,5 +278,27 @@ export async function proFiles({ page, ok, origin }) {
   const made = await page.run(async () => { const { jsPDF } = await window.CdnLibs.load('jspdf'); const d = new jsPDF({ unit: 'pt' }); d.setFontSize(22); d.text('Test Song', 200, 60); d.setFontSize(12); [['C', 'Am', 'F', 'G'], ['C', 'Am', 'F', 'G7'], ['Dm7', 'G7', 'Cmaj7', 'A7']].forEach((row, i) => row.forEach((c, j) => d.text(c, 80 + j * 110, 160 + i * 90))); return d.output('datauristring').split('base64,')[1]; });
   r = await imported('test.pdf', made); ok('a PDF opens and its chords are read', !/fail|Couldn/i.test(r.said) && /Am/.test(r.text) && /Cmaj7/.test(r.text), r.said.slice(0, 100));
   ok('pdf.js runs from its checked copy', await page.run(() => /^blob:/.test(window.pdfjsLib.GlobalWorkerOptions.workerSrc)));
+  ok('nothing wider than the phone', await page.run(fits));
+}
+
+// In the page: how far each chart row's chords reach past the sheet they are drawn on, in pixels.
+const rowsPastSheet = () => [...document.querySelectorAll('#preview .barlineRow')].map((row) => {
+  const r = document.createRange();
+  const right = Math.max(...[...row.querySelectorAll('.measure')].map((m) => { r.selectNodeContents(m); return r.getBoundingClientRect().right; }));
+  return Math.round(right - row.closest('.sheet').getBoundingClientRect().right);
+});
+const DENSE = 'Title: Busy rows\nKey: G\nTime: 4/4\n\n- Verse\n|: C#m7_F#7b9_Bmaj7_G#m7 | A#m7b5_D#7b9_G#m7_C#7 | F#m7_B7_Emaj7_Amaj7 | D#m7b5_G#7b9 :|\n- Chorus\n| Ebmaj7_Abmaj7_Dm7b5_G7b9 | Cm7_F7_Bbmaj7_Ebmaj7 | Am7b5_D7b9_Gm7_C7 | F7sus4_F7 |\n- Out\n| C | F | G | C |\n';
+
+/** Pro: a row with several long chords in a bar stays on the phone, and a plain row stays on one line. */
+export async function denseRows({ page, ok, origin }) {
+  await page.goto(`${origin}/chord-sheet-maker-pro/`);
+  await page.until('the chart', () => document.querySelectorAll('#preview .measure').length > 0);
+  await page.run(setChart, DENSE); await page.until('the busy chart', () => document.querySelectorAll('#preview .barlineRow').length === 3);
+  await page.run(async () => { await document.fonts.ready; document.querySelector('#preview .barlineRow').scrollIntoView({ block: 'center' }); }); await pause(800);
+  const past = await page.run(rowsPastSheet);
+  await page.shot('pro-busy-rows');
+  ok('no chord runs off the sheet', past.length === 3 && past.every((x) => x <= 1), past.map((x) => x + ' px'));
+  const lines = await page.run(() => new Set([...[...document.querySelectorAll('#preview .barlineRow')].pop().querySelectorAll('.measure')].filter((m) => m.textContent.trim()).map((m) => Math.round(m.getBoundingClientRect().top))).size);
+  ok('a plain four-bar row stays on one line', lines === 1, lines);
   ok('nothing wider than the phone', await page.run(fits));
 }

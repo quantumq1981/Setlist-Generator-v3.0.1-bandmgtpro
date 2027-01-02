@@ -7,8 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: 'Checks to run: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter'
-        default: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles saveFromPro saveFromTab saveFromWriter
+        description: 'Checks to run: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles denseRows saveFromPro saveFromTab saveFromWriter'
+        default: offlineFiles introduction stageExit linkedRecording writerViews keyControl proFiles denseRows saveFromPro saveFromTab saveFromWriter
+      pro_branch:
+        description: 'Optional: a chord-sheet-maker-pro branch to try, merged into its main, in place of the live app'
+        default: ''
 
 permissions:
   contents: read
@@ -19,9 +22,20 @@ jobs:
     runs-on: macos-15-intel
     env:
       CHECKS: ${{ inputs.checks }}
+      PRO_BRANCH: ${{ inputs.pro_branch }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Chord Sheet Maker Pro with the branch merged in
+        if: inputs.pro_branch != ''
+        run: |
+          git clone --quiet https://github.com/quantumq1981/chord-sheet-maker-pro.git pro
+          cd pro
+          git config user.name check && git config user.email check@example.invalid
+          # Only the notes may conflict; a conflict in the code fails here.
+          git merge --quiet --no-edit "refs/remotes/origin/$PRO_BRANCH" || { [ "$(git diff --name-only --diff-filter=U)" = CLAUDE.md ] && git checkout --ours CLAUDE.md; }
+          git log -1 --format='merged %h' "refs/remotes/origin/$PRO_BRANCH"
+          echo "PRO_DIR=$PWD" >> "$GITHUB_ENV"
       - name: Check the live apps
         run: node tools/iphone-check/run.mjs $CHECKS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
