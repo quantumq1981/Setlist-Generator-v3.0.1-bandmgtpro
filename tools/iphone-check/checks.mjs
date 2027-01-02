@@ -282,12 +282,12 @@ export async function proFiles({ page, ok, origin }) {
 }
 
 // In the page: how far each chart row's chords reach past the sheet they are drawn on, in pixels.
-export const rowsPastSheet = () => [...document.querySelectorAll('#preview .barlineRow')].map((row) => {
+const rowsPastSheet = () => [...document.querySelectorAll('#preview .barlineRow')].map((row) => {
   const r = document.createRange();
   const right = Math.max(...[...row.querySelectorAll('.measure')].map((m) => { r.selectNodeContents(m); return r.getBoundingClientRect().right; }));
   return Math.round(right - row.closest('.sheet').getBoundingClientRect().right);
 });
-export const DENSE = 'Title: Busy rows\nKey: G\nTime: 4/4\n\n- Verse\n|: C#m7_F#7b9_Bmaj7_G#m7 | A#m7b5_D#7b9_G#m7_C#7 | F#m7_B7_Emaj7_Amaj7 | D#m7b5_G#7b9 :|\n- Chorus\n| Ebmaj7_Abmaj7_Dm7b5_G7b9 | Cm7_F7_Bbmaj7_Ebmaj7 | Am7b5_D7b9_Gm7_C7 | F7sus4_F7 |\n- Out\n| C | F | G | C |\n';
+const DENSE = 'Title: Busy rows\nKey: G\nTime: 4/4\n\n- Verse\n|: C#m7_F#7b9_Bmaj7_G#m7 | A#m7b5_D#7b9_G#m7_C#7 | F#m7_B7_Emaj7_Amaj7 | D#m7b5_G#7b9 :|\n- Chorus\n| Ebmaj7_Abmaj7_Dm7b5_G7b9 | Cm7_F7_Bbmaj7_Ebmaj7 | Am7b5_D7b9_Gm7_C7 | F7sus4_F7 |\n- Out\n| C | F | G | C |\n';
 
 /** Pro: a row with several long chords in a bar stays on the phone, and a plain row stays on one line. */
 export async function denseRows({ page, ok, origin }) {
