@@ -280,3 +280,25 @@ export async function proFiles({ page, ok, origin }) {
   ok('pdf.js runs from its checked copy', await page.run(() => /^blob:/.test(window.pdfjsLib.GlobalWorkerOptions.workerSrc)));
   ok('nothing wider than the phone', await page.run(fits));
 }
+
+// In the page: how far each chart row's chords reach past the sheet they are drawn on, in pixels.
+export const rowsPastSheet = () => [...document.querySelectorAll('#preview .barlineRow')].map((row) => {
+  const r = document.createRange();
+  const right = Math.max(...[...row.querySelectorAll('.measure')].map((m) => { r.selectNodeContents(m); return r.getBoundingClientRect().right; }));
+  return Math.round(right - row.closest('.sheet').getBoundingClientRect().right);
+});
+export const DENSE = 'Title: Busy rows\nKey: G\nTime: 4/4\n\n- Verse\n|: C#m7_F#7b9_Bmaj7_G#m7 | A#m7b5_D#7b9_G#m7_C#7 | F#m7_B7_Emaj7_Amaj7 | D#m7b5_G#7b9 :|\n- Chorus\n| Ebmaj7_Abmaj7_Dm7b5_G7b9 | Cm7_F7_Bbmaj7_Ebmaj7 | Am7b5_D7b9_Gm7_C7 | F7sus4_F7 |\n- Out\n| C | F | G | C |\n';
+
+/** Pro: a row with several long chords in a bar stays on the phone, and a plain row stays on one line. */
+export async function denseRows({ page, ok, origin }) {
+  await page.goto(`${origin}/chord-sheet-maker-pro/`);
+  await page.until('the chart', () => document.querySelectorAll('#preview .measure').length > 0);
+  await page.run(setChart, DENSE); await page.until('the busy chart', () => document.querySelectorAll('#preview .barlineRow').length === 3);
+  await page.run(async () => { await document.fonts.ready; document.querySelector('#preview .barlineRow').scrollIntoView({ block: 'center' }); }); await pause(800);
+  const past = await page.run(rowsPastSheet);
+  await page.shot('pro-busy-rows');
+  ok('no chord runs off the sheet', past.length === 3 && past.every((x) => x <= 1), past.map((x) => x + ' px'));
+  const lines = await page.run(() => new Set([...[...document.querySelectorAll('#preview .barlineRow')].pop().querySelectorAll('.measure')].filter((m) => m.textContent.trim()).map((m) => Math.round(m.getBoundingClientRect().top))).size);
+  ok('a plain four-bar row stays on one line', lines === 1, lines);
+  ok('nothing wider than the phone', await page.run(fits));
+}
