@@ -169,7 +169,7 @@ export async function writerViews({ page, ok, origin }) {
   await page.tap('.btn-share');
   await page.until('the Share sheet', () => !!document.querySelector('dialog[open]'));
   await page.run(() => { [...document.querySelectorAll('dialog[open] button')].find((b) => /^PDF file/.test(b.textContent.trim())).click(); });
-  const pdf = await page.until('the PDF', async () => { const a = document.querySelector('.open-pdf-link'); if (!a) return false; const t = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); return { head: String.fromCharCode(...t.slice(0, 5)), kb: Math.round(t.length / 1024) }; }, 60000);
+  const pdf = await page.until('the PDF', async () => { const a = document.querySelector('.open-pdf-link'), said = document.querySelector('.export-feedback.error'); if (!a) return said ? { head: 'none', said: said.textContent.trim().slice(0, 300) } : false; const t = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); return { head: String.fromCharCode(...t.slice(0, 5)), kb: Math.round(t.length / 1024) }; }, 60000);
   ok('PDF from the Share sheet', pdf.head === '%PDF-', pdf);
   await page.run(() => { const d = document.querySelector('dialog[open]'); if (d) d.close(); });
   await place('Write'); await page.until('Write', () => /Write/.test(document.body.innerText) && !/Loading/.test(document.body.innerText)); ok('Write opens, nothing wider than the phone', (await page.run(fits)) && !(await page.run(() => /Couldn't load/.test(document.body.innerText))));
