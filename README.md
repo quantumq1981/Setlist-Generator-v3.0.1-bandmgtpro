@@ -14,4 +14,4 @@ Charts, scores and recordings open in three companion apps: Chord Sheet Maker Pr
 
 [Opinions, not permission](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html) tells
 the story behind the name. [Open the app](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/).
-latest updates  and workloads can be reviewed under agentreport.md 
+Older reports are in `docs/archive/`.
