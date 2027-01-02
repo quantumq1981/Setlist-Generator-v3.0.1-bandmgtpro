@@ -174,7 +174,7 @@ for (const f of [
   // PDF.js input guard (PDF.js transfers + detaches the caller's buffer).
   'pdfDataCopy',
   // Built-in default master library + its seed/merge helpers.
-  'DEFAULT_SONG_MINUTES', 'MASTER_LIBRARY', 'masterTitleKey', 'buildMasterLibrarySongs', 'mergeMasterLibrary',
+  'DEFAULT_SONG_MINUTES', 'MASTER_LIBRARY', 'MASTER_LIBRARY_PREVIOUS', 'masterTitleKey', 'buildMasterLibrarySongs', 'mergeMasterLibrary',
   'WORKSHOP_PLAYLIST_DEFAULT_URL', 'WORKSHOP_PLAYLIST_QR_SRC', 'normalizePlaylistUrl', 'workshopPlaylistFor', 'MOVE_LATER_MS', 'moveNoticeDue',
 ]) pieces.push(extractDecl(f));
 pieces.push(extractDecl('BH_SET_HEADER_RE'));
@@ -237,7 +237,7 @@ for (const g of [
 // Pure functions. (Function declarations hoist, so order among them is not
 // significant — grouped by concern for readability.)
 for (const f of [
-  'parseDuration', 'genId', 'getGenreParams', 'getCompositeEnergy', 'targetEnergyCurve',
+  'parseDuration', 'genId', 'getGenreParams', 'getCompositeEnergy', 'targetEnergyCurve', 'ENERGY_MIN_SPREAD', 'fitEnergyTarget', 'venueEnergyShift', 'isOpenerStyle', 'isCloserStyle',
   'templateStylePenalty',
   // Reference-clip (YouTube) helpers — parser, timestamp math, feedback, start-from-URL, embed.
   'getYTVideoId', 'tsToSeconds', 'ytStartFromUrl', 'ytUrlIssue', 'getYTEmbedUrl',
@@ -279,7 +279,7 @@ for (const f of [
 
 const EXPORTS = [
   'GENRE_DATABASE', 'GENRE_PARAMS', 'ENERGY_MAP', 'ENERGY_ARC_SHAPES', 'SET_STRUCTURE_TEMPLATES',
-  'parseDuration', 'getGenreParams', 'getCompositeEnergy', 'targetEnergyCurve', 'templateStylePenalty',
+  'parseDuration', 'getGenreParams', 'getCompositeEnergy', 'targetEnergyCurve', 'ENERGY_MIN_SPREAD', 'fitEnergyTarget', 'venueEnergyShift', 'isOpenerStyle', 'isCloserStyle', 'templateStylePenalty',
   'getYTVideoId', 'tsToSeconds', 'ytStartFromUrl', 'ytUrlIssue', 'getYTEmbedUrl',
   'bytesToB64', 'b64ToBytes', 'blobToB64', 'b64ToBlob', 'fmtBytes', 'attRecordFromBytes', 'attRecordToBlob', 'attStorageErrorMessage',
   'backupReferencedAttachmentIds', 'planBackupRestore', 'replaceStoresAtomically',
@@ -329,7 +329,7 @@ const EXPORTS = [
   'pdfParseBandHelperSets', 'guardCSVCell', 'bhStackedRowIsMeta', 'pdfDataCopy',
   'structureNoteText', 'formatNoteText', 'condenseNoteText', 'noteCueTags', 'noteChordsIn',
   'noteSplitSentences', 'guideNoteRuns', 'GUIDE_NOTE_STYLES',
-  'DEFAULT_SONG_MINUTES', 'MASTER_LIBRARY', 'masterTitleKey', 'buildMasterLibrarySongs', 'mergeMasterLibrary',
+  'DEFAULT_SONG_MINUTES', 'MASTER_LIBRARY', 'MASTER_LIBRARY_PREVIOUS', 'masterTitleKey', 'buildMasterLibrarySongs', 'mergeMasterLibrary',
   'WORKSHOP_PLAYLIST_DEFAULT_URL', 'WORKSHOP_PLAYLIST_QR_SRC', 'normalizePlaylistUrl', 'workshopPlaylistFor', 'MOVE_LATER_MS', 'moveNoticeDue',
 ];
 

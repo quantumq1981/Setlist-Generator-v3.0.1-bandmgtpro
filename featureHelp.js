@@ -8,7 +8,8 @@ window.featureDefinitions = {
         </p>
         <ul style={{ paddingLeft: '1rem', display: 'grid', gap: '.4rem' }}>
           <li>Builds momentum early, supports peaks mid-set, and controls landing energy near the close.</li>
-          <li>Combines style-based energy with BPM-informed energy when available.</li>
+          <li>Each song's energy comes from its genre and tempo, unless you rate the song yourself.</li>
+          <li>The arc is fitted to the songs you have, so a lively band's quietest songs still make the valley.</li>
           <li>Works with weighting controls so you can decide how strongly the generator enforces the arc.</li>
         </ul>
       </>

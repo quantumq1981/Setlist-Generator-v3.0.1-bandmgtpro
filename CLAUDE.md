@@ -3,7 +3,7 @@
 Authoritative engineering guide for this repository. Supersedes `Agent.MD` (kept
 for historical handoff notes). Read this first.
 
-Last updated: 2026-12-31 (**arrangement notes + Road Map, one song in two halves** — §9bv). Before that: 2026-12-30 (**the app is orange, the family's Stage look** — §9bu). Before that: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
+Last updated: 2026-12-31 (**one energy per genre, the arc fitted to the songs, tempos and genres of the built-in list checked** — §9bw). Before that: 2026-12-31 (**arrangement notes + Road Map, one song in two halves** — §9bv). Before that: 2026-12-30 (**the app is orange, the family's Stage look** — §9bu). Before that: 2026-12-29 (**session handoff** — §0). Before that: 2026-12-29 (**"Move my songs" between the two addresses** — §9br). Before that: 2026-12-29 (**the family's own address, bandmaverickpro.com** — §9bq). Before that: 2026-12-29 (**public introduction `about.html`** — §9bp). Before that: 2026-12-28 (**charts come back from the other apps** — §9bn). Before that: 2026-12-28 (**unread history store removed, charts reach generated setlists, domain guide corrected** — §9bm). Before that: 2026-12-28 (**the app is now Band Maverick Pro: logo, name, icon, link card** — §9bo). Before that: 2026-12-28 (**a release clears only this app's own offline caches** — §9bl). Before that: 2026-12-21 (**BandLeaderHQ is the hub of the Chord Sheet Maker family** — §9bk: vendored `vendor/family-contract.js` + "Open in" hand-offs to Pro / Chord Sheet Maker / Tab Translator Pro; plan in §9bk). Before that: 2026-11-30 (redesign Phases A–D — §9be–§9bg, `docs/redesign/`; JSX precompiled — §9bh, so **edit `index.src.html` and run `npm run build`**; every audit §12 item is closed; audit-tool server hardened — §9bi; session handoff in §9bi; CI runs tests + build check on every PR — §9bj).
 
 ## 0. Handoff, 2026-12-29 (read this, then grep; don't re-derive)
 
@@ -209,9 +209,9 @@ Three layers, all near the top of the script:
    (Low/Mid/High/Fluid), gravityBias (Static/Clockwise/Counterclockwise/Fluid),
    description }`. This is the single source of truth for a style's musical
    behavior. `GENRE_PARAMS[style.toLowerCase()]` is the O(1) lookup;
-   `ENERGY_MAP` is derived from it (plus legacy short keys).
+   `ENERGY_MAP` is derived from it: never write a number there (§9bw).
 
-2. **Legacy short tags** (`_LEGACY`, `ENERGY_MAP` literals): older libraries saved
+2. **Quick tags** (`_QUICK_TAGS`): older libraries saved
    styles like `rock`, `blues`, `funk`, `slow blues`. These are mapped to canonical
    params so they still resolve energy/tonal data.
 
@@ -254,7 +254,7 @@ Pipeline:
    - **timePenalty** — fit remaining set duration.
    - **diversityPenalty** — same style/artist back-to-back, plus a run penalty for
      3+ consecutive songs of the same `gravityGroup`. Scaled by `diversityWeight`.
-   - **energyPenalty** — `|getCompositeEnergy(song) − targetEnergyCurve(pos)|`
+   - **energyPenalty** — `|getCompositeEnergy(song) − fitted target(pos)|` (`fitEnergyTarget`, §9bw)
      × `energyWeight`, plus a jump-smoothness term. Only when `useEnergyCurve`.
    - **tonalPenalty** — `−tonalScore × tonalWeight` when `useTonalGravity`.
    - **templatePenalty** — `templateStylePenalty(style, pos, setTemplate)`.
@@ -2985,6 +2985,29 @@ Spec: chord-sheet-maker `docs/HANDOFF-CONTRACT.md` → "Live stores". The other 
 - Limits: apps on an iPhone's Home Screen have separate storage, so the halves only meet in the browser. A saved gig keeps its own copy of the notes, while Road
   Map reads the library's. Not checked on a real iPhone or iPad.
 - Tests: `test/song-road.test.js`; `tools/ui-audit/road-e2e.js --pro <built site>` runs both real apps at 390 / 820 / 1366 px.
+
+## 9bw. Change log — 2026-12-31 one energy per genre, an arc that works, the built-in list checked
+
+**What was wrong (measured on the built-in list, 3 × 48 min sets, deep optimizer):**
+- **Two energies per genre.** The optimizer used the old `ENERGY_MAP` literals, the badge tooltip and `templateStylePenalty` the genre's `baseEnergy`
+  (`jazz rock` 5 and 9, `funk` 6 and 9, `ska` 6.5 and 8). `ENERGY_MAP` is now derived from `GENRE_PARAMS`; a test compares every style.
+- **The arc was out of reach.** `targetEnergyCurve` runs about 2–6; most songs sit above it, so every order missed it by the same total and the liveliest songs
+  were never picked (1 % of a Classic Arc set, 19 % of the library). **`fitEnergyTarget`** moves the same contour to the songs' own average and spread. Use it, never
+  `targetEnergyCurve` directly, wherever songs are compared with a target: per set for ordering, scoring and the preview; the whole library (plus
+  `venueEnergyShift`) when choosing songs.
+- **Openers and closers knew only the old quick tags**, and a Slow Burn was closed with a ballad. `isOpenerStyle` / `isCloserStyle` go by the genre's energy and the shape.
+- How well a set follows its shape (correlation; same songs, old engine → new): Classic 0.56 → 0.65, Double Peak 0.61 → 0.66, Slow Burn 0.38 → 0.88, High Energy
+  0.14 → 0.59 (Standard venue). Key flow and variety unchanged. Energy scores can't be compared across this change: the target moved.
+
+**Genres:** Straight-Ahead Rock 9 → 8, Blues-Rock 8 → 7, Up-Tempo Funk 9 → 8, Jazz Fusion 9 → 7, Bluegrass 5 → 7. Slow Blues (3) and Shuffle (6) are full genres
+now. A quick tag that is another spelling has its genre's energy; a broad one (`rock`, `funk`, `soul`, `midtempo`, `uptempo`, `groove`, `jazz rock`) its own.
+
+**Built-in list:** 81 of 122 songs corrected. Tempos come from the band's own live recordings, then the records it keeps, then published tempos; a song counted in
+half time is listed at the count-in tempo (Plush 72, Voodoo Child 88, Whipping Post 66 to the dotted quarter). Gravity's 74 is the owner's own number. No song uses a placeholder genre.
+- **Saved libraries:** Import ▾ → Master List now also corrects a BPM or genre that is still exactly the list's old value (`MASTER_LIBRARY_PREVIOUS`); hand edits stay.
+  When a built-in tempo or genre changes again, put the old value in that table. Saved set lists and gigs keep their own copies.
+- `suggestForVenue` rates songs by the same energy, not raw BPM.
+- Limits: a slow count reads as low energy (Whipping Post 5.1, Free Bird 5.0); rate such a song by hand.
 
 ## 9bp. Change log — 2026-12 "Write for the players you've got", the public introduction
 

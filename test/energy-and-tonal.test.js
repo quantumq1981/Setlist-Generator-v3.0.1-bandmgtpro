@@ -106,3 +106,55 @@ test('calculateSetlistQualityScore returns 0..100 sub-scores', () => {
     assert.ok(typeof q[k] === 'number' && q[k] >= 0 && q[k] <= 100, `${k}=${q[k]}`);
   }
 });
+
+// --- One energy per genre (CLAUDE.md §9bw) ---------------------------------------
+
+test('every style has one energy: what the optimizer uses is what the badge and templates use', () => {
+  const { ENERGY_MAP, GENRE_PARAMS, GENRE_DATABASE, getGenreParams } = algorithm;
+  assert.deepEqual(Object.keys(ENERGY_MAP).sort(), Object.keys(GENRE_PARAMS).sort());
+  for (const style of Object.keys(ENERGY_MAP)) assert.equal(ENERGY_MAP[style], getGenreParams(style).baseEnergy, style);
+  for (const g of GENRE_DATABASE) assert.equal(ENERGY_MAP[g.style.toLowerCase()], g.baseEnergy, g.style);
+  assert.equal(ENERGY_MAP['blues rock'], ENERGY_MAP['blues-rock'], 'two spellings, one genre');
+});
+
+test('fitEnergyTarget puts the arc where the songs are, keeping its shape', () => {
+  const { fitEnergyTarget } = algorithm;
+  const songs = [5, 6, 7, 8, 7, 6];
+  const t = fitEnergyTarget(songs, 'standard', 'classic');
+  const ys = sample(t);
+  assert.equal(countLocalMaxima(ys), 1);
+  assert.ok(Math.min(...ys) > 4 && Math.max(...ys) < 9, `${Math.min(...ys)}..${Math.max(...ys)}`);
+  const mean = ys.reduce((a, b) => a + b, 0) / ys.length;
+  assert.ok(Math.abs(mean - 6.5) < 0.1, 'sits on the songs\' average');
+  // Order matters again: lively songs in the middle beat lively songs at the edges.
+  const miss = (xs) => xs.reduce((a, e, i) => a + Math.abs(e - t(i / (xs.length - 1))), 0);
+  assert.ok(miss([5, 6, 8, 7, 7, 6]) < miss([8, 7, 5, 6, 6, 7]));
+  assert.ok(fitEnergyTarget([], 'standard', 'classic')(0.5) > 0, 'no songs: the plain curve');
+  assert.ok(sample(fitEnergyTarget([9, 9, 9], 'party', 'highEnergy')).every((y) => y >= 1 && y <= 10));
+});
+
+test('generated sets follow the chosen shape', () => {
+  const { generateSetlistsCore_WithTonalGravity, buildMasterLibrarySongs } = algorithm;
+  let n = 0;
+  const lib = buildMasterLibrarySongs(() => 's' + n++);
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  let early = [], late = [];
+  for (let k = 0; k < 6; k++) {
+    for (const set of generateSetlistsCore_WithTonalGravity(lib, {
+      numSets: 3, setDuration: 48, useEnergyCurve: true, useTonalGravity: true, setTemplate: 'slowBurn',
+      optimizationLevel: 'deep', forceOpener: true, forceCloser: true, randomness: 30,
+    })) {
+      const e = set.songs.map(getCompositeEnergy);
+      early.push(mean(e.slice(0, 4))); late.push(mean(e.slice(-4)));
+    }
+  }
+  assert.ok(mean(late) - mean(early) > 1.2, `slow burn climbs: ${mean(early).toFixed(2)} -> ${mean(late).toFixed(2)}`);
+});
+
+test('openers and closers follow the shape, whatever tag the song carries', () => {
+  const { isOpenerStyle, isCloserStyle } = algorithm;
+  assert.ok(isOpenerStyle('up-tempo funk', 'classic') && isOpenerStyle('rock', 'classic'));
+  assert.ok(!isOpenerStyle('soul ballad', 'classic') && isOpenerStyle('soul ballad', 'slowBurn'));
+  assert.ok(isCloserStyle('soul ballad', 'classic') && !isCloserStyle('soul ballad', 'slowBurn'));
+  assert.ok(isCloserStyle('hard rock', 'highEnergy') && !isCloserStyle('nonsense', 'classic'));
+});
