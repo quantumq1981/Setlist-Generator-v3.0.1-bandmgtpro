@@ -48,7 +48,7 @@ export async function introduction({ page, ok, origin }) {
     return { names, fonts: ['900 20px Archivo', '20px "Covered By Your Grace"'].every((f) => document.fonts.check(f)), wide: document.documentElement.scrollWidth - innerWidth, logo: document.querySelector('header img').naturalWidth };
   });
   await page.shot('introduction');
-  ok('its names fill the width', seen.names.length === 4 && seen.names.every((n) => n >= 97 && n <= 101), seen.names);
+  ok('its names fill the width', seen.names.length === 6 && seen.names.every((n) => n >= 97 && n <= 101), seen.names);
   ok('its fonts and logo arrive, nothing wider than the phone', seen.fonts && seen.logo > 0 && seen.wide <= 1, seen);
   await page.goto(await page.run(() => document.querySelector('a.open').href)); await page.until('the app', () => !!document.querySelector('.app-container'));
   ok('its button opens the app, which links back', await page.run(() => /about\.html$/.test((document.querySelector('.header a.about-link') || {}).href || '')));
