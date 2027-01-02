@@ -33,6 +33,8 @@ Code comments and tests cite sections such as "CLAUDE.md §9bk". §1 to §8 are 
 | [`safety-build-and-ci.md`](docs/history/safety-build-and-ci.md) | Saving, backup and restore, the service worker, the build, CI, iPhone checks (§9p, §9bd, §9bh–§9bj, §9bl, §9bs, §12) |
 | [`handoffs.md`](docs/history/handoffs.md) | The old update line and the 2026-12-29 session handoff (§0) |
 
+**When you finish something:** put the dated note in the matching `docs/history/` file (and its heading in the index). Add to this file only a command, a rule or an open item.
+
 Also: `.claude/skills/design-conventions/SKILL.md` before UI work, `DEPLOY.md` for hosting, `docs/ASSUMPTIONS.md` for Stage Mode decisions.
 
 ## Rules
