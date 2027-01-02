@@ -120,7 +120,7 @@ test('mergeMasterLibrary: never overwrites user data, only fills blanks', () => 
   assert.equal(w.key, 'G', 'user key kept');
   assert.equal(w.style, 'rock', 'user style kept');
   assert.equal(w.duration, 5);
-  assert.equal(w.bpm, '100', 'blank BPM filled');
+  assert.equal(w.bpm, '72', 'blank BPM filled');
   const arr = parseArrangement(w.arrangement);
   assert.equal(arr.drums, 'My own drum note', 'user note kept');
   assert.match(arr.intro_cue, /Walk-Down/, 'empty note fields filled');
@@ -148,4 +148,35 @@ test('pdfParseBandHelperSets: strips the stage sheet "*" guide marker from title
   ] }];
   const titles = pdfParseBandHelperSets(pages).sets.flatMap(s => s.songs.map(x => x.title));
   assert.deepEqual(titles, ['CISSY STRUT', "WHAT YOU WON'T DO FOR LOVE"]);
+});
+
+test('mergeMasterLibrary: corrects a tempo or genre only while it is still the old built-in value', () => {
+  const { MASTER_LIBRARY_PREVIOUS: old } = A;
+  const lib = [
+    { id: 'a', title: 'One Way Out', artist: 'x', key: 'A', bpm: '118', style: 'blues-rock', arrangement: '' }, // untouched
+    { id: 'b', title: 'Cold Shot', artist: 'x', key: 'A', bpm: 94, style: 'funk', arrangement: '' },           // style set by hand
+    { id: 'c', title: 'Midnight Rider', artist: 'x', key: 'D', bpm: '90', style: 'rock', arrangement: '' },    // tempo set by hand
+  ];
+  const r = mergeMasterLibrary(lib, idFn);
+  assert.equal(r.corrected, 3);
+  const by = (id) => r.songs.find((s) => s.id === id);
+  assert.equal(by('a').bpm, '100');
+  assert.deepEqual([by('b').bpm, by('b').style], ['110', 'funk']);
+  assert.deepEqual([by('c').bpm, by('c').style], ['90', 'southern rock']);
+  assert.equal(mergeMasterLibrary(r.songs, idFn).corrected, 0, 'once');
+  // Every old value belongs to a listed song and differs from what the list says now.
+  for (const [title, v] of Object.entries(old)) {
+    const now = MASTER_LIBRARY.find((e) => e.title === title);
+    assert.ok(now, title);
+    for (const f of Object.keys(v)) assert.notEqual(now[f], v[f], `${title} ${f}`);
+  }
+});
+
+test('master library: no song is filed under a placeholder genre, notes agree with the tempo', () => {
+  const vague = ['midtempo', 'uptempo', 'groove', 'rock', 'blues', 'jazz', 'latin', 'country', 'rnb', 'soul'];
+  assert.deepEqual(MASTER_LIBRARY.filter((e) => vague.includes(e.style)).map((e) => e.title), []);
+  assert.deepEqual(MASTER_LIBRARY.filter((e) => !e.bpm).map((e) => e.title), ['Gravity']);
+  const kf = MASTER_LIBRARY.find((e) => e.title === 'Killing Floor');
+  assert.equal(kf.bpm, '146');
+  assert.match(kf.arrangement.form_harmony, /about 146 BPM/);
 });
