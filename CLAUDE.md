@@ -3003,8 +3003,7 @@ Spec: chord-sheet-maker `docs/HANDOFF-CONTRACT.md` → "Live stores". The other 
 now. A quick tag that is another spelling has its genre's energy; a broad one (`rock`, `funk`, `soul`, `midtempo`, `uptempo`, `groove`, `jazz rock`) its own.
 
 **Built-in list:** 81 of 122 songs corrected. Tempos come from the band's own live recordings, then the records it keeps, then published tempos; a song counted in
-half time is listed at the count-in tempo (Plush 72, Voodoo Child 88, Whipping Post 66 to the dotted quarter). Gravity has no tempo: the measurements
-disagree. No song uses a placeholder genre.
+half time is listed at the count-in tempo (Plush 72, Voodoo Child 88, Whipping Post 66 to the dotted quarter). Gravity's 74 is the owner's own number. No song uses a placeholder genre.
 - **Saved libraries:** Import ▾ → Master List now also corrects a BPM or genre that is still exactly the list's old value (`MASTER_LIBRARY_PREVIOUS`); hand edits stay.
   When a built-in tempo or genre changes again, put the old value in that table. Saved set lists and gigs keep their own copies.
 - `suggestForVenue` rates songs by the same energy, not raw BPM.

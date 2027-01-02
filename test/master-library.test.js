@@ -175,7 +175,8 @@ test('mergeMasterLibrary: corrects a tempo or genre only while it is still the o
 test('master library: no song is filed under a placeholder genre, notes agree with the tempo', () => {
   const vague = ['midtempo', 'uptempo', 'groove', 'rock', 'blues', 'jazz', 'latin', 'country', 'rnb', 'soul'];
   assert.deepEqual(MASTER_LIBRARY.filter((e) => vague.includes(e.style)).map((e) => e.title), []);
-  assert.deepEqual(MASTER_LIBRARY.filter((e) => !e.bpm).map((e) => e.title), ['Gravity']);
+  assert.deepEqual(MASTER_LIBRARY.filter((e) => !e.bpm).map((e) => e.title), []);
+  assert.equal(MASTER_LIBRARY.find((e) => e.title === 'Gravity').bpm, '74', "the owner's tempo");
   const kf = MASTER_LIBRARY.find((e) => e.title === 'Killing Floor');
   assert.equal(kf.bpm, '146');
   assert.match(kf.arrangement.form_harmony, /about 146 BPM/);
