@@ -12,6 +12,17 @@ manager. Band Maverick Pro brings those roles together in one app that runs in t
 
 Charts, scores and recordings open in three companion apps: Chord Sheet Maker Pro, Chord Sheet Maker and Tab Translator Pro.
 
-[Opinions, not permission](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/about.html) tells
-the story behind the name. [Open the app](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/).
-Older reports are in `docs/archive/`.
+**Open the app: [bandmaverickpro.com/app](https://bandmaverickpro.com/app/)** (also at
+[quantumq1981.github.io](https://quantumq1981.github.io/Setlist-Generator-v3.0.1-bandmgtpro/); songs saved at one address stay there until you use
+"Move my songs"). [Opinions, not permission](https://bandmaverickpro.com/app/about.html) tells the story behind the name.
+
+## Build and test
+
+```bash
+npm test                        # all tests, no install needed
+npm install && npm run build    # compiles index.src.html into index.html; commit both
+```
+
+- Edit `index.src.html`. `index.html` is generated, and the tests fail if the two don't match.
+- GitHub Pages serves this folder from `main` as it is, so a merge is live at once and every file here is public.
+- `CLAUDE.md` is the engineering guide; `docs/history/` holds the change log. `DEPLOY.md` covers hosting. Older reports are in `docs/archive/`.
